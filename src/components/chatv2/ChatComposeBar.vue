@@ -1221,7 +1221,7 @@ defineExpose({
   z-index: 30;
   margin-bottom: 0.5rem;
   width: 19rem;
-  max-width: calc(100vw - 1.5rem);
+  max-width: calc(100dvw - 1.5rem);
   border-radius: 18px;
   border-style: solid;
   border-width: 1px;
@@ -1237,7 +1237,7 @@ defineExpose({
   z-index: 30;
   margin-bottom: 0.5rem;
   width: 17rem;
-  max-width: calc(100vw - 2rem);
+  max-width: calc(100dvw - 2rem);
   border-radius: 18px;
   border-style: solid;
   border-width: 1px;
@@ -2244,7 +2244,6 @@ defineExpose({
   box-shadow: var(--app-focus-ring);
 }
 .chat-compose-bar__field-type-a:focus-visible {
-  outline-style: none;
 }
 .chat-compose-bar__button-send-message:active {
   scale: 95% 95%;

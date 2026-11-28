@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
   z-index: 40;
   width: max-content;
   min-width: 190px;
-  max-width: min(280px, calc(100vw - 2rem));
+  max-width: min(280px, calc(100dvw - 2rem));
   padding: 5px;
   border: 1px solid var(--app-border-strong);
   border-radius: var(--app-radius-sm);
