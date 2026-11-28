@@ -7,6 +7,22 @@ const isDark = ref(
 
 let themeTransitionTimer = 0;
 
+function syncThemeColor(dark) {
+  const color = dark ? "#000000" : "#ffffff";
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length === 0) {
+    const meta = document.createElement("meta");
+    meta.setAttribute("name", "theme-color");
+    meta.setAttribute("content", color);
+    document.head.appendChild(meta);
+    return;
+  }
+  metas.forEach((meta) => {
+    meta.setAttribute("content", color);
+    meta.removeAttribute("media");
+  });
+}
+
 function apply(dark, { animate = false } = {}) {
   const root = document.documentElement;
 
@@ -22,6 +38,7 @@ function apply(dark, { animate = false } = {}) {
 
   root.dataset.theme = dark ? "dark" : "light";
   root.style.colorScheme = dark ? "dark" : "light";
+  syncThemeColor(dark);
   localStorage.setItem("gupt-theme", dark ? "dark" : "light");
 }
 
