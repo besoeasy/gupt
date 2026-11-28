@@ -1165,7 +1165,7 @@ onMounted(() => {
 }
 
 .vault-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }
@@ -1293,7 +1293,7 @@ onMounted(() => {
 }
 
 .vault-range:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
 }
 

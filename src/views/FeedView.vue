@@ -436,7 +436,7 @@ async function switchTab(next) {
 
 <style scoped>
 .feed-view {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: 4rem;
   background: var(--app-bg);
   color: var(--app-text);
@@ -665,7 +665,7 @@ async function switchTab(next) {
   color: var(--app-muted-2);
 }
 .feed-search__field:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }

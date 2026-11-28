@@ -255,7 +255,7 @@ function clearFile() {
 }
 
 .method-step__tab:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
   border-radius: 3px;
 }
@@ -319,7 +319,7 @@ function clearFile() {
 }
 
 .method-step__input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   background: var(--app-surface);
   box-shadow: var(--app-focus-ring);
@@ -393,7 +393,7 @@ function clearFile() {
 }
 
 .method-step__link:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
   border-radius: 2px;
 }
@@ -439,7 +439,7 @@ function clearFile() {
 }
 
 .method-step__pick:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
 }
 

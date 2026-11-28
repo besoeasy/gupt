@@ -262,7 +262,7 @@ function openProfile(e) {
 }
 
 .comment__field:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }

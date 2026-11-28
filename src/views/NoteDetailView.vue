@@ -520,7 +520,7 @@ onMounted(() => {
 }
 
 .note-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-primary);
   background: var(--app-surface);
   box-shadow: 0 0 0 3px var(--app-primary-soft);

@@ -180,7 +180,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 }
 
 .unlock__panel:focus {
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .unlock__grab {
@@ -389,7 +389,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 }
 
 .unlock__btn:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
 }
 

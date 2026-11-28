@@ -1275,7 +1275,7 @@ onMounted(() => {
   color: var(--app-muted-2);
 }
 .me-view__field-text:focus, .me-view__field-tell-people:focus, .me-view__field-text-2:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }
