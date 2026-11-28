@@ -823,7 +823,7 @@ function formatAgo(ts) {
   color: var(--app-muted-2);
 }
 
-.mesh-add__field:focus {
+.mesh-add__field:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

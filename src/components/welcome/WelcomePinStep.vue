@@ -103,7 +103,7 @@ const pinReady = computed(() => props.pin.trim().length >= PIN_MIN_CHARS);
   color: var(--app-muted-2);
 }
 
-.pin-step__input:focus {
+.pin-step__input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   background: var(--app-surface);

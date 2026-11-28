@@ -619,7 +619,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   color: var(--app-muted-2);
 }
 
-.task-detail__input:focus {
+.task-detail__input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

@@ -537,7 +537,7 @@ async function handleProbe() {
   color: var(--app-muted-2);
 }
 
-.relays-panel__field:focus {
+.relays-panel__field:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

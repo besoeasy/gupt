@@ -2243,7 +2243,7 @@ defineExpose({
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }
-.chat-compose-bar__field-type-a:focus {
+.chat-compose-bar__field-type-a:focus-visible {
   outline-style: none;
 }
 .chat-compose-bar__button-send-message:active {

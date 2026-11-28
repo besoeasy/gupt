@@ -459,7 +459,7 @@ onBeforeUnmount(() => {
   color: var(--app-muted-2);
 }
 
-.bots-search__field:focus {
+.bots-search__field:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

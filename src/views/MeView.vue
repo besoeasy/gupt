@@ -1181,17 +1181,17 @@ onMounted(() => {
 .me-view__field-text-2::placeholder {
   color: var(--app-muted-2);
 }
-.me-view__field-text:focus {
+.me-view__field-text:focus-visible {
   border-color: var(--app-muted-2);
   box-shadow: 0 0 0 1px currentcolor;
   outline-style: none;
 }
-.me-view__field-tell-people:focus {
+.me-view__field-tell-people:focus-visible {
   border-color: var(--app-muted-2);
   box-shadow: 0 0 0 1px currentcolor;
   outline-style: none;
 }
-.me-view__field-text-2:focus {
+.me-view__field-text-2:focus-visible {
   border-color: var(--app-muted-2);
   box-shadow: 0 0 0 1px currentcolor;
   outline-style: none;
@@ -1274,7 +1274,7 @@ onMounted(() => {
 .me-view__field-text::placeholder, .me-view__field-tell-people::placeholder, .me-view__field-text-2::placeholder {
   color: var(--app-muted-2);
 }
-.me-view__field-text:focus, .me-view__field-tell-people:focus, .me-view__field-text-2:focus {
+.me-view__field-text:focus-visible, .me-view__field-tell-people:focus-visible, .me-view__field-text-2:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
