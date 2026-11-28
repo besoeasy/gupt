@@ -62,7 +62,7 @@ const emit = defineEmits(["click"]);
 }
 
 .new-pill:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
 }
 

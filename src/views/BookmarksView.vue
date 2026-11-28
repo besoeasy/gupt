@@ -391,7 +391,7 @@ function navigateToDetail(item) {
 /* Ledger pass: bookmarks are one ruled register with a favicon column. */
 
 .bookmarks-view__block {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -533,7 +533,7 @@ function navigateToDetail(item) {
 }
 
 .bookmarks-search__field:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }

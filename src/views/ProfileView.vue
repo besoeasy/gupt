@@ -186,7 +186,7 @@ async function openDm() {
 /* Ledger pass: a public profile is an identity sheet, not a card stack. */
 
 .profile-view {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

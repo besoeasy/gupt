@@ -225,7 +225,7 @@ onMounted(() => {
 /* Ledger pass: integrations are a directory of ruled entries. */
 
 .integrations-view {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

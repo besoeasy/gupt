@@ -600,7 +600,7 @@ const statusSubtitle = computed(() => {
 }
 
 .downloader__btn:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
 }
 

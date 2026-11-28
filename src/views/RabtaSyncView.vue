@@ -335,7 +335,7 @@ function formatAgo(ts) {
 /* Ledger pass: the mesh dashboard reads as measured telemetry, not cards. */
 
 .rabta-sync {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -824,7 +824,7 @@ function formatAgo(ts) {
 }
 
 .mesh-add__field:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }

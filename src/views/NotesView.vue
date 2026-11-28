@@ -375,7 +375,7 @@ async function confirmDelete() {
 /* Ledger pass: notes are ruled rows under one sheet, not floating cards. */
 
 .notes-view__block {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -490,7 +490,7 @@ async function confirmDelete() {
 }
 
 .notes-search__field:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }

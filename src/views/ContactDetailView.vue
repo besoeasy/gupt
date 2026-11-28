@@ -536,7 +536,7 @@ async function confirmDelete() {
 }
 
 .contact-detail__input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }

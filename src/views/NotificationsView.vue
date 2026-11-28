@@ -187,7 +187,7 @@ function continueToApp() {
 /* Ledger pass: setup steps read as numbered entries on one sheet. */
 
 .notifications-view {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

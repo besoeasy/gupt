@@ -174,7 +174,7 @@ function onInput(event) {
 }
 
 .vault-ttl__range:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .vault-ttl__range:focus-visible::-webkit-slider-thumb {

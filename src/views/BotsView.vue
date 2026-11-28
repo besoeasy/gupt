@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
 /* Ledger pass: the bot directory is a ruled register of live beacons. */
 
 .bots-view {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -460,7 +460,7 @@ onBeforeUnmount(() => {
 }
 
 .bots-search__field:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }
@@ -625,7 +625,7 @@ onBeforeUnmount(() => {
   gap: var(--app-space-3);
   padding: 14px;
   cursor: pointer;
-  outline: none;
+  outline: 2px solid transparent;
   transition:
     background-color var(--app-dur-fast) var(--app-ease-standard),
     opacity var(--app-dur-fast) var(--app-ease-standard);

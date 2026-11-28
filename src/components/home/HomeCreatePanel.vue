@@ -888,7 +888,7 @@ function fp(hex) {
 }
 .home-create-panel__input:focus-visible {
   box-shadow: 0 0 0 2px currentcolor;
-  outline: none;
+  outline: 2px solid transparent;
 }
 .home-create-panel__member-input:focus-visible {
   box-shadow: 0 0 0 2px currentcolor;
