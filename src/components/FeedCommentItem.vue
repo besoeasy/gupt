@@ -261,7 +261,7 @@ function openProfile(e) {
     box-shadow var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.comment__field:focus {
+.comment__field:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

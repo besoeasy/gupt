@@ -489,7 +489,7 @@ async function confirmDelete() {
   color: var(--app-muted-2);
 }
 
-.notes-search__field:focus {
+.notes-search__field:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

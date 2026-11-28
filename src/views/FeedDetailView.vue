@@ -775,7 +775,7 @@ onMounted(loadPost);
   color: var(--app-muted-2);
 }
 
-.feed-detail__textarea:focus {
+.feed-detail__textarea:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

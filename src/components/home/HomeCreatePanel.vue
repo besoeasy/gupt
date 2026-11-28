@@ -874,13 +874,13 @@ function fp(hex) {
 .home-create-panel__member-input::placeholder {
   color: var(--app-muted-2);
 }
-.home-create-panel__input:focus {
+.home-create-panel__input:focus-visible {
   box-shadow: var(--app-focus-ring);
   outline-style: none;
   border-color: color-mix(in srgb,var(--app-primary) 62%,var(--app-border));
   background-color: color-mix(in srgb,var(--app-surface-soft) 80%,var(--app-primary-soft));
 }
-.home-create-panel__member-input:focus {
+.home-create-panel__member-input:focus-visible {
   box-shadow: var(--app-focus-ring);
   outline-style: none;
   border-color: color-mix(in srgb,var(--app-primary) 62%,var(--app-border));
@@ -954,7 +954,7 @@ function fp(hex) {
   width: 12px;
   height: 12px;
 }
-.home-create-panel__input:focus-within, .home-create-panel__input:focus {
+.home-create-panel__input:focus-within, .home-create-panel__input:focus-visible {
   box-shadow: var(--app-focus-ring);
 }
 @media (prefers-reduced-motion: reduce) {

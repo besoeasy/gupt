@@ -179,7 +179,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   overflow: hidden;
 }
 
-.unlock__panel:focus {
+.unlock__panel:focus-visible {
   outline: 2px solid transparent;
 }
 

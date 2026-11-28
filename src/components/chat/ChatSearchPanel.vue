@@ -395,7 +395,7 @@ function openGroup(groupId) {
   color: var(--app-muted-2);
 }
 
-.search-panel__input:focus {
+.search-panel__input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   background: var(--app-surface);

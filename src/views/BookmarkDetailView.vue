@@ -608,7 +608,7 @@ onMounted(() => {
   font-size: 11.5px;
 }
 
-.bookmark-input--url:focus {
+.bookmark-input--url:focus-visible {
   outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
 }
@@ -619,7 +619,7 @@ onMounted(() => {
   background: transparent;
 }
 
-.bookmark-input--tag:focus {
+.bookmark-input--tag:focus-visible {
   outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
 }
@@ -628,7 +628,7 @@ onMounted(() => {
   color: var(--app-muted-2);
 }
 
-.bookmark-input:focus {
+.bookmark-input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

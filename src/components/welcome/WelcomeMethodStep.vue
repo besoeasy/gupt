@@ -318,7 +318,7 @@ function clearFile() {
   color: var(--app-muted-2);
 }
 
-.method-step__input:focus {
+.method-step__input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   background: var(--app-surface);

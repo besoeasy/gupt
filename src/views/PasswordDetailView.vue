@@ -1164,7 +1164,7 @@ onMounted(() => {
   color: var(--app-muted-2);
 }
 
-.vault-input:focus {
+.vault-input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
@@ -1178,7 +1178,7 @@ onMounted(() => {
   background: transparent;
 }
 
-.vault-input--bare:focus {
+.vault-input--bare:focus-visible {
   box-shadow: none;
 }
 

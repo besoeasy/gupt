@@ -519,7 +519,7 @@ onMounted(() => {
   border-color: var(--app-border-strong);
 }
 
-.note-input:focus {
+.note-input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-primary);
   background: var(--app-surface);
@@ -985,7 +985,7 @@ onMounted(() => {
   font-size: var(--app-text-body);
 }
 
-.note-input:focus {
+.note-input:focus-visible {
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
 }

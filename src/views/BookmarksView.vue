@@ -532,7 +532,7 @@ function navigateToDetail(item) {
   color: var(--app-muted-2);
 }
 
-.bookmarks-search__field:focus {
+.bookmarks-search__field:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);

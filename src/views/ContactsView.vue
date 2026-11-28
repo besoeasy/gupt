@@ -271,7 +271,7 @@ async function confirmDelete() {
   color: var(--app-muted-2);
 }
 
-.contacts__input:focus {
+.contacts__input:focus-visible {
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   box-shadow: var(--app-focus-ring);
