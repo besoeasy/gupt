@@ -17,6 +17,7 @@
 
   html,:host {
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     tab-size: 4;
     line-height: 1.5;
     font-family: var(--font-sans);
@@ -39,6 +40,7 @@
   h1,h2,h3,h4,h5,h6 {
     font-size: inherit;
     font-weight: inherit;
+    text-wrap: balance;
   }
 
   a {
@@ -81,10 +83,6 @@
     text-indent: 0;
     border-color: inherit;
     border-collapse: collapse;
-  }
-
-  :-moz-focusring {
-    outline: auto;
   }
 
   progress {
@@ -145,9 +143,8 @@
 
   ::placeholder {
     opacity: 1;
+    color: color-mix(in oklab, currentcolor 50%, transparent);
   }
-
-  @supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab,red,red)){::placeholder{color:color-mix(in oklab,currentcolor 50%,transparent)}}}
 
   textarea {
     resize: vertical;
@@ -239,35 +236,8 @@
 :root, :host {
   --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --color-red-200: oklch(88.5% .062 18.334);
-  --color-red-300: oklch(80.8% .114 19.571);
-  --color-red-400: oklch(70.4% .191 22.216);
-  --color-red-500: oklch(63.7% .237 25.331);
-  --color-red-600: oklch(57.7% .245 27.325);
-  --color-red-800: oklch(44.4% .177 26.899);
-  --color-red-900: oklch(39.6% .141 25.723);
-  --color-red-950: oklch(25.8% .092 26.042);
-  --color-amber-200: oklch(92.4% .12 95.746);
   --color-amber-300: oklch(87.9% .169 91.605);
-  --color-amber-400: oklch(82.8% .189 84.429);
-  --color-amber-500: oklch(76.9% .188 70.08);
-  --color-yellow-300: oklch(90.5% .182 98.111);
-  --color-yellow-400: oklch(85.2% .199 91.936);
-  --color-yellow-500: oklch(79.5% .184 86.047);
-  --color-emerald-200: oklch(90.5% .093 164.15);
-  --color-emerald-300: oklch(84.5% .143 164.978);
-  --color-emerald-400: oklch(76.5% .177 163.223);
-  --color-emerald-500: oklch(69.6% .17 162.48);
-  --color-emerald-800: oklch(43.2% .095 166.913);
-  --color-emerald-900: oklch(37.8% .077 168.94);
-  --color-emerald-950: oklch(26.2% .051 172.552);
-  --color-sky-300: oklch(82.8% .111 230.318);
   --color-sky-400: oklch(74.6% .16 232.661);
-  --color-sky-500: oklch(68.5% .169 237.323);
-  --color-sky-600: oklch(58.8% .158 241.966);
-  --color-purple-400: oklch(71.4% .203 305.504);
-  --color-rose-400: oklch(71.2% .194 13.428);
-  --color-rose-500: oklch(64.5% .246 16.439);
   --color-white: #fff;
 }
 
@@ -379,6 +349,7 @@
 
 :root {
   color-scheme: dark;
+  accent-color: var(--app-primary);
   --app-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --app-ease-swift: cubic-bezier(0.16, 1, 0.3, 1);
   --app-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -496,12 +467,6 @@ html {
   display: none; /* Chrome / Safari / WebKit */
 }
 
-textarea:focus,
-textarea:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-}
-
 /* Prevent iOS Safari from auto-zooming the viewport when an input is focused.
    Safari zooms in whenever a focused field has font-size < 16px.
    We enforce a 16px floor here so the layout never shifts on focus.
@@ -523,6 +488,7 @@ body {
   min-height: 100dvh;
   background: var(--app-bg);
   color: var(--app-text);
+  text-wrap: pretty;
 }
 
 #app {
@@ -805,11 +771,12 @@ body {
   scale: 0.96;
 }
 
-:where(input:focus, textarea:focus, select:focus) {
+:where(input:focus-visible, textarea:focus-visible, select:focus-visible) {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--app-primary) 50%, transparent),
     0 0 0 4px color-mix(in srgb, var(--app-primary) 12%, transparent);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
