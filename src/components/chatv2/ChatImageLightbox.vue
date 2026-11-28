@@ -187,7 +187,7 @@ function download() {
 .chat-message-bubble__image-4 {
   pointer-events: none;
   max-height: 100%;
-  max-width: 100vw;
+  max-width: 100dvw;
   object-fit: contain;
 }
 

@@ -1184,17 +1184,14 @@ onMounted(() => {
 .me-view__field-text:focus-visible {
   border-color: var(--app-muted-2);
   box-shadow: 0 0 0 1px currentcolor;
-  outline-style: none;
 }
 .me-view__field-tell-people:focus-visible {
   border-color: var(--app-muted-2);
   box-shadow: 0 0 0 1px currentcolor;
-  outline-style: none;
 }
 .me-view__field-text-2:focus-visible {
   border-color: var(--app-muted-2);
   box-shadow: 0 0 0 1px currentcolor;
-  outline-style: none;
 }
 .me-view__publish:active {
   scale: 95% 95%;

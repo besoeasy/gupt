@@ -119,7 +119,7 @@ function hangup() {
   right: var(--app-space-4);
   bottom: calc(var(--app-space-4) + env(safe-area-inset-bottom, 0px));
   z-index: 50;
-  width: min(288px, calc(100vw - 2 * var(--app-space-4)));
+  width: min(288px, calc(100dvw - 2 * var(--app-space-4)));
   overflow: hidden;
   border: 1px solid var(--app-border-strong);
   border-radius: var(--app-radius-md);

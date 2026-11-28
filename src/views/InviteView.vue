@@ -1480,7 +1480,6 @@ onUnmounted(() => {
 }
 .invite-view__field-text:focus-visible {
   background-color: var(--app-surface);
-  outline-style: none;
   outline: 2px solid transparent;
   border-color: var(--app-border-strong);
   background: var(--app-surface);
