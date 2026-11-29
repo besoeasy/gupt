@@ -104,11 +104,6 @@ const router = createRouter({
       meta: { title: "Integrations", skeleton: "list" },
     },
     {
-      path: "/integrations/backup",
-      component: () => import("@/views/BackupIntegrationView.vue"),
-      meta: { title: "Local backup node", skeleton: "detail" },
-    },
-    {
       path: "/integrations/gupt-mark",
       component: () => import("@/views/GuptMarkIntegrationView.vue"),
       meta: { title: "gupt-mark", skeleton: "detail" },

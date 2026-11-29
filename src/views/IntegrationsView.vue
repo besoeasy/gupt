@@ -7,7 +7,6 @@ import {
   Bookmark,
   Check,
   ChevronRight,
-  Container,
   Copy,
   ExternalLink,
 } from "@/icons";
@@ -41,17 +40,6 @@ const integrations = [
     icon: Bell,
     accent: "var(--app-primary)",
     cta: "Set up",
-  },
-  {
-    id: "backup",
-    name: "Local backup node",
-    tagline: "Self-hosting",
-    description:
-      "Run a Rabta node in Docker or Podman with one copied command — an off-device copy of your account.",
-    to: "/integrations/backup",
-    icon: Container,
-    accent: "var(--app-success)",
-    cta: "Get command",
   },
 ];
 
