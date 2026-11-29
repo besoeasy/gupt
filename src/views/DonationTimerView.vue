@@ -631,12 +631,6 @@ onMounted(async () => {
   }
 }
 
-@media (min-width: 46rem) {
-  .donate-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (hover: hover) {
   .donate-btn:hover {
     border-color: var(--app-border-strong);
