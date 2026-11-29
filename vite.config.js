@@ -72,6 +72,7 @@ export default defineConfig({
     },
   },
   server: {
+    allowedHosts: ["nuc", ".trycloudflare.com"],
     watch: {
       ignored: ["**/build/**", "**/build-dir/**", "**/bundle/**", "**/dist/**", "**/dev-dist/**"],
     },
