@@ -42,9 +42,9 @@ function contrast(a, b) {
 
 function nodePoints(svg) {
   // Grid nodes are small circles (r=2/3).
-  return [...svg.matchAll(/<circle cx=["']([^"']+)["'] cy=["']([^"']+)["'] r=["']([23])["']\/>/g)].map(
-    ([, cx, cy, r]) => ({ cx: Number(cx), cy: Number(cy), r: Number(r) }),
-  );
+  return [
+    ...svg.matchAll(/<circle cx=["']([^"']+)["'] cy=["']([^"']+)["'] r=["']([23])["']\/>/g),
+  ].map(([, cx, cy, r]) => ({ cx: Number(cx), cy: Number(cy), r: Number(r) }));
 }
 
 test("the same seed always draws the same avatar", () => {
@@ -81,7 +81,10 @@ test("the data URI is a self-contained, attribute-safe SVG", () => {
   assert.ok(uri.startsWith("data:image/svg+xml,"), "must be an inline SVG data URI");
 
   const markup = decodeURIComponent(uri.slice("data:image/svg+xml,".length));
-  assert.match(markup, /^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' viewBox='0 0 56 56' role='img'>/);
+  assert.match(
+    markup,
+    /^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' viewBox='0 0 56 56' role='img'>/,
+  );
   assert.equal(markup.match(/<svg/g)?.length, 1, "one root element, nothing external");
 
   const payload = uri.slice("data:image/svg+xml,".length);
@@ -94,11 +97,18 @@ test("the data URI is a self-contained, attribute-safe SVG", () => {
 test("every avatar has a plate, visible traces, and mirrored nodes", () => {
   for (let i = 0; i < 120; i += 1) {
     const svg = avatarSvg(`seed-${i}`);
-    const bg = svg.match(/<rect width=["']56["'] height=["']56["'] rx=["']16["'] fill=["'](#[0-9a-f]{6})["']\/>/);
-    const trace = svg.match(/<path d=["'][^"']+["'] fill=["']none["'] stroke=["'](#[0-9a-f]{6})["'] stroke-opacity=["']0.82["']/);
+    const bg = svg.match(
+      /<rect width=["']56["'] height=["']56["'] rx=["']16["'] fill=["'](#[0-9a-f]{6})["']\/>/,
+    );
+    const trace = svg.match(
+      /<path d=["'][^"']+["'] fill=["']none["'] stroke=["'](#[0-9a-f]{6})["'] stroke-opacity=["']0.82["']/,
+    );
     assert.ok(bg, "needs a background plate");
     assert.ok(trace, "needs visible traces");
-    assert.ok(contrast(bg[1], trace[1]) >= 3, `trace contrast too low for ${i}: ${contrast(bg[1], trace[1]).toFixed(2)}`);
+    assert.ok(
+      contrast(bg[1], trace[1]) >= 3,
+      `trace contrast too low for ${i}: ${contrast(bg[1], trace[1]).toFixed(2)}`,
+    );
 
     const nodes = nodePoints(svg);
     assert.ok(nodes.length >= 9, `too few nodes for ${i}`);
@@ -113,7 +123,11 @@ test("every avatar has a plate, visible traces, and mirrored nodes", () => {
 test("a group avatar has a distinct marker and mirrored nodes", () => {
   for (let i = 0; i < 80; i += 1) {
     const svg = groupAvatarSvg(`team-${i}`);
-    assert.match(svg, /<circle cx=["']46["'] cy=["']46["'] r=["']6.5["'] fill=["']#[0-9a-f]{6}["']\/>/, "group marker missing");
+    assert.match(
+      svg,
+      /<circle cx=["']46["'] cy=["']46["'] r=["']6.5["'] fill=["']#[0-9a-f]{6}["']\/>/,
+      "group marker missing",
+    );
     assert.match(svg, /<path d=["']M42.5 46h7M46 42.5v7["']/, "group marker icon missing");
 
     const nodes = nodePoints(svg);
