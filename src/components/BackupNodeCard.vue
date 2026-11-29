@@ -55,8 +55,8 @@ onUnmounted(() => clearTimeout(copiedTimer));
           <span class="node__badge">Optional</span>
         </div>
         <p class="node__lede">
-          This browser already keeps a 1:1 copy of your account, so gupt never needs a Rabta node to
-          stay available. Run one in Docker or Podman for an off-device copy.
+          This browser already keeps a full copy of your account. Run a Rabta node for an off-device
+          backup.
         </p>
       </div>
       <span class="node__mark" aria-hidden="true">
