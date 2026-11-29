@@ -46,6 +46,7 @@ const buildDate = new Date(__APP_BUILD_TIME__).toLocaleString(undefined, {
   hour: "2-digit",
   minute: "2-digit",
 });
+const appVersion = __APP_VERSION__;
 
 const identityLabel = computed(() =>
   identity.pubkeyHex ? shortId(identity.pubkeyHex, 8, 4) : "—",
@@ -111,8 +112,8 @@ function onTabKeydown(event, index) {
         <p class="settings-view__eyebrow">Preferences</p>
         <h1 class="settings-view__title">Settings</h1>
         <p class="settings-view__subtitle">
-          Signed in as <span class="settings-view__key">{{ identityLabel }}</span> · built
-          {{ buildDate }}
+          Signed in as <span class="settings-view__key">{{ identityLabel }}</span> · v{{ appVersion }}
+          · built {{ buildDate }}
         </p>
       </header>
 
