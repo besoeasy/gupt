@@ -11,6 +11,8 @@ RUN npm ci
 COPY . .
 
 # Build production assets
+ARG APP_VERSION=0.0.0-dev
+ENV APP_VERSION=$APP_VERSION
 RUN npm run build
 
 # ===== Stage 2: Serve with Caddy =====

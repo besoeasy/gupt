@@ -38,13 +38,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate calendar version
+      - name: Generate release version
         run: |
-          # The version is typed by hand in package.json; the tag guard below
-          # is what stops a reused one from overwriting a published release.
           npm run --silent format:check
 
-          version="$(jq -r .version package.json)"
+          # Use one UTC calendar version for the tag and every production build.
+          version="$(date -u +'%Y.%m.%d')"
           # A reused tag silently overwrites the previous release's assets.
           if git ls-remote --tags --exit-code origin "refs/tags/$version" > /dev/null; then
             echo "::error::tag '$version' already exists — gupt releases once per day, so today's release is already published."
@@ -59,6 +58,8 @@ jobs:
         run: npm test
 
       - name: Build website
+        env:
+          APP_VERSION: ${{ steps.stamp.outputs.release_tag }}
         run: npm run build
 
       - name: Upload web dist for Pages
@@ -121,6 +122,8 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: |
+            APP_VERSION=${{ needs.validate.outputs.release_tag }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
