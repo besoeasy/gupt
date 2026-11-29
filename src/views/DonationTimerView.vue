@@ -635,19 +635,6 @@ onMounted(async () => {
   .donate-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .donate-btc {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  .donate-btc__qr {
-    flex-shrink: 0;
-  }
-
-  .donate-btc__body {
-    flex: 1;
-  }
 }
 
 @media (hover: hover) {
