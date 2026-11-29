@@ -148,10 +148,14 @@ onBeforeUnmount(() => {
         </h1>
 
         <p class="support__lede">
-          We build and maintain Gupt full time, in the open. Almost everything here is
-          <strong class="support__lede-strong">custom built</strong> — from the encrypted app to the
-          relay infrastructure serving <strong class="support__lede-strong">5,000+ people</strong>.
-          Your support keeps the work independent.
+          Gupt handles sensitive, private data, so we can’t depend on external packages for the
+          things that matter. Almost everything is <strong class="support__lede-strong">hand-coded and custom built</strong>
+          — from encryption to sync, UI, and relay tooling.
+        </p>
+        <p class="support__lede">
+          That makes development much harder. We rarely use AI because hallucinations can make
+          privacy software unreliable. We build full time in the open, and your support helps us keep
+          going.
         </p>
 
         <div class="support__signal" aria-hidden="true">
@@ -216,7 +220,7 @@ onBeforeUnmount(() => {
           <p class="support-goal__eyebrow">What we build</p>
           <h2 id="support-build-title" class="support-goal__title">Custom work, end to end</h2>
           <p class="support-build__lede">
-            Almost every layer is built in-house so the product stays coherent, private, and independent.
+            Because Gupt handles private data, we hand-code core pieces instead of trusting external packages. It’s harder work, but it makes the product more trustworthy.
           </p>
         </div>
 
@@ -332,6 +336,11 @@ onBeforeUnmount(() => {
       </section>
 
       <section class="support-actions" aria-label="Ways to support">
+        <p class="support-actions__intro">
+          If you want to donate anonymously, use Bitcoin. If you’d like to support us monthly,
+          sponsor us on GitHub Sponsors. We’ll appreciate anything — every bit helps.
+        </p>
+
         <article class="support-card support-card--primary">
           <div class="support-card__top">
             <span class="support-card__mark support-card__mark--ink" aria-hidden="true">
@@ -366,7 +375,7 @@ onBeforeUnmount(() => {
             <div class="support-card__intro">
               <p class="support-card__eyebrow">On-chain</p>
               <h2 class="support-card__title">Bitcoin donation</h2>
-              <p class="support-card__desc">Send sats directly. No middleman, no account required.</p>
+              <p class="support-card__desc">Donate anonymously with Bitcoin. Send sats directly — no middleman, no account required.</p>
             </div>
           </div>
 
@@ -779,6 +788,17 @@ onBeforeUnmount(() => {
 .support-actions {
   display: grid;
   gap: var(--app-space-4);
+}
+
+.support-actions__intro {
+  margin: 0;
+  padding: var(--app-space-4) var(--app-space-5);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: color-mix(in oklab, var(--app-surface-soft) 68%, transparent);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--app-muted);
 }
 
 .support-card {
