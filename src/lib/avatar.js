@@ -1,189 +1,94 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 
 /**
- * Deterministic identicons.
+ * Deterministic "circuit sigil" avatars.
  *
- * The geometry and palette are frozen: a seed has to keep the same face for as
- * long as the app exists, because people recognise each other by it. Changing
- * the grid, the bit order or the colour derivation repaints every avatar in
- * every address book, so test/avatars.test.js pins the output with digests.
+ * The geometry and palette are part of identity: a seed should keep the same
+ * face for as long as the app exists. If the design changes intentionally,
+ * update test/avatars.test.js digests in the same change.
  *
  * The image is a self-contained SVG data URI: no dependency, no network (the
- * seed is a public key, so fetching it anywhere would leak the contact graph),
- * and about half the bytes of the blob generator this replaced.
- *
- * A group keeps the same face but gets a second tile behind it, so a group and
- * a person never read alike in a list.
+ * seed is a public key, so fetching it anywhere would leak the contact graph).
  */
 
-const GRID = 5; // cells per side, mirrored across the middle column
-const CELL = 6; // cell size, in viewBox units
-const STEP = 8; // cell plus its gutter
-const PAD = 5;
-const COLUMNS = (GRID + 1) / 2; // unique columns; the middle one is the axis
-const CELLS = COLUMNS * GRID;
-// Half a grid of random bits averages seven cells; the clamps keep every face
-// off the two degenerate ends, an empty grid and a solid block.
-const MIN_CELLS = 6;
-const MAX_CELLS = 11;
-const ANONYMOUS_SEED = "anonymous";
-const CACHE_LIMIT = 400;
-
-const VIEW_BOX = PAD * 2 + STEP * (GRID - 1) + CELL;
-
-// The group face is inset to leave room for the tile behind it.
-const GROUP_VIEW = 42;
-const GROUP_PAD = 4;
-const GROUP_STEP = 7;
-const GROUP_CELL = 6;
-const GROUP_OFFSET = 6;
-const GROUP_RADIUS = 9;
-
+const S = 56, G = 5, P0 = 8, GAP = 10, MID = 2, ANON = "anonymous", CACHE_LIMIT = 400;
 const cache = new Map();
-
-/**
- * A fixed ring of jewel hues instead of the whole wheel. Neighbours on the
- * wheel look alike at a glance, and telling two faces apart at 28px is the
- * whole job of this image, so the palette is spread rather than continuous.
- * The yellow-orange arc is deliberately absent: at plate lightness it turns
- * brown and olive, which reads as dirt rather than as a colour.
- *
- * Greens and cyan carry more luminance at the same HSL lightness, so their
- * plates sit darker; that keeps every glyph above 4.5:1 on its plate instead
- * of only the blues and purples.
- */
-const HUES = [
-  [352, 31],
-  [20, 31],
-  [332, 31],
-  [305, 31],
-  [275, 31],
-  [245, 31],
-  [220, 31],
-  [195, 29],
-  [168, 26],
-  [142, 26],
+const PALS = [
+  ["#0f1726", "#5da9ff", "#d7ebff"],
+  ["#111827", "#34d399", "#d1fae5"],
+  ["#1b1328", "#a78bfa", "#e9d5ff"],
+  ["#21150d", "#f59e0b", "#fde68a"],
+  ["#1c1212", "#f87171", "#fecaca"],
+  ["#0f2020", "#2dd4bf", "#ccfbf1"],
+  ["#171b2d", "#60a5fa", "#dbeafe"],
+  ["#1f1720", "#f472b6", "#fbcfe8"],
 ];
+const pt = (x, y) => [P0 + x * GAP, P0 + y * GAP];
+const bit = (b, i) => (b[i >> 3] >> (i & 7)) & 1;
 
-function hslToHex(h, s, l) {
-  const sat = s / 100;
-  const light = l / 100;
-  const a = sat * Math.min(light, 1 - light);
-  const channel = (n) => {
-    const k = (n + h / 30) % 12;
-    const value = light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(value * 255)
-      .toString(16)
-      .padStart(2, "0");
-  };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
-}
-
-/**
- * The 15 mirrored cells the hash fills. Cells are walked in a fixed order so
- * the path string, and therefore the digest test, is stable.
- */
-function filledCells(bytes) {
-  const bits = (bytes[1] << 8) | bytes[2];
-  const filled = new Set();
-  for (let index = 0; index < CELLS; index += 1) {
-    if (bits & (1 << index)) filled.add(index);
+function activeNodes(bytes) {
+  const n = new Set();
+  for (let y = 0; y < G; y++) for (let x = 0; x <= MID; x++) {
+    if (bit(bytes, y * 3 + x)) { n.add(`${x},${y}`); n.add(`${4 - x},${y}`); }
   }
-  for (let index = 0; index < CELLS && filled.size < MIN_CELLS; index += 1) {
-    filled.add(index);
-  }
-  for (let index = CELLS - 1; index >= 0 && filled.size > MAX_CELLS; index -= 1) {
-    filled.delete(index);
-  }
-  return filled;
-}
-
-function cellPath(col, row, pad, step, cell) {
-  return `M${pad + col * step} ${pad + row * step}h${cell}v${cell}h-${cell}z`;
-}
-
-function cellsPath(filled, pad, step, cell) {
-  let path = "";
-  for (let col = 0; col < COLUMNS; col += 1) {
-    const mirror = GRID - 1 - col;
-    for (let row = 0; row < GRID; row += 1) {
-      if (!filled.has(col * GRID + row)) continue;
-      path += cellPath(col, row, pad, step, cell);
-      if (mirror !== col) path += cellPath(mirror, row, pad, step, cell);
-    }
-  }
-  return path;
+  for (let y = 0; y < G && n.size < 9; y++) for (let x = 0; x <= MID && n.size < 9; x++) { n.add(`${x},${y}`); n.add(`${4 - x},${y}`); }
+  for (let y = 0; y < G && n.size > 15; y++) for (const x of [0, 4, 1, 3]) { if (n.size <= 15) break; n.delete(`${x},${y}`); n.delete(`${4 - x},${y}`); }
+  n.add("2,2");
+  return n;
 }
 
 function buildSvg(seed, group) {
   const bytes = sha256(new TextEncoder().encode(seed));
-  const filled = filledCells(bytes);
-
-  const [hue, plateBase] = HUES[bytes[0] % HUES.length];
-  // Two tones of one hue: a deep plate that reads on both themes, and a bright
-  // glyph on it. The lightness steps by a byte so neighbours do not all land on
-  // the same brightness.
-  const plate = hslToHex(hue, 56, plateBase + (bytes[3] % 2) * 2);
-  const ink = hslToHex(hue, 62, 84 + (bytes[4] % 3) * 3);
-
-  if (group) {
-    // A second tile peeks out bottom-right; the accent is a hue-shifted mid
-    // tone, so the stack reads on both themes without a border.
-    const accent = hslToHex((hue + 38) % 360, 64, 65);
-    return (
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_BOX} ${VIEW_BOX}">` +
-      `<rect x="${GROUP_OFFSET}" y="${GROUP_OFFSET}" width="${GROUP_VIEW}" height="${GROUP_VIEW}" rx="${GROUP_RADIUS}" fill="${accent}"/>` +
-      `<rect width="${GROUP_VIEW}" height="${GROUP_VIEW}" rx="${GROUP_RADIUS}" fill="${plate}"/>` +
-      `<path fill="${ink}" d="${cellsPath(filled, GROUP_PAD, GROUP_STEP, GROUP_CELL)}"/></svg>`
-    );
+  const [bg, tr, nd] = PALS[bytes[0] % PALS.length];
+  const nodes = activeNodes(bytes);
+  const has = (x, y) => nodes.has(`${x},${y}`);
+  const seen = new Set();
+  let d = "";
+  const add = (x1, y1, x2, y2) => {
+    const k = x1 < x2 || (x1 === x2 && y1 < y2) ? `${x1}${y1}${x2}${y2}` : `${x2}${y2}${x1}${y1}`;
+    if (seen.has(k)) return; seen.add(k);
+    const [a, b] = pt(x1, y1), [c, e] = pt(x2, y2);
+    if (x1 === x2 || y1 === y2) d += `M${a} ${b}L${c} ${e}`;
+    else if (bit(bytes, (x1 + y1 * 5 + x2) % 64)) d += `M${a} ${b}L${(a + c) / 2} ${b}L${(a + c) / 2} ${e}L${c} ${e}`;
+    else d += `M${a} ${b}L${a} ${(b + e) / 2}L${c} ${(b + e) / 2}L${c} ${e}`;
+  };
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+    if (!has(x, y)) continue;
+    if (x < 4 && has(x + 1, y)) add(x, y, x + 1, y);
+    if (y < 4 && has(x, y + 1)) add(x, y, x, y + 1);
+    if (x < 4 && y < 4 && has(x + 1, y + 1) && bit(bytes, 20 + x + y * 5)) add(x, y, x + 1, y + 1);
   }
+  if (seen.size < 6) for (let y = 0; y < G; y++) for (let x = 0; x < 4; x++) if (has(x, y) && has(x + 1, y)) add(x, y, x + 1, y);
 
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_BOX} ${VIEW_BOX}">` +
-    `<rect width="${VIEW_BOX}" height="${VIEW_BOX}" fill="${plate}"/>` +
-    `<path fill="${ink}" d="${cellsPath(filled, PAD, STEP, CELL)}"/></svg>`
-  );
+  let t = "", n = "";
+  for (const key of [...nodes].sort()) {
+    const [x, y] = key.split(",").map(Number), [cx, cy] = pt(x, y);
+    const r = bit(bytes, 40 + x + y * 5) ? 3 : 2;
+    const c = `<circle cx='${cx}' cy='${cy}' r='${r}'/>`;
+    if (bit(bytes, 50 + x + y * 5)) n += c; else t += c;
+  }
+  const [cx, cy] = pt(2, 2);
+  const core = `<circle cx='${cx}' cy='${cy}' r='5' fill='none' stroke='${nd}' stroke-opacity='.9' stroke-width='1.8'/><circle cx='${cx}' cy='${cy}' r='2' fill='${nd}'/>`;
+  const body = `<path d='${d}' fill='none' stroke='${tr}' stroke-opacity='0.82' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/><g fill='${tr}' fill-opacity='0.95'>${t}</g><g fill='${nd}' fill-opacity='0.95'>${n}</g>${core}`;
+
+  if (group) return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${S} ${S}' role='img'><rect x='3' y='3' width='50' height='50' rx='16' fill='${bg}'/><rect x='3' y='3' width='50' height='50' rx='16' fill='none' stroke='${tr}' stroke-opacity='.35' stroke-width='2'/>${body}<circle cx='46' cy='46' r='6.5' fill='${tr}'/><path d='M42.5 46h7M46 42.5v7' stroke='${bg}' stroke-width='1.8' stroke-linecap='round'/></svg>`;
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${S} ${S}' role='img'><rect width='${S}' height='${S}' rx='16' fill='${bg}'/><rect x='1' y='1' width='54' height='54' rx='15' fill='none' stroke='${tr}' stroke-opacity='.18'/>${body}</svg>`;
 }
 
-/**
- * Percent-encode the SVG as a `data:` URI. Only the characters that would break
- * inside a URL or an HTML attribute are escaped; base64 would inflate the
- * payload by a third for no gain.
- */
 function toDataUri(svg) {
-  const safe = svg
-    .replace(/"/g, "'")
-    .replace(/[%#<>{}|\\^[\]`]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
-  return `data:image/svg+xml,${safe}`;
+  return `data:image/svg+xml,${svg.replace(/[%#<>{}|\\^[\]`]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
 function cachedUrl(cacheKey, seed, group) {
   const hit = cache.get(cacheKey);
   if (hit) return hit;
-
   const uri = toDataUri(buildSvg(seed, group));
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value);
   cache.set(cacheKey, uri);
   return uri;
 }
 
-/** The SVG markup for a person seed, handy for tests and previews. */
-export function avatarSvg(seed) {
-  return buildSvg(seed ? String(seed) : ANONYMOUS_SEED, false);
-}
-
-/** The SVG markup for a group id, with the stacked-tile mark. */
-export function groupAvatarSvg(groupSeed) {
-  const id = groupSeed ? String(groupSeed) : ANONYMOUS_SEED;
-  return buildSvg(`group:${id}`, true);
-}
-
-export function avatarUrl(seed) {
-  const key = seed ? String(seed) : ANONYMOUS_SEED;
-  return cachedUrl(`p:${key}`, key, false);
-}
-
-export function groupAvatarUrl(groupSeed) {
-  const id = groupSeed ? String(groupSeed) : ANONYMOUS_SEED;
-  return cachedUrl(`g:${id}`, `group:${id}`, true);
-}
+export function avatarSvg(seed) { return buildSvg(seed ? String(seed) : ANON, false); }
+export function groupAvatarSvg(groupSeed) { const id = groupSeed ? String(groupSeed) : ANON; return buildSvg(`group:${id}`, true); }
+export function avatarUrl(seed) { const key = seed ? String(seed) : ANON; return cachedUrl(`p:${key}`, key, false); }
+export function groupAvatarUrl(groupSeed) { const id = groupSeed ? String(groupSeed) : ANON; return cachedUrl(`g:${id}`, `group:${id}`, true); }

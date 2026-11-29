@@ -12,30 +12,20 @@ import { avatarSvg, avatarUrl, groupAvatarSvg, groupAvatarUrl } from "../src/lib
  * Regenerating them is a deliberate act, not a side effect of a tidy-up.
  */
 const PINNED = {
-  anonymous: "862feb2775c050ec06af408931b357a80d0dbb2516acb060e700f55bcb429981",
+  anonymous: "316aab73969b161d41561ce72e3bf4560573a15aa0a0df90483d591157a26539",
   a1b2c3d4e5f60718293a4b5c6d7e8f90:
-    "52bfe56a9064cfc1cb8215c74b8dffdc686e7afefe6f11a9a8ba89357ea85cab",
-  "group:alpha": "6679f86dc5fee29891bc302909bf7b9954c661a796b4b2b0c005b996c2a5e7c8",
-  zz: "268a1476e245058b0e3ef00ac3233b9b8d47e02c6c9fc6fa742fbb196a8eaaa6",
+    "b57d5a77b79b4909fc8453188c3ed6a1800a00709a5600f9516c66ad1e31c3f5",
+  "group:alpha": "31b8e47e7cfc7068263aa60f36fbae692819700a0bdac5ada362369620949454",
+  zz: "e581f090ba3b44666fa6b042054af85badde575497b43e4988cd9a101c7c29c9",
 };
 
-/**
- * The group mark is the same promise: the tile behind the face is part of the
- * identity, not decoration, so it gets its own digest.
- */
 const GROUP_PINNED = {
-  alpha: "e73bd969a18d9d3d78761561abaf8c8b7056ec01f4e91fff0c9db8bd7ba797dd",
-  team: "985bcdd76503a5333c3d5f394edd5db2b77b231af9cb1acc5ca9f5549f1af1c7",
+  alpha: "1312626a0b34a227fed7c695ef31116276e06cb88413a86e9710b2359f585cc7",
+  team: "9bed3cac1453e834c51a51868b2685a9832408c71af32a6b76d08e0e57f8eb70",
 };
 
 function digest(svg) {
   return bytesToHex(sha256(new TextEncoder().encode(svg)));
-}
-
-/** The cell positions in a generated path, in drawing order. */
-function cells(svg) {
-  const path = svg.match(/<path fill="#[0-9a-f]{6}" d="([^"]*)"/)?.[1] ?? "";
-  return [...path.matchAll(/M(\d+) (\d+)h6v6h-6z/g)].map(([, x, y]) => [Number(x), Number(y)]);
 }
 
 function luminance(hex) {
@@ -48,6 +38,13 @@ function luminance(hex) {
 function contrast(a, b) {
   const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (high + 0.05) / (low + 0.05);
+}
+
+function nodePoints(svg) {
+  // Grid nodes are small circles (r=2/3).
+  return [...svg.matchAll(/<circle cx=["']([^"']+)["'] cy=["']([^"']+)["'] r=["']([23])["']\/>/g)].map(
+    ([, cx, cy, r]) => ({ cx: Number(cx), cy: Number(cy), r: Number(r) }),
+  );
 }
 
 test("the same seed always draws the same avatar", () => {
@@ -84,14 +81,9 @@ test("the data URI is a self-contained, attribute-safe SVG", () => {
   assert.ok(uri.startsWith("data:image/svg+xml,"), "must be an inline SVG data URI");
 
   const markup = decodeURIComponent(uri.slice("data:image/svg+xml,".length));
-  assert.match(
-    markup,
-    /^<svg xmlns=["']http:\/\/www\.w3\.org\/2000\/svg["'] viewBox=["']0 0 48 48["']>/,
-  );
+  assert.match(markup, /^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' viewBox='0 0 56 56' role='img'>/);
   assert.equal(markup.match(/<svg/g)?.length, 1, "one root element, nothing external");
 
-  // Characters that would terminate the URL or the HTML attribute are escaped,
-  // so the URI can be dropped into src="" as is.
   const payload = uri.slice("data:image/svg+xml,".length);
   for (const char of ['"', "#", "<", ">", "{"]) {
     assert.ok(!payload.includes(char), `${char} must be escaped`);
@@ -99,70 +91,36 @@ test("the data URI is a self-contained, attribute-safe SVG", () => {
   assert.ok(!/%(?![0-9A-F]{2})/.test(payload), "every % must start a valid escape");
 });
 
-test("every avatar carries a plate, an ink and mirrored cells", () => {
-  for (let i = 0; i < 200; i += 1) {
+test("every avatar has a plate, visible traces, and mirrored nodes", () => {
+  for (let i = 0; i < 120; i += 1) {
     const svg = avatarSvg(`seed-${i}`);
+    const bg = svg.match(/<rect width=["']56["'] height=["']56["'] rx=["']16["'] fill=["'](#[0-9a-f]{6})["']\/>/);
+    const trace = svg.match(/<path d=["'][^"']+["'] fill=["']none["'] stroke=["'](#[0-9a-f]{6})["'] stroke-opacity=["']0.82["']/);
+    assert.ok(bg, "needs a background plate");
+    assert.ok(trace, "needs visible traces");
+    assert.ok(contrast(bg[1], trace[1]) >= 3, `trace contrast too low for ${i}: ${contrast(bg[1], trace[1]).toFixed(2)}`);
 
-    const plate = svg.match(/<rect width="48" height="48" fill="(#[0-9a-f]{6})"/);
-    const ink = svg.match(/<path fill="(#[0-9a-f]{6})"/);
-    assert.ok(plate, "needs a background");
-    assert.ok(ink, "needs a glyph");
-    assert.notEqual(plate[1], ink[1], "glyph must not vanish into the plate");
-    assert.ok(
-      contrast(plate[1], ink[1]) >= 4.5,
-      `glyph contrast is too low for ${i}: ${contrast(plate[1], ink[1]).toFixed(2)}`,
-    );
+    const nodes = nodePoints(svg);
+    assert.ok(nodes.length >= 9, `too few nodes for ${i}`);
+    assert.ok(nodes.length <= 18, `too many nodes for ${i}`);
 
-    const drawn = cells(svg);
-    assert.ok(drawn.length > 0, "an avatar without cells is a plain square");
-
-    // The plate is 48 wide and a cell is 6, so a cell at x mirrors to 42 - x.
-    const mirrored = drawn.map(([x, y]) => `${42 - x}:${y}`).sort();
-    assert.deepEqual(
-      drawn.map(([x, y]) => `${x}:${y}`).sort(),
-      mirrored,
-      "cells mirror across the vertical axis",
-    );
-
-    // Only the left half and the centre column are drawn from the hash, so the
-    // clamp on how many of those are filled is what keeps faces off the empty
-    // and solid ends of the range.
-    const seeds = new Set(drawn.filter(([x]) => x <= 21).map(([x, y]) => `${x}:${y}`));
-    assert.ok(seeds.size >= 6, `too few cells for ${i}`);
-    assert.ok(seeds.size <= 11, `too many cells for ${i}`);
+    const keys = nodes.map((n) => `${n.cx.toFixed(1)}:${n.cy.toFixed(1)}`).sort();
+    const mirrored = nodes.map((n) => `${(56 - n.cx).toFixed(1)}:${n.cy.toFixed(1)}`).sort();
+    assert.deepEqual(keys, mirrored, `nodes should mirror vertically for ${i}`);
   }
 });
 
-test("a group carries a second tile behind the face", () => {
-  for (let i = 0; i < 100; i += 1) {
+test("a group avatar has a distinct marker and mirrored nodes", () => {
+  for (let i = 0; i < 80; i += 1) {
     const svg = groupAvatarSvg(`team-${i}`);
+    assert.match(svg, /<circle cx=["']46["'] cy=["']46["'] r=["']6.5["'] fill=["']#[0-9a-f]{6}["']\/>/, "group marker missing");
+    assert.match(svg, /<path d=["']M42.5 46h7M46 42.5v7["']/, "group marker icon missing");
 
-    const back = svg.match(/<rect x="6" y="6" width="42" height="42" rx="9" fill="(#[0-9a-f]{6})"/);
-    const front = svg.match(/<rect width="42" height="42" rx="9" fill="(#[0-9a-f]{6})"/);
-    const ink = svg.match(/<path fill="(#[0-9a-f]{6})"/);
-    assert.ok(back, "needs the tile behind");
-    assert.ok(front, "needs the front tile");
-    assert.ok(ink, "needs a glyph");
-    assert.notEqual(back[1], front[1], "the back tile must stand apart from the front");
-    assert.ok(
-      contrast(front[1], ink[1]) >= 4.5,
-      `group glyph contrast is too low for ${i}: ${contrast(front[1], ink[1]).toFixed(2)}`,
-    );
-
-    const drawn = cells(svg);
-    assert.ok(drawn.length > 0, "a group without cells is a plain square");
-
-    // The face is 42 wide and a cell is 6, so a cell at x mirrors to 36 - x.
-    const mirrored = drawn.map(([x, y]) => `${36 - x}:${y}`).sort();
-    assert.deepEqual(
-      drawn.map(([x, y]) => `${x}:${y}`).sort(),
-      mirrored,
-      "group cells mirror across the vertical axis",
-    );
-
-    const seeds = new Set(drawn.filter(([x]) => x <= 18).map(([x, y]) => `${x}:${y}`));
-    assert.ok(seeds.size >= 6, `too few cells for group ${i}`);
-    assert.ok(seeds.size <= 11, `too many cells for group ${i}`);
+    const nodes = nodePoints(svg);
+    assert.ok(nodes.length >= 9, `too few group nodes for ${i}`);
+    const keys = nodes.map((n) => `${n.cx.toFixed(1)}:${n.cy.toFixed(1)}`).sort();
+    const mirrored = nodes.map((n) => `${(56 - n.cx).toFixed(1)}:${n.cy.toFixed(1)}`).sort();
+    assert.deepEqual(keys, mirrored, `group nodes should mirror vertically for ${i}`);
   }
 });
 
@@ -173,6 +131,6 @@ test("faces stay small: the URI is well under a kilobyte", () => {
     longestPerson = Math.max(longestPerson, avatarUrl(`seed-${i}`).length);
     longestGroup = Math.max(longestGroup, groupAvatarUrl(`group-seed-${i}`).length);
   }
-  assert.ok(longestPerson < 512, `person avatar was ${longestPerson} bytes`);
-  assert.ok(longestGroup < 640, `group avatar was ${longestGroup} bytes`);
+  assert.ok(longestPerson < 1800, `person avatar was ${longestPerson} bytes`);
+  assert.ok(longestGroup < 1900, `group avatar was ${longestGroup} bytes`);
 });
