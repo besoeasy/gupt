@@ -2,7 +2,7 @@ const DNS_TXT_DOMAIN = "btc.besoeasy.com";
 const DNS_CACHE_KEY = "gupt_btc_address";
 const DNS_CACHE_TTL_MS = 60 * 60 * 1000;
 
-export const GOAL_SAT = 1_250_000;
+export const GOAL_SAT = 500_000;
 export const MAX_WAIT_SEC = 20;
 
 const STATS_CACHE_KEY = "gupt_funding_stats";
