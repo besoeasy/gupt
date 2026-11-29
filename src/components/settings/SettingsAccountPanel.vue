@@ -1,6 +1,5 @@
 <script setup>
 import { computed, ref } from "vue";
-import { RouterLink } from "vue-router";
 import { Check, Copy } from "@/icons";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -41,12 +40,6 @@ async function copyIdentity() {
       </button>
     </SettingsRow>
 
-    <SettingsRow
-      title="Backup node"
-      description="Keep a verified copy of your events on a machine you own."
-    >
-      <RouterLink to="/integrations/backup" class="account-panel__link">Set up</RouterLink>
-    </SettingsRow>
   </div>
 </template>
 
@@ -99,31 +92,9 @@ async function copyIdentity() {
   scale: 0.94;
 }
 
-.account-panel__copy:focus-visible,
-.account-panel__link:focus-visible {
+.account-panel__copy:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
   outline-offset: 2px;
-}
-
-.account-panel__link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding-inline: var(--app-space-4);
-  border: 1px solid var(--app-border-strong);
-  border-radius: var(--app-radius-sm);
-  background-color: transparent;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--app-text);
-  text-decoration: none;
-  transition:
-    color var(--app-dur-fast) var(--app-ease-standard),
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 @media (hover: hover) {
@@ -131,22 +102,12 @@ async function copyIdentity() {
     border-color: var(--app-border-strong);
     background-color: var(--app-surface-soft);
   }
-
-  .account-panel__link:hover {
-    border-color: var(--app-text);
-    background-color: var(--app-text);
-    color: var(--app-bg);
-  }
 }
 
 @media (pointer: coarse) {
   .account-panel__copy {
     width: var(--app-touch-h);
     height: var(--app-touch-h);
-  }
-
-  .account-panel__link {
-    min-height: var(--app-touch-h);
   }
 }
 

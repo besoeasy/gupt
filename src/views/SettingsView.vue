@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import SettingsAccountPanel from "@/components/settings/SettingsAccountPanel.vue";
+import BackupNodeCard from "@/components/BackupNodeCard.vue";
 import SettingsAppPanel from "@/components/settings/SettingsAppPanel.vue";
 import SettingsCachePanel from "@/components/settings/SettingsCachePanel.vue";
 import SettingsSyncPanel from "@/components/settings/SettingsSyncPanel.vue";
@@ -197,6 +198,7 @@ function onTabKeydown(event, index) {
               </p>
             </header>
             <SettingsAccountPanel />
+            <BackupNodeCard />
           </template>
         </div>
       </div>
