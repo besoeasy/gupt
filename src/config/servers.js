@@ -1,5 +1,7 @@
 export const DEFAULT_RELAYS = Object.freeze(["https://rabta.gupt.app", "https://rabta.space"]);
 
+export const RABTA_DOCKER_IMAGE = "ghcr.io/besoeasy/rabta:latest";
+
 const USER_RELAYS_STORAGE_KEY = "gupt_configured_relays";
 
 export const DEFAULT_ICE_SERVERS = Object.freeze([
