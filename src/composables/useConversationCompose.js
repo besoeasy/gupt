@@ -288,6 +288,13 @@ export function useConversationCompose({
     const files = asFileList(input);
     if (!files.length) return;
 
+    if (files.length > 20) {
+      const ok = window.confirm(
+        `Send ${files.length} files? Each file will be sent as a separate message.`,
+      );
+      if (!ok) return;
+    }
+
     uploadLoading.value = true;
     const failed = [];
     try {
