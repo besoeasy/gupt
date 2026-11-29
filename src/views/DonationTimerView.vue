@@ -1,7 +1,7 @@
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from "vue";
+import { ref, computed, onMounted, watch, nextTick, onBeforeUnmount } from "vue";
 import QrCode from "@/components/QrCode.vue";
-import { Heart, Copy, Check, ExternalLink, Wallet } from "@/icons";
+import { Check, Copy, ExternalLink, Heart, Wallet } from "@/icons";
 import {
   getFundingAddress,
   getMonthlyStats,
@@ -17,11 +17,20 @@ const receivedSat = ref(0);
 const goalSat = ref(GOAL_SAT);
 const fundingAddress = ref("");
 const copiedAddress = ref(false);
+const copyStatus = ref("");
 const usdRate = ref(0);
 
 const displayReceivedSat = ref(0);
 const displayPct = ref(0);
 const animatedPct = ref(0);
+
+let rafId = 0;
+let copyTimer = 0;
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const fundedPct = computed(() => {
   if (!goalSat.value) return 0;
@@ -41,6 +50,15 @@ function formatUsd(sat) {
 }
 
 function animateGoal(targetSat, targetPct) {
+  if (rafId) cancelAnimationFrame(rafId);
+
+  if (prefersReducedMotion()) {
+    displayReceivedSat.value = targetSat;
+    displayPct.value = targetPct;
+    animatedPct.value = targetPct;
+    return;
+  }
+
   const duration = 1200;
   const startTime = performance.now();
   const startSat = displayReceivedSat.value;
@@ -55,10 +73,10 @@ function animateGoal(targetSat, targetPct) {
     displayPct.value = startPct + (targetPct - startPct) * ease;
 
     if (progress < 1) {
-      requestAnimationFrame(step);
+      rafId = requestAnimationFrame(step);
     }
   }
-  requestAnimationFrame(step);
+  rafId = requestAnimationFrame(step);
 }
 
 watch(receivedSat, (newVal) => {
@@ -74,8 +92,15 @@ async function copyBtcAddress() {
   try {
     await copyToClipboard(fundingAddress.value);
     copiedAddress.value = true;
-    setTimeout(() => (copiedAddress.value = false), 2000);
-  } catch {}
+    copyStatus.value = "Bitcoin address copied";
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
+      copiedAddress.value = false;
+      copyStatus.value = "";
+    }, 2000);
+  } catch {
+    copyStatus.value = "Could not copy Bitcoin address";
+  }
 }
 
 onMounted(async () => {
@@ -99,64 +124,133 @@ onMounted(async () => {
     goalSat.value = stats.goalSat || GOAL_SAT;
   } catch {}
 });
+
+onBeforeUnmount(() => {
+  if (rafId) cancelAnimationFrame(rafId);
+  clearTimeout(copyTimer);
+});
 </script>
 
 <template>
-  <main class="donate">
-    <div class="donate__inner">
-      <header class="donate__hero">
-        <p class="donate__eyebrow">
-          <span class="donate__mark" aria-hidden="true">
-            <Heart class="donate__mark-icon" :stroke-width="2" fill="currentColor" />
+  <main class="support">
+    <div class="support__inner">
+      <header class="support__hero">
+        <p class="support__eyebrow">
+          <span class="support__eyebrow-mark" aria-hidden="true">
+            <Heart class="support__eyebrow-icon" :stroke-width="2" fill="currentColor" />
           </span>
-          <span>Community funded</span>
-          <span class="donate__eyebrow-dot" aria-hidden="true">·</span>
-          <span>100% open source</span>
+          Community supported
         </p>
-        <h1 class="donate__title">Support GUPT development</h1>
-        <p class="donate__lede">
-          Keep messaging free, fast and serverless. The project runs on the people who use it — no
-          ads, no data business, no investors to answer to.
+
+        <h1 class="support__title">
+          Keep Gupt open,
+          <span class="support__title-accent">for everyone.</span>
+        </h1>
+
+        <p class="support__lede">
+          We run a Rabta relay for <strong class="support__lede-strong">5,000+ people</strong> and
+          build open-source privacy tools full time. Your support keeps the infrastructure online and
+          the work independent.
         </p>
+
+        <div class="support__signal" aria-hidden="true">
+          <svg class="support__signal-svg" viewBox="0 0 720 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="support-signal-line" x1="40" y1="90" x2="680" y2="90" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="var(--app-border-strong)" stop-opacity="0.2" />
+                <stop offset="0.5" stop-color="var(--app-accent-heart)" stop-opacity="0.75" />
+                <stop offset="1" stop-color="var(--app-border-strong)" stop-opacity="0.2" />
+              </linearGradient>
+            </defs>
+
+            <path d="M70 90H650" stroke="url(#support-signal-line)" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M170 90C220 90 235 52 285 52C335 52 350 90 400 90" stroke="var(--app-border-strong)" stroke-width="1.25" stroke-linecap="round" stroke-opacity="0.55" />
+            <path d="M320 90C370 90 385 128 435 128C485 128 500 90 550 90" stroke="var(--app-border-strong)" stroke-width="1.25" stroke-linecap="round" stroke-opacity="0.55" />
+
+            <g class="support__signal-node support__signal-node--left">
+              <circle cx="120" cy="90" r="18" stroke="var(--app-border-strong)" stroke-width="1.5" fill="var(--app-surface)" />
+              <circle cx="120" cy="90" r="5" fill="var(--app-muted-2)" />
+            </g>
+
+            <g class="support__signal-node support__signal-node--center">
+              <circle cx="360" cy="90" r="28" stroke="var(--app-accent-heart)" stroke-width="1.5" fill="var(--app-surface)" />
+              <circle cx="360" cy="90" r="34" stroke="var(--app-accent-heart)" stroke-opacity="0.2" stroke-width="1" />
+              <path d="M360 78V102M348 90H372" stroke="var(--app-accent-heart)" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+
+            <g class="support__signal-node support__signal-node--right">
+              <circle cx="600" cy="90" r="18" stroke="var(--app-border-strong)" stroke-width="1.5" fill="var(--app-surface)" />
+              <circle cx="600" cy="90" r="5" fill="var(--app-muted-2)" />
+            </g>
+
+            <g class="support__signal-dots">
+              <circle cx="220" cy="90" r="2.5" fill="var(--app-muted-2)" />
+              <circle cx="260" cy="90" r="2.5" fill="var(--app-muted-2)" />
+              <circle cx="460" cy="90" r="2.5" fill="var(--app-muted-2)" />
+              <circle cx="500" cy="90" r="2.5" fill="var(--app-muted-2)" />
+            </g>
+
+            <text x="120" y="132" text-anchor="middle" class="support__signal-label">People</text>
+            <text x="360" y="145" text-anchor="middle" class="support__signal-label support__signal-label--accent">Rabta relay</text>
+            <text x="600" y="132" text-anchor="middle" class="support__signal-label">Open source</text>
+          </svg>
+        </div>
       </header>
 
-      <section class="donate-goal" aria-labelledby="donate-goal-label">
-        <div class="donate-goal__head">
-          <h2 id="donate-goal-label" class="donate-goal__label">Monthly goal</h2>
-          <span class="donate-goal__pct">{{ displayPct.toFixed(0) }}% reached</span>
+      <section class="support__stats" aria-label="Why support matters">
+        <article class="support-stat">
+          <p class="support-stat__value">5,000+</p>
+          <p class="support-stat__label">People served</p>
+          <p class="support-stat__note">We run a Rabta relay so people can connect without relying on someone else’s infrastructure.</p>
+        </article>
+        <article class="support-stat">
+          <p class="support-stat__value">Full time</p>
+          <p class="support-stat__label">Open-source work</p>
+          <p class="support-stat__note">We develop and build privacy tools in the open, with no ads, no data business, and no investors.</p>
+        </article>
+      </section>
+
+      <section class="support-goal" aria-labelledby="support-goal-title">
+        <div class="support-goal__head">
+          <div>
+            <p class="support-goal__eyebrow">Monthly funding</p>
+            <h2 id="support-goal-title" class="support-goal__title">Help cover the work</h2>
+          </div>
+          <p class="support-goal__pct">{{ displayPct.toFixed(0) }}% reached</p>
         </div>
 
-        <p class="donate-goal__amount">
-          <span class="donate-goal__now">
+        <p class="support-goal__amount">
+          <span class="support-goal__now">
             {{ hasUsd ? formatUsd(displayReceivedSat) : displayReceivedSat.toLocaleString() }}
           </span>
-          <span class="donate-goal__target">
-            <template v-if="hasUsd">/ {{ formatUsd(goalSat) }}</template>
-            <template v-else>/ {{ goalSat.toLocaleString() }} sats</template>
+          <span class="support-goal__target">
+            <template v-if="hasUsd">of {{ formatUsd(goalSat) }}</template>
+            <template v-else>of {{ goalSat.toLocaleString() }} sats</template>
           </span>
         </p>
 
-        <div
-          class="donate-goal__track"
-          role="progressbar"
-          aria-label="Monthly funding goal"
-          :aria-valuenow="Math.round(fundedPct)"
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
-          <div class="donate-goal__fill" :style="{ width: `${Math.max(3, animatedPct)}%` }" />
-        </div>
+        <label class="support-goal__meter" for="support-goal-progress">
+          <span class="visually-hidden">Monthly funding progress</span>
+          <progress
+            id="support-goal-progress"
+            class="support-goal__progress"
+            :value="Math.max(0, Math.min(goalSat, receivedSat))"
+            :max="goalSat || 1"
+          >
+            {{ Math.round(fundedPct) }}%
+          </progress>
+        </label>
 
-        <p class="donate-goal__foot">
-          Funding address and totals are read from public records. Every sat goes to development.
+        <p class="support-goal__foot">
+          Totals come from public records. Every contribution goes toward keeping Gupt and its relay infrastructure running.
         </p>
       </section>
 
-      <div class="donate-options">
-        <section class="donate-card">
-          <header class="donate-card__head">
-            <span class="donate-card__mark donate-card__mark--ink" aria-hidden="true">
-              <svg class="donate-card__glyph" viewBox="0 0 24 24" fill="currentColor">
+      <section class="support-actions" aria-label="Ways to support">
+        <article class="support-card support-card--primary">
+          <div class="support-card__top">
+            <span class="support-card__mark support-card__mark--ink" aria-hidden="true">
+              <svg class="support-card__glyph" viewBox="0 0 24 24" fill="currentColor">
                 <path
                   fill-rule="evenodd"
                   clip-rule="evenodd"
@@ -164,109 +258,115 @@ onMounted(async () => {
                 />
               </svg>
             </span>
-            <div class="donate-card__body">
-              <div class="donate-card__titleline">
-                <h2 class="donate-card__title">GitHub Sponsors</h2>
-                <span class="donate-card__badge">Recommended</span>
-              </div>
-              <p class="donate-card__description">Monthly recurring sponsorship</p>
+            <div class="support-card__intro">
+              <p class="support-card__eyebrow">Recommended</p>
+              <h2 class="support-card__title">Sponsor on GitHub</h2>
+              <p class="support-card__desc">Monthly support helps us plan relay capacity and keep building full time.</p>
             </div>
-          </header>
-
-          <div class="donate-card__foot">
-            <a
-              :href="GITHUB_SPONSORS_URL"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="donate-btn donate-btn--ink"
-            >
-              <span>Sponsor on GitHub</span>
-              <ExternalLink class="donate-btn__icon" :stroke-width="1.9" aria-hidden="true" />
-            </a>
           </div>
-        </section>
+          <a
+            :href="GITHUB_SPONSORS_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="support-btn support-btn--ink"
+          >
+            <span>Sponsor on GitHub</span>
+            <ExternalLink class="support-btn__icon" :stroke-width="1.9" aria-hidden="true" />
+          </a>
+        </article>
 
-        <section class="donate-card">
-          <header class="donate-card__head">
-            <span class="donate-card__mark donate-card__mark--amber" aria-hidden="true">₿</span>
-            <div class="donate-card__body">
-              <div class="donate-card__titleline">
-                <h2 class="donate-card__title">Bitcoin donation</h2>
-                <span class="donate-card__badge donate-card__badge--quiet">On-chain</span>
-              </div>
-              <p class="donate-card__description">Direct sats transfer, no middleman</p>
+        <article class="support-card">
+          <div class="support-card__top">
+            <span class="support-card__mark support-card__mark--amber" aria-hidden="true">₿</span>
+            <div class="support-card__intro">
+              <p class="support-card__eyebrow">On-chain</p>
+              <h2 class="support-card__title">Bitcoin donation</h2>
+              <p class="support-card__desc">Send sats directly. No middleman, no account required.</p>
             </div>
-          </header>
+          </div>
 
-          <div v-if="fundingAddress" class="donate-btc">
-            <div class="donate-btc__qr">
+          <div v-if="fundingAddress" class="support-btc">
+            <div class="support-btc__qr">
               <QrCode
                 :text="`bitcoin:${fundingAddress}`"
-                :size="160"
+                :size="168"
                 :margin="1"
                 label="Bitcoin donation address QR code"
               />
             </div>
 
-            <div class="donate-btc__body">
-              <span class="donate-btc__label">Address</span>
-              <p class="donate-btc__address">{{ fundingAddress }}</p>
+            <div class="support-btc__body">
+              <label class="support-btc__label" for="support-btc-address">Bitcoin address</label>
+              <p id="support-btc-address" class="support-btc__address">{{ fundingAddress }}</p>
 
-              <div class="donate-btc__actions">
-                <button type="button" class="donate-btn" @click="copyBtcAddress">
-                  <Check v-if="copiedAddress" class="donate-btn__icon donate-btn__icon--success" :stroke-width="2" aria-hidden="true" />
-                  <Copy v-else class="donate-btn__icon" :stroke-width="1.9" aria-hidden="true" />
+              <div class="support-btc__actions">
+                <button type="button" class="support-btn" @click="copyBtcAddress">
+                  <Check v-if="copiedAddress" class="support-btn__icon support-btn__icon--success" :stroke-width="2" aria-hidden="true" />
+                  <Copy v-else class="support-btn__icon" :stroke-width="1.9" aria-hidden="true" />
                   <span>{{ copiedAddress ? "Copied" : "Copy address" }}</span>
                 </button>
 
-                <a :href="`bitcoin:${fundingAddress}`" class="donate-btn donate-btn--amber">
-                  <Wallet class="donate-btn__icon" :stroke-width="1.9" aria-hidden="true" />
+                <a :href="`bitcoin:${fundingAddress}`" class="support-btn support-btn--amber">
+                  <Wallet class="support-btn__icon" :stroke-width="1.9" aria-hidden="true" />
                   <span>Open wallet</span>
                 </a>
               </div>
+              <p class="visually-hidden" role="status" aria-live="polite">{{ copyStatus }}</p>
             </div>
           </div>
-        </section>
-      </div>
+
+          <div v-else class="support-btc support-btc--loading" aria-live="polite">
+            Loading Bitcoin address…
+          </div>
+        </article>
+      </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-/* Ledger pass: one funding record, a goal meter and two ways to give. */
-
-.donate {
+.support {
   min-height: 100dvh;
-  padding-bottom: var(--app-space-8);
+  padding-bottom: calc(var(--app-space-8) + env(safe-area-inset-bottom, 0px));
   background: var(--app-bg);
   color: var(--app-text);
-  animation: ledger-fade 260ms var(--app-ease-standard) both;
 }
 
-.donate__inner {
+.support__inner {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: var(--app-space-6) var(--app-space-4) var(--app-space-8);
   display: flex;
   flex-direction: column;
   gap: var(--app-space-5);
-  width: 100%;
-  max-width: 720px;
-  margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
 }
 
-.donate__hero {
+.support__hero,
+.support-stat,
+.support-goal,
+.support-card {
+  animation: support-rise 560ms var(--app-ease-emphasized) both;
+}
+
+.support__hero {
   display: flex;
   flex-direction: column;
-  gap: var(--app-space-2);
-  padding-bottom: var(--app-space-4);
-  border-bottom: 1px solid var(--app-border);
-  animation: ledger-rise 420ms var(--app-ease-emphasized) both;
+  gap: var(--app-space-4);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background:
+    radial-gradient(circle at top right, color-mix(in oklab, var(--app-accent-heart) 10%, transparent), transparent 42%),
+    linear-gradient(180deg, color-mix(in oklab, var(--app-surface) 92%, transparent), var(--app-surface));
+  overflow: clip;
 }
 
-.donate__eyebrow {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.support__eyebrow,
+.support-goal__eyebrow,
+.support-card__eyebrow,
+.support-stat__label,
+.support-btc__label {
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--app-text-label);
@@ -275,397 +375,517 @@ onMounted(async () => {
   color: var(--app-muted-2);
 }
 
-.donate__mark {
+.support__eyebrow {
   display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.support__eyebrow-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
   color: var(--app-accent-heart);
+  background: color-mix(in oklab, var(--app-accent-heart) 12%, transparent);
 }
 
-.donate__mark-icon {
-  width: 11px;
-  height: 11px;
+.support__eyebrow-icon {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
-.donate__eyebrow-dot {
-  color: var(--app-border-strong);
-}
-
-.donate__title {
+.support__title {
   margin: 0;
-  font-size: var(--app-text-display);
+  max-width: 11ch;
+  font-size: clamp(2.4rem, 8vw, 4.8rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: var(--app-tracking-display);
-  color: var(--app-text);
+  text-wrap: balance;
 }
 
-.donate__lede {
-  max-width: 60ch;
+.support__title-accent {
+  display: block;
+  color: color-mix(in oklab, var(--app-accent-heart) 72%, var(--app-text));
+}
+
+.support__lede {
+  max-width: 38rem;
   margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.65;
+  font-size: clamp(1rem, 2.4vw, 1.15rem);
+  line-height: 1.7;
   color: var(--app-muted);
+  text-wrap: pretty;
 }
 
-/* ---- Goal meter ---- */
+.support__lede-strong {
+  color: var(--app-text);
+  font-weight: 600;
+}
 
-.donate-goal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-3);
+.support__signal {
+  margin-top: var(--app-space-2);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: color-mix(in oklab, var(--app-surface-soft) 82%, transparent);
+}
+
+.support__signal-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.support__signal-label {
+  fill: var(--app-muted-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.support__signal-label--accent {
+  fill: var(--app-accent-heart);
+}
+
+.support__signal-node--center {
+  transform-origin: 360px 90px;
+  animation: support-pulse 3.6s var(--app-ease-standard) infinite;
+}
+
+.support__signal-dots circle {
+  animation: support-float 2.8s var(--app-ease-standard) infinite alternate;
+}
+
+.support__signal-dots circle:nth-child(2) { animation-delay: 180ms; }
+.support__signal-dots circle:nth-child(3) { animation-delay: 360ms; }
+.support__signal-dots circle:nth-child(4) { animation-delay: 540ms; }
+
+.support__stats {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
+.support-stat {
   padding: var(--app-space-5);
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
   background: var(--app-surface);
-  animation: ledger-rise 460ms var(--app-ease-emphasized) 40ms both;
 }
 
-.donate-goal__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--app-space-2);
+.support-stat:nth-child(2) {
+  animation-delay: 80ms;
 }
 
-.donate-goal__label {
+.support-stat__value {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.donate-goal__pct {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--app-accent-heart);
-  font-variant-numeric: tabular-nums;
-}
-
-.donate-goal__amount {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.donate-goal__now {
-  font-size: clamp(1.6rem, 7vw, 2.1rem);
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
   color: var(--app-text);
 }
 
-.donate-goal__target {
+.support-stat__label {
+  margin-top: var(--app-space-2);
+}
+
+.support-stat__note {
+  margin: var(--app-space-3) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--app-muted);
+}
+
+.support-goal,
+.support-card {
+  padding: var(--app-space-5);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+}
+
+.support-goal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  animation-delay: 120ms;
+}
+
+.support-goal__head,
+.support-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+}
+
+.support-goal__title,
+.support-card__title {
+  margin: 0.25rem 0 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.support-goal__pct {
+  margin: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-accent-heart);
+  white-space: nowrap;
+}
+
+.support-goal__amount {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.75rem;
+}
+
+.support-goal__now {
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+
+.support-goal__target {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
   color: var(--app-muted-2);
 }
 
-.donate-goal__track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--app-surface-inset-strong);
-  overflow: hidden;
+.support-goal__meter {
+  display: block;
 }
 
-.donate-goal__fill {
-  height: 100%;
-  border-radius: 3px;
+.support-goal__progress {
+  width: 100%;
+  height: 0.75rem;
+  appearance: none;
+  border: 0 solid;
+  border-radius: 999px;
+  overflow: clip;
+  background: var(--app-surface-inset-strong);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.support-goal__progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.support-goal__progress::-webkit-progress-value {
   background: linear-gradient(
     90deg,
     color-mix(in oklab, var(--app-accent-heart) 72%, var(--app-text)),
     var(--app-accent-heart)
   );
-  transition: width 240ms var(--app-ease-emphasized);
+  border-radius: 999px;
+  transition: inline-size 0.35s var(--app-ease-emphasized);
 }
 
-.donate-goal__foot {
+.support-goal__progress::-moz-progress-bar {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--app-accent-heart) 72%, var(--app-text)),
+    var(--app-accent-heart)
+  );
+  border-radius: 999px;
+  transition: inline-size 0.35s var(--app-ease-emphasized);
+}
+
+.support-goal__foot,
+.support-card__desc {
   margin: 0;
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--app-muted-2);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--app-muted);
 }
 
-/* ---- Options ---- */
-
-.donate-options {
+.support-actions {
   display: grid;
-  grid-template-columns: 1fr;
   gap: var(--app-space-4);
 }
 
-.donate-card {
+.support-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
-  animation: ledger-rise 460ms var(--app-ease-emphasized) 90ms both;
+  gap: var(--app-space-4);
+  animation-delay: 160ms;
 }
 
-.donate-card + .donate-card {
-  animation-delay: 140ms;
+.support-card + .support-card {
+  animation-delay: 220ms;
 }
 
-.donate-card__head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--app-space-3);
-  padding: 14px;
+.support-card--primary {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--app-surface-soft) 75%, transparent), var(--app-surface));
 }
 
-.donate-card__mark {
-  display: inline-flex;
+.support-card__top {
+  justify-content: flex-start;
+}
+
+.support-card__mark {
   flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--app-radius-sm);
+  border-radius: 0.85rem;
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 1.2rem;
+  font-weight: 600;
 }
 
-.donate-card__mark--ink {
+.support-card__mark--ink {
   background: var(--app-text);
   color: var(--app-bg);
 }
 
-.donate-card__mark--amber {
-  background: color-mix(in oklab, var(--app-warning) 16%, var(--app-surface));
+.support-card__mark--amber {
+  background: color-mix(in oklab, var(--app-warning) 14%, var(--app-surface));
   color: var(--app-warning);
+  border: 1px solid color-mix(in oklab, var(--app-warning) 22%, var(--app-border));
 }
 
-.donate-card__glyph {
-  width: 16px;
-  height: 16px;
+.support-card__glyph {
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
-.donate-card__body {
+.support-card__intro {
   min-width: 0;
 }
 
-.donate-card__titleline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px 8px;
-}
-
-.donate-card__title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--app-text);
-}
-
-.donate-card__badge {
-  padding: 1px 5px;
-  border: 1px solid color-mix(in oklab, var(--app-accent-heart) 34%, var(--app-border));
-  border-radius: 3px;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--app-accent-heart);
-}
-
-.donate-card__badge--quiet {
-  border-color: var(--app-border);
-  color: var(--app-muted-2);
-}
-
-.donate-card__description {
-  margin: 3px 0 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--app-muted);
-}
-
-.donate-card__foot {
-  display: flex;
-  padding: 0 14px 14px;
-}
-
-.donate-card__foot .donate-btn {
-  width: 100%;
-}
-
-/* ---- Bitcoin block ---- */
-
-.donate-btc {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-3);
-  padding: 14px;
-  border-top: 1px solid var(--app-border);
-  background: var(--app-surface-soft);
-}
-
-.donate-btc__qr {
-  display: flex;
-  justify-content: center;
-  padding: 10px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface);
-}
-
-.donate-btc__body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.donate-btc__label {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.donate-btc__address {
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--app-text-soft);
-  overflow-wrap: anywhere;
-}
-
-.donate-btc__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-/* ---- Buttons ---- */
-
-.donate-btn {
+.support-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding-inline: 12px;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
+  color: var(--app-text);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 0.78rem;
   font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--app-muted);
   text-decoration: none;
   cursor: pointer;
   transition:
+    transform var(--app-dur-fast) var(--app-ease-standard),
     background-color var(--app-dur-fast) var(--app-ease-standard),
     border-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-standard);
+    color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.donate-btn:active {
+.support-btn:active {
   transform: translateY(1px);
 }
 
-.donate-btn__icon {
-  width: 12px;
-  height: 12px;
+.support-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
 }
 
-.donate-btn__icon--success {
+.support-btn__icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+}
+
+.support-btn__icon--success {
   color: var(--app-success);
 }
 
-.donate-btn--ink {
+.support-btn--ink {
   border-color: var(--app-text);
   background: var(--app-text);
   color: var(--app-bg);
 }
 
-.donate-btn--amber {
+.support-btn--amber {
   border-color: color-mix(in oklab, var(--app-warning) 36%, var(--app-border));
   color: var(--app-warning);
 }
 
+.support-btc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  padding-top: var(--app-space-4);
+  border-top: 1px solid var(--app-border);
+}
+
+.support-btc--loading {
+  font-size: 0.95rem;
+  color: var(--app-muted);
+}
+
+.support-btc__qr {
+  display: flex;
+  justify-content: center;
+  padding: var(--app-space-4);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-soft);
+}
+
+.support-btc__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+.support-btc__address {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-soft);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  color: var(--app-text-soft);
+}
+
+.support-btc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  margin-top: var(--app-space-1);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@keyframes support-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes support-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.92;
+  }
+}
+
+@keyframes support-float {
+  from {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
 @media (min-width: 40rem) {
-  .donate__inner {
+  .support__inner {
     padding-inline: var(--app-space-6);
   }
 
-  .donate__hero {
-    padding-bottom: var(--app-space-5);
+  .support__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .donate-goal {
-    padding: var(--app-space-6);
-  }
-
-  .donate-card__head,
-  .donate-btc {
-    padding: 16px;
-  }
-
-  .donate-card__foot {
-    padding: 0 16px 16px;
+  .support-btc__actions .support-btn {
+    flex: 1 1 10rem;
   }
 }
 
 @media (hover: hover) {
-  .donate-btn:hover {
-    border-color: var(--app-border-strong);
-    color: var(--app-text);
+  .support-stat,
+  .support-goal,
+  .support-card {
+    transition:
+      border-color var(--app-dur-fast) var(--app-ease-standard),
+      transform var(--app-dur-fast) var(--app-ease-standard);
   }
 
-  .donate-btn--ink:hover {
+  .support-stat:hover,
+  .support-goal:hover,
+  .support-card:hover {
+    border-color: var(--app-border-strong);
+    transform: translateY(-1px);
+  }
+
+  .support-btn:hover {
+    border-color: var(--app-border-strong);
+    background: var(--app-surface-soft);
+  }
+
+  .support-btn--ink:hover {
     border-color: var(--app-text);
     background: color-mix(in oklab, var(--app-text) 86%, transparent);
     color: var(--app-bg);
   }
 
-  .donate-btn--amber:hover {
+  .support-btn--amber:hover {
     border-color: var(--app-warning);
     background: var(--app-warning-soft);
-    color: var(--app-warning);
   }
 }
 
 @media (pointer: coarse) {
-  .donate-btn {
+  .support-btn {
     min-height: var(--app-touch-h);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .donate,
-  .donate__hero,
-  .donate-goal,
-  .donate-card {
+  .support__hero,
+  .support-stat,
+  .support-goal,
+  .support-card,
+  .support__signal-node--center,
+  .support__signal-dots circle {
     animation: none;
   }
 
-  .donate-goal__fill,
-  .donate-btn {
+  .support-stat,
+  .support-goal,
+  .support-card,
+  .support-btn,
+  .support-goal__progress::-webkit-progress-value,
+  .support-goal__progress::-moz-progress-bar {
     transition: none;
   }
 }
