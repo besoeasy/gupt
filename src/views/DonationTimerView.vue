@@ -684,10 +684,16 @@ onBeforeUnmount(() => {
 }
 
 .support-goal {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--app-space-4);
   animation-delay: 120ms;
+  border-color: color-mix(in oklab, var(--app-accent-heart) 28%, var(--app-border));
+  background:
+    radial-gradient(circle at top right, color-mix(in oklab, var(--app-accent-heart) 14%, transparent), transparent 38%),
+    linear-gradient(180deg, color-mix(in oklab, var(--app-surface-soft) 88%, transparent), var(--app-surface));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--app-accent-heart) 8%, transparent);
 }
 
 .support-goal__head,
@@ -696,6 +702,10 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--app-space-3);
+}
+
+.support-goal .support-goal__eyebrow {
+  color: var(--app-accent-heart);
 }
 
 .support-goal__title,
@@ -726,7 +736,7 @@ onBeforeUnmount(() => {
 }
 
 .support-goal__now {
-  font-size: clamp(2rem, 7vw, 3.5rem);
+  font-size: clamp(2.4rem, 8vw, 4rem);
   line-height: 0.95;
   letter-spacing: -0.045em;
   font-weight: 600;
@@ -744,7 +754,7 @@ onBeforeUnmount(() => {
 
 .support-goal__progress {
   width: 100%;
-  height: 0.75rem;
+  height: 0.875rem;
   appearance: none;
   border: 0 solid;
   border-radius: 999px;
