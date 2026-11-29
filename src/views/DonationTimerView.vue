@@ -148,9 +148,10 @@ onBeforeUnmount(() => {
         </h1>
 
         <p class="support__lede">
-          We run a Rabta relay for <strong class="support__lede-strong">5,000+ people</strong> and
-          build open-source privacy tools full time. Your support keeps the infrastructure online and
-          the work independent.
+          We build and maintain Gupt full time, in the open. Almost everything here is
+          <strong class="support__lede-strong">custom built</strong> — from the encrypted app to the
+          relay infrastructure serving <strong class="support__lede-strong">5,000+ people</strong>.
+          Your support keeps the work independent.
         </p>
 
         <div class="support__signal" aria-hidden="true">
@@ -190,8 +191,8 @@ onBeforeUnmount(() => {
               <circle cx="500" cy="90" r="2.5" fill="var(--app-muted-2)" />
             </g>
 
-            <text x="120" y="132" text-anchor="middle" class="support__signal-label">People</text>
-            <text x="360" y="145" text-anchor="middle" class="support__signal-label support__signal-label--accent">Rabta relay</text>
+            <text x="120" y="132" text-anchor="middle" class="support__signal-label">Custom built</text>
+            <text x="360" y="145" text-anchor="middle" class="support__signal-label support__signal-label--accent">Built full time</text>
             <text x="600" y="132" text-anchor="middle" class="support__signal-label">Open source</text>
           </svg>
         </div>
@@ -199,14 +200,14 @@ onBeforeUnmount(() => {
 
       <section class="support__stats" aria-label="Why support matters">
         <article class="support-stat">
-          <p class="support-stat__value">5,000+</p>
-          <p class="support-stat__label">People served</p>
-          <p class="support-stat__note">We run a Rabta relay so people can connect without relying on someone else’s infrastructure.</p>
+          <p class="support-stat__value">Custom</p>
+          <p class="support-stat__label">Built from scratch</p>
+          <p class="support-stat__note">Almost everything in Gupt is custom built — the app, encryption, sync, and tooling — developed and maintained in the open.</p>
         </article>
         <article class="support-stat">
           <p class="support-stat__value">Full time</p>
-          <p class="support-stat__label">Open-source work</p>
-          <p class="support-stat__note">We develop and build privacy tools in the open, with no ads, no data business, and no investors.</p>
+          <p class="support-stat__label">Independent development</p>
+          <p class="support-stat__note">We build open source full time, and we run Rabta relay infrastructure for 5,000+ people who rely on it.</p>
         </article>
       </section>
 
@@ -242,7 +243,7 @@ onBeforeUnmount(() => {
         </label>
 
         <p class="support-goal__foot">
-          Totals come from public records. Every contribution goes toward keeping Gupt and its relay infrastructure running.
+          Totals come from public records. Every contribution goes toward full-time open-source development and the infrastructure people rely on.
         </p>
       </section>
 
@@ -261,7 +262,7 @@ onBeforeUnmount(() => {
             <div class="support-card__intro">
               <p class="support-card__eyebrow">Recommended</p>
               <h2 class="support-card__title">Sponsor on GitHub</h2>
-              <p class="support-card__desc">Monthly support helps us plan relay capacity and keep building full time.</p>
+              <p class="support-card__desc">Monthly support helps us keep building full time and maintain everything we ship.</p>
             </div>
           </div>
           <a
