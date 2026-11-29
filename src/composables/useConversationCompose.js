@@ -15,7 +15,7 @@ import {
   requestCurrentPosition,
 } from "@/lib/location";
 
-export const MAX_CHAT_ATTACH_FILES = 10;
+// No hard cap on chat attachment count; files are sent sequentially.
 
 function asFileList(input) {
   if (!input) return [];
@@ -285,8 +285,7 @@ export function useConversationCompose({
 
   async function handleFileSelected(input) {
     await initPromise;
-    const picked = asFileList(input);
-    const files = picked.slice(0, MAX_CHAT_ATTACH_FILES);
+    const files = asFileList(input);
     if (!files.length) return;
 
     uploadLoading.value = true;
@@ -320,8 +319,6 @@ export function useConversationCompose({
         onError(
           `Sent ${files.length - failed.length} of ${files.length}. Failed: ${failed.join(", ")}`,
         );
-      } else if (picked.length > MAX_CHAT_ATTACH_FILES) {
-        onError(`Only the first ${MAX_CHAT_ATTACH_FILES} files were sent.`);
       }
     } finally {
       uploadLoading.value = false;
