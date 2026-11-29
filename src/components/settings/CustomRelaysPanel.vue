@@ -10,7 +10,7 @@ import {
   probeRelayConnections,
   removeCustomRelay,
 } from "@/lib/relay";
-import { DEFAULT_RELAYS, saveConfiguredRelays } from "@/config/servers";
+import { DEFAULT_RELAYS, RABTA_DOCKER_IMAGE, saveConfiguredRelays } from "@/config/servers";
 import { getRelayHealthSummary, getRelayScores } from "@/lib/idb";
 import { RELAY_RECOMMENDED_MIN } from "@/lib/relayNudge";
 import RelayCard from "./RelayCard.vue";
@@ -42,7 +42,7 @@ const selfHostCommand = computed(() => {
     "  --restart unless-stopped \\",
     "  -e STORAGE=20GB \\",
     `  -e ${policyEnv.value} \\`,
-    "  ghcr.io/besoeasy/rabta:latest",
+    `  ${RABTA_DOCKER_IMAGE}`,
   ].join("\n");
 });
 

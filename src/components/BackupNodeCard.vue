@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import { Check, Container, Copy } from "@/icons";
 import { copyToClipboard } from "@/lib/clipboard";
+import { RABTA_DOCKER_IMAGE } from "@/config/servers";
 import { useIdentityStore } from "@/stores/identity";
 
 const identityStore = useIdentityStore();
@@ -29,7 +30,7 @@ const command = computed(() => {
     lines.push(`  -e STORAGE=${storageCap.value} \\`);
   }
   lines.push(`  -e 'POLICY=${protection.value}' \\`);
-  lines.push("  ghcr.io/besoeasy/rabta:latest");
+  lines.push(`  ${RABTA_DOCKER_IMAGE}`);
   return lines.join("\n");
 });
 
