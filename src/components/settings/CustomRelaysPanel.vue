@@ -42,7 +42,7 @@ const selfHostCommand = computed(() => {
     "  --restart unless-stopped \\",
     "  -e STORAGE=20GB \\",
     `  -e ${policyEnv.value} \\`,
-    "  ghcr.io/rabta-protocol/rabta:latest",
+    "  ghcr.io/besoeasy/rabta:latest",
   ].join("\n");
 });
 

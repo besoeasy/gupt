@@ -29,7 +29,7 @@ const command = computed(() => {
     lines.push(`  -e STORAGE=${storageCap.value} \\`);
   }
   lines.push(`  -e 'POLICY=${protection.value}' \\`);
-  lines.push("  ghcr.io/rabta-protocol/rabta:latest");
+  lines.push("  ghcr.io/besoeasy/rabta:latest");
   return lines.join("\n");
 });
 
