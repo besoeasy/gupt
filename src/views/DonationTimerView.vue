@@ -215,6 +215,42 @@ onBeforeUnmount(() => {
         </article>
       </section>
 
+      <section class="support-goal" aria-labelledby="support-goal-title">
+        <div class="support-goal__head">
+          <div>
+            <p class="support-goal__eyebrow">Monthly funding</p>
+            <h2 id="support-goal-title" class="support-goal__title">Help cover the work</h2>
+          </div>
+          <p class="support-goal__pct">{{ displayPct.toFixed(0) }}% reached</p>
+        </div>
+
+        <p class="support-goal__amount">
+          <span class="support-goal__now">
+            {{ hasUsd ? formatUsd(displayReceivedSat) : displayReceivedSat.toLocaleString() }}
+          </span>
+          <span class="support-goal__target">
+            <template v-if="hasUsd">of {{ formatUsd(goalSat) }}</template>
+            <template v-else>of {{ goalSat.toLocaleString() }} sats</template>
+          </span>
+        </p>
+
+        <label class="support-goal__meter" for="support-goal-progress">
+          <span class="visually-hidden">Monthly funding progress</span>
+          <progress
+            id="support-goal-progress"
+            class="support-goal__progress"
+            :value="Math.max(0, Math.min(goalSat, receivedSat))"
+            :max="goalSat || 1"
+          >
+            {{ Math.round(fundedPct) }}%
+          </progress>
+        </label>
+
+        <p class="support-goal__foot">
+          Totals come from public records. Every contribution goes toward full-time open-source development and the infrastructure people rely on.
+        </p>
+      </section>
+
       <section class="support-build" aria-labelledby="support-build-title">
         <div class="support-build__head">
           <p class="support-goal__eyebrow">What we build</p>
@@ -297,42 +333,6 @@ onBeforeUnmount(() => {
             </div>
           </article>
         </div>
-      </section>
-
-      <section class="support-goal" aria-labelledby="support-goal-title">
-        <div class="support-goal__head">
-          <div>
-            <p class="support-goal__eyebrow">Monthly funding</p>
-            <h2 id="support-goal-title" class="support-goal__title">Help cover the work</h2>
-          </div>
-          <p class="support-goal__pct">{{ displayPct.toFixed(0) }}% reached</p>
-        </div>
-
-        <p class="support-goal__amount">
-          <span class="support-goal__now">
-            {{ hasUsd ? formatUsd(displayReceivedSat) : displayReceivedSat.toLocaleString() }}
-          </span>
-          <span class="support-goal__target">
-            <template v-if="hasUsd">of {{ formatUsd(goalSat) }}</template>
-            <template v-else>of {{ goalSat.toLocaleString() }} sats</template>
-          </span>
-        </p>
-
-        <label class="support-goal__meter" for="support-goal-progress">
-          <span class="visually-hidden">Monthly funding progress</span>
-          <progress
-            id="support-goal-progress"
-            class="support-goal__progress"
-            :value="Math.max(0, Math.min(goalSat, receivedSat))"
-            :max="goalSat || 1"
-          >
-            {{ Math.round(fundedPct) }}%
-          </progress>
-        </label>
-
-        <p class="support-goal__foot">
-          Totals come from public records. Every contribution goes toward full-time open-source development and the infrastructure people rely on.
-        </p>
       </section>
 
       <section class="support-actions" aria-label="Ways to support">
@@ -603,7 +603,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
   background: var(--app-surface);
-  animation-delay: 100ms;
+  animation-delay: 160ms;
 }
 
 .support-build__head {
@@ -636,11 +636,11 @@ onBeforeUnmount(() => {
   animation: support-rise 560ms var(--app-ease-emphasized) both;
 }
 
-.build-item:nth-child(1) { animation-delay: 140ms; }
-.build-item:nth-child(2) { animation-delay: 180ms; }
-.build-item:nth-child(3) { animation-delay: 220ms; }
-.build-item:nth-child(4) { animation-delay: 260ms; }
-.build-item:nth-child(5) { animation-delay: 300ms; }
+.build-item:nth-child(1) { animation-delay: 200ms; }
+.build-item:nth-child(2) { animation-delay: 240ms; }
+.build-item:nth-child(3) { animation-delay: 280ms; }
+.build-item:nth-child(4) { animation-delay: 320ms; }
+.build-item:nth-child(5) { animation-delay: 360ms; }
 
 .build-item__icon {
   flex-shrink: 0;
@@ -815,11 +815,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-4);
-  animation-delay: 160ms;
+  animation-delay: 400ms;
 }
 
 .support-card + .support-card {
-  animation-delay: 220ms;
+  animation-delay: 440ms;
 }
 
 .support-card--primary {
