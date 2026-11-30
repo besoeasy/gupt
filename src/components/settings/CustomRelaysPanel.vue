@@ -34,11 +34,12 @@ const policyEnv = computed(() => {
 
 const selfHostCommand = computed(() => {
   if (!policyEnv.value) return "";
+  const suffix = identityStore.pubkeyHex.slice(-5);
   return [
     "docker run -d \\",
-    "  --name rabta \\",
+    `  --name rabta-${suffix} \\`,
     "  -p 127.0.0.1:3232:3232 \\",
-    "  -v rabta-data:/data \\",
+    `  -v rabta-${suffix}:/data \\`,
     "  --restart unless-stopped \\",
     "  -e STORAGE=20GB \\",
     `  -e ${policyEnv.value} \\`,
