@@ -38,10 +38,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check formatting
+        run: npm run --silent format:check
+
       - name: Generate release version
         run: |
-          npm run --silent format:check
-
           # Use one UTC calendar version for the tag and every production build.
           version="$(date -u +'%Y.%m.%d')"
           # A reused tag silently overwrites the previous release's assets.
