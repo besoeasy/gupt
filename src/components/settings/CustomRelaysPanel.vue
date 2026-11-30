@@ -38,7 +38,7 @@ const selfHostCommand = computed(() => {
   return [
     "docker run -d \\",
     `  --name rabta-${suffix} \\`,
-    "  -p 127.0.0.1:3232:3232 \\",
+    "  -p 3232:3232 \\",
     `  -v rabta-${suffix}:/data \\`,
     "  --restart unless-stopped \\",
     "  -e STORAGE=20GB \\",
