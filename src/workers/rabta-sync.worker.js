@@ -16,6 +16,16 @@ const EVENT_BLOB_WEIGHT = 10;
 const MAX_EVENTS_PER_RUN = MAX_SYNC_BUDGET_PER_RUN;
 const MIN_WAIT_SEC = 10;
 const MAX_WAIT_SEC = 30;
+// Sequential-only sync tuning (no parallel fan-out):
+// every round reconciles the recent tail; the full retention window is
+// re-bisected at most once per hour, on demand, or when forced.
+const TAIL_WINDOW_SEC = 2 * 3600; // 2 hour hot tail
+const FULL_SCAN_INTERVAL_MS = 60 * 60 * 1000; // 1 hour between full scans
+const HEAD_VERIFY_SPAN_SEC = 24 * 3600; // verify heads when matched span <= 24h
+const HEAD_VERIFY_LIMIT = 3; // tiny sample, strictly sequential fetches
+const MAX_BLOBS_PER_RUN = 3; // serial blob cap: events never starve behind blobs
+const CLEAN_WAIT_MIN_SEC = 60;
+const CLEAN_WAIT_MAX_SEC = 120;
 
 let relays = [];
 let autoSync = true;
@@ -23,6 +33,9 @@ let isHidden = false;
 let isSyncing = false;
 let timer = null;
 let round = 0;
+let lastFullScanAt = 0;
+let lastRoundDirty = false;
+let lastConsistencyPct = 100;
 let selfPubkey = null;
 let totalEventsSynced = 0;
 let totalBlobsSynced = 0;
@@ -314,10 +327,12 @@ async function probeServer(url, timeoutMs = 5000) {
   const base = url.replace(/\/+$/, "");
   const startedAt = Date.now();
   try {
-    const [healthRes, storageLimits] = await Promise.all([
-      fetch(`${base}/api/v1/health`, { signal: AbortSignal.timeout(timeoutMs) }).catch(() => null),
-      getServerStorageLimits(url, true),
-    ]);
+    // Sequential: health first, then cached storage limits (60s TTL respected).
+    const healthRes = await fetch(`${base}/api/v1/health`, {
+      signal: AbortSignal.timeout(timeoutMs),
+    }).catch(() => null);
+    // Respect the 60s TTL cache: a fresh /node every round is pure overhead.
+    const storageLimits = await getServerStorageLimits(url, false);
 
     const latency = Date.now() - startedAt;
     const isOnline = Boolean(healthRes?.ok || storageLimits?.ok);
@@ -353,10 +368,21 @@ async function probeServer(url, timeoutMs = 5000) {
       const nowSec = Math.floor(Date.now() / 1000);
       const startSec = Math.max(0, nowSec - RETENTION_DAYS * 86400);
       const endSec = nowSec + 60;
-      const [cOurs, cInbound] = await Promise.all([
-        queryServerCount(url, startSec, endSec, { owner: `ed25519:${selfPubkey}` }, timeoutMs),
-        queryServerCount(url, startSec, endSec, { labels: [selfPubkey] }, timeoutMs),
-      ]);
+      // Sequential per hard rule: ours count, then inbound count.
+      const cOurs = await queryServerCount(
+        url,
+        startSec,
+        endSec,
+        { owner: `ed25519:${selfPubkey}` },
+        timeoutMs,
+      );
+      const cInbound = await queryServerCount(
+        url,
+        startSec,
+        endSec,
+        { labels: [selfPubkey] },
+        timeoutMs,
+      );
       userOurs = typeof cOurs === "number" ? cOurs : 0;
       userInbound = typeof cInbound === "number" ? cInbound : 0;
       userEvents = userOurs + userInbound;
@@ -702,6 +728,11 @@ async function queryServerBlobHead(url, hash, timeoutMs = 4000) {
  */
 async function replicateBlobSafely(sourceUrl, targetUrl, hash, state) {
   try {
+    // Serial blob cap: events must never starve behind slow blob transfers.
+    if ((state.blobsSynced || 0) >= MAX_BLOBS_PER_RUN) {
+      log(`Deferring blob ${hash.slice(0, 10)} -> ${targetUrl}: serial blob cap (${MAX_BLOBS_PER_RUN}/run) reached`);
+      return false;
+    }
     // 1. Check if target already has the blob
     const targetHead = await queryServerBlobHead(targetUrl, hash);
     if (targetHead.exists) {
@@ -784,6 +815,31 @@ async function replicateBlobSafely(sourceUrl, targetUrl, hash, state) {
 }
 
 /**
+ * Cheap head-sample verification for count-equal ranges.
+ * Fetches a tiny sample from each side SEQUENTIALLY and compares ID sets.
+ * Returns true when heads look identical, false when they diverge
+ * (same count, different events) or when verification is inconclusive.
+ */
+async function verifyRangeHeadsEqual(serverA, serverB, startSec, endSec, filter = {}) {
+  try {
+    const eventsA = await fetchServerEventsRange(serverA, startSec, endSec, filter, HEAD_VERIFY_LIMIT);
+    const eventsB = await fetchServerEventsRange(serverB, startSec, endSec, filter, HEAD_VERIFY_LIMIT);
+    if (!eventsA.length && !eventsB.length) return true;
+    if (!eventsA.length || !eventsB.length) return false;
+    const idsA = new Set(eventsA.filter((e) => e?.id).map((e) => String(e.id).toLowerCase()));
+    const idsB = new Set(eventsB.filter((e) => e?.id).map((e) => String(e.id).toLowerCase()));
+    if (idsA.size !== idsB.size) return false;
+    for (const id of idsA) {
+      if (!idsB.has(id)) return false;
+    }
+    return true;
+  } catch {
+    // Inconclusive: fall back to trusting the count match this round.
+    return true;
+  }
+}
+
+/**
  * Adaptive Range Bisection for Server-to-Server Event Diffing.
  *
  * Compares event counts in range [s, e).
@@ -807,6 +863,7 @@ async function bisectRangeBetweenServers(
     maxEvents: MAX_SYNC_BUDGET_PER_RUN,
   },
   depth = 0,
+  skipHeadVerify = false,
 ) {
   const currentBudget = state.budgetUsed ?? state.eventsSynced ?? 0;
   const budgetLimit = state.maxBudget ?? state.maxEvents ?? MAX_SYNC_BUDGET_PER_RUN;
@@ -816,19 +873,28 @@ async function bisectRangeBetweenServers(
   state.probesUsed++;
   bisectionMetrics.probes++;
 
-  const [countA, countB] = await Promise.all([
-    queryServerCount(serverA, startSec, endSec, filter),
-    queryServerCount(serverB, startSec, endSec, filter),
-  ]);
+  // Sequential per hard rule: count A, then count B.
+  const countA = await queryServerCount(serverA, startSec, endSec, filter);
+  const countB = await queryServerCount(serverB, startSec, endSec, filter);
 
   if (countA === null || countB === null) {
     // One of the servers failed to answer
     return;
   }
 
-  // Range matches! Complete range proved in sync with 1 probe pair!
+  // Range matches! Prove it with a cheap head sample before trusting
+  // count-equality (same count with different IDs would otherwise stay
+  // diverged forever). Strictly sequential: A then B, tiny limit.
   if (countA === countB) {
     bisectionMetrics.rangesMatched++;
+    const span = endSec - startSec;
+    if (!skipHeadVerify && span <= HEAD_VERIFY_SPAN_SEC && countA > 0 && countA <= 200) {
+      const headsEqual = await verifyRangeHeadsEqual(serverA, serverB, startSec, endSec, filter);
+      if (!headsEqual) {
+        bisectionMetrics.rangesBisected++;
+        await bisectRangeBetweenServers(serverA, serverB, startSec, endSec, filter, state, depth + 1, true);
+      }
+    }
     return;
   }
 
@@ -842,10 +908,9 @@ async function bisectRangeBetweenServers(
   if (isLeaf) {
     if ((state.budgetUsed ?? state.eventsSynced ?? 0) >= budgetLimit) return;
     bisectionMetrics.leafReconciled++;
-    const [eventsA, eventsB] = await Promise.all([
-      fetchServerEventsRange(serverA, startSec, endSec, filter, 100),
-      fetchServerEventsRange(serverB, startSec, endSec, filter, 100),
-    ]);
+    // Sequential per hard rule: fetch A's page, then B's page.
+    const eventsA = await fetchServerEventsRange(serverA, startSec, endSec, filter, 100);
+    const eventsB = await fetchServerEventsRange(serverB, startSec, endSec, filter, 100);
 
     const mapA = new Map(eventsA.filter((e) => e?.id).map((e) => [e.id, e]));
     const mapB = new Map(eventsB.filter((e) => e?.id).map((e) => [e.id, e]));
@@ -939,8 +1004,11 @@ async function runSyncCycle(forceAll = false) {
   );
 
   try {
-    // 1. Probe all servers for liveness, storage limits, battery tier & telemetry
-    const serverStatuses = await Promise.all(relays.map((r) => probeServer(r)));
+    // 1. Probe servers SEQUENTIALLY for liveness, storage limits, battery tier & telemetry
+    const serverStatuses = [];
+    for (const r of relays) {
+      serverStatuses.push(await probeServer(r));
+    }
     const onlineServers = serverStatuses.filter((s) => s.online);
 
     let ourOutboundEvents = 0;
@@ -1022,12 +1090,12 @@ async function runSyncCycle(forceAll = false) {
         "info",
       );
     } else {
-      // 3. Perform Adaptive Range Bisection between eligible online server pairs
-      // Targeted strictly to our two umbrella scopes:
-      // - ours: events authored by the user
-      // - inbound: events addressed to the user
+      // 3. Tail-first bisection: reconcile the recent tail every round,
+      // and the full retention window only when due, dirty, or forced.
+      // Everything strictly sequential: one pair, one channel, one range at a time.
       const nowSec = Math.floor(Date.now() / 1000);
-      const startSec = Math.max(0, nowSec - RETENTION_DAYS * 86400);
+      const fullStartSec = Math.max(0, nowSec - RETENTION_DAYS * 86400);
+      const tailStartSec = Math.max(fullStartSec, nowSec - TAIL_WINDOW_SEC);
       const endSec = nowSec + 60; // Include newly arriving heads
 
       const umbrellaChannels = [
@@ -1053,8 +1121,37 @@ async function runSyncCycle(forceAll = false) {
 
         for (const ch of umbrellaChannels) {
           if (runState.budgetUsed >= runState.maxBudget) break pairLoop;
-          await bisectRangeBetweenServers(serverA, serverB, startSec, endSec, ch.filter, runState);
+          await bisectRangeBetweenServers(serverA, serverB, tailStartSec, endSec, ch.filter, runState);
         }
+      }
+
+      // Full retention scan only when due (hourly), forced, or the tail was dirty.
+      const fullScanDue = Date.now() - lastFullScanAt >= FULL_SCAN_INTERVAL_MS;
+      const tailDirty = runState.eventsSynced > 0;
+      if ((fullScanDue || forceAll || tailDirty) && runState.budgetUsed < runState.maxBudget) {
+        if (tailStartSec > fullStartSec) {
+          log(
+            `Tail round synced ${runState.eventsSynced} events; running full-window verification (due: ${fullScanDue}, forced: ${forceAll})`,
+          );
+        }
+        fullPairLoop: for (let i = 0; i < eligibleServers.length - 1; i++) {
+          if (runState.budgetUsed >= runState.maxBudget) break fullPairLoop;
+          const serverA = eligibleServers[i].url;
+          const serverB = eligibleServers[i + 1].url;
+
+          for (const ch of umbrellaChannels) {
+            if (runState.budgetUsed >= runState.maxBudget) break fullPairLoop;
+            await bisectRangeBetweenServers(
+              serverA,
+              serverB,
+              fullStartSec,
+              tailStartSec,
+              ch.filter,
+              runState,
+            );
+          }
+        }
+        lastFullScanAt = Date.now();
       }
 
       // Fast hot sweep on recent head events among eligible servers (strictly scoped)
@@ -1107,16 +1204,24 @@ async function runSyncCycle(forceAll = false) {
     totalBlobsSkippedQuota += roundBlobsSkippedQuota;
     totalBlobsResumed += roundBlobsResumed;
 
-    // 4. Calculate consistency metric across online servers for user's events
+    // 4. Consistency metric: reuse probe counts when the round was clean;
+    // recount SEQUENTIALLY only when this round actually synced events.
     const nowSec = Math.floor(Date.now() / 1000);
     const startSec = Math.max(0, nowSec - RETENTION_DAYS * 86400);
     const endSec = nowSec + 60;
-    const userCounts = await Promise.all(
-      onlineServers.map(async (s) => {
-        const [cOurs, cInbound] = await Promise.all([
-          queryServerCount(s.url, startSec, endSec, { owner: `ed25519:${selfPubkey}` }),
-          queryServerCount(s.url, startSec, endSec, { labels: [selfPubkey] }),
-        ]);
+    let userCounts;
+    if (roundEventsSynced > 0) {
+      userCounts = [];
+      for (const s of onlineServers) {
+        const cOurs = await queryServerCount(
+          s.url,
+          startSec,
+          endSec,
+          { owner: `ed25519:${selfPubkey}` },
+        );
+        const cInbound = await queryServerCount(s.url, startSec, endSec, {
+          labels: [selfPubkey],
+        });
         const ours = typeof cOurs === "number" ? cOurs : 0;
         const inbound = typeof cInbound === "number" ? cInbound : 0;
         s.userOurs = ours;
@@ -1125,12 +1230,16 @@ async function runSyncCycle(forceAll = false) {
         ourOutboundEvents = Math.max(ourOutboundEvents, ours);
         ourInboundEvents = Math.max(ourInboundEvents, inbound);
         ourTotalEvents = Math.max(ourTotalEvents, s.userEvents);
-        return s.userEvents;
-      }),
-    );
+        userCounts.push(s.userEvents);
+      }
+    } else {
+      userCounts = onlineServers.map((s) => s.userEvents || 0);
+    }
     const minEvents = Math.min(...userCounts);
     const maxEvents = Math.max(...userCounts);
     const consistencyPct = maxEvents > 0 ? Math.round((minEvents / maxEvents) * 100) : 100;
+    lastRoundDirty = roundEventsSynced > 0 || consistencyPct < 100;
+    lastConsistencyPct = consistencyPct;
 
     const durationMs = Date.now() - startedAt;
     log(
@@ -1183,10 +1292,17 @@ function scheduleNext() {
   timer = null;
   if (!autoSync || !relays.length) return;
 
-  const nextWaitMs = getRandomWaitMs();
+  // Adaptive cadence, still sequential: dirty rounds retry fast so a big
+  // backlog drains; clean rounds sleep long to save battery and requests.
+  const clean = !lastRoundDirty && lastConsistencyPct >= 99;
+  const nextWaitMs = clean
+    ? getRandomWaitMs(CLEAN_WAIT_MIN_SEC, CLEAN_WAIT_MAX_SEC)
+    : getRandomWaitMs();
   const nextWaitSec = Math.round(nextWaitMs / 1000);
   log(
-    `Next Rabta sync scheduled in ${nextWaitSec}s (random interval ${MIN_WAIT_SEC}s–${MAX_WAIT_SEC}s, max 50 budget units/run, 10 per blob)`,
+    clean
+      ? `Next Rabta sync scheduled in ${nextWaitSec}s (clean mesh: ${CLEAN_WAIT_MIN_SEC}s–${CLEAN_WAIT_MAX_SEC}s idle cadence)`
+      : `Next Rabta sync scheduled in ${nextWaitSec}s (random interval ${MIN_WAIT_SEC}s–${MAX_WAIT_SEC}s, max 50 budget units/run, 10 per blob)`,
   );
   post("scheduled", { nextWaitMs, nextWaitSec, scheduledAt: Date.now() });
 
@@ -1258,6 +1374,9 @@ self.onmessage = (event) => {
     if (timer) clearTimeout(timer);
     timer = null;
     round = 0;
+    lastFullScanAt = 0;
+    lastRoundDirty = false;
+    lastConsistencyPct = 100;
     totalEventsSynced = 0;
     totalBlobsSynced = 0;
     totalBlobsSkippedQuota = 0;

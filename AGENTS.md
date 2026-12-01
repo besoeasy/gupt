@@ -7,3 +7,4 @@
 5. **Honour the 400-day support window.** Read `src/config/compat.js`; date every shim, delete at expiry.
 6. **Delete expired migrations first.** Run `grep -rn "COMPAT: remove after" src` before every release.
 7. **Never rename a storage key.** Keep keys stable; version payloads with `v` and `w`.
+8. **No parallel processing.** Everything should be sequential: one await at a time, no `Promise.all`, `Promise.allSettled`, `Promise.any`, `Promise.race`, concurrent workers, or parallel fan-out.
