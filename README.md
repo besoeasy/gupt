@@ -13,6 +13,10 @@
   <a href="./LICENSE">License</a>
 </p>
 
+<p align="center">
+  Find Gupt on <a href="https://alternativeto.net/software/gupt/">AlternativeTo</a> · <a href="https://apps.umbrel.com/app/gupt">Umbrel App Store</a>
+</p>
+
 ---
 
 ## What is GUPT?
