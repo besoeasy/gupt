@@ -310,6 +310,15 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 
 ---
 
+## Listings
+
+| Where | What |
+| ----- | ---- |
+| [AlternativeTo](https://alternativeto.net/software/gupt/) | Community listing where people can discover Gupt and compare it with similar privacy and messaging apps. |
+| [Umbrel App Store](https://apps.umbrel.com/app/gupt) | One-click self-hosted install on umbrelOS (0.5+). Listed as: encrypted chat, passwords, notes, bookmarks, and file sharing — with no phone number, no email, no account, and no central server. |
+
+---
+
 ## How it works
 
 ```mermaid
