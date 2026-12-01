@@ -11,45 +11,45 @@ const workerPath = path.join(
 
 test("rabta sync worker is strictly sequential: no parallel fan-out", async () => {
   const content = await fs.readFile(workerPath, "utf8");
-  for (const banned of [
-    "Promise.all",
-    "Promise.allSettled",
-    "Promise.any",
-    "Promise.race",
-  ]) {
+  const repairModule = await fs.readFile(
+    new URL("../src/lib/rabta/clientRepair.js", import.meta.url),
+    "utf8",
+  );
+  for (const banned of ["Promise.all", "Promise.allSettled", "Promise.any", "Promise.race"]) {
     assert.ok(!content.includes(banned), `worker must not contain ${banned}`);
+    assert.ok(!repairModule.includes(banned), `repair module must not contain ${banned}`);
   }
 });
 
-test("rabta sync worker reconciles tail-first and full-scans hourly", async () => {
-  const content = await fs.readFile(workerPath, "utf8");
-  assert.ok(content.includes("TAIL_WINDOW_SEC"), "must declare TAIL_WINDOW_SEC");
-  assert.ok(content.includes("FULL_SCAN_INTERVAL_MS"), "must declare FULL_SCAN_INTERVAL_MS");
-  assert.ok(content.includes("tailStartSec"), "must bisect the tail window first");
-  assert.ok(content.includes("fullScanDue"), "must gate the full-window scan");
-  assert.ok(content.includes("lastFullScanAt = Date.now()"), "must record full scans");
-});
-
-test("rabta sync worker verifies count-equal ranges with head samples", async () => {
-  const content = await fs.readFile(workerPath, "utf8");
-  assert.ok(content.includes("verifyRangeHeadsEqual"), "must verify count-equal ranges");
-  assert.ok(content.includes("skipHeadVerify"), "must avoid recursive re-verification");
-});
-
-test("rabta sync worker reuses probe counts and caches storage limits", async () => {
-  const content = await fs.readFile(workerPath, "utf8");
-  assert.ok(
-    content.includes("getServerStorageLimits(url, false)"),
-    "must respect the storage-limits TTL cache",
+test("Rabta client repair audits a hot tail and rotates bounded historical ranges", async () => {
+  const content = await fs.readFile(
+    new URL("../src/lib/rabta/clientRepair.js", import.meta.url),
+    "utf8",
   );
-  assert.ok(
-    content.includes("if (roundEventsSynced > 0)"),
-    "must skip the consistency recount when the round was clean",
-  );
+  assert.ok(content.includes("HOT_WINDOW_SEC"), "must audit a recent hot window");
+  assert.ok(content.includes("API_MAX_EVENT_TTL_SEC"), "must cover Rabta's live TTL horizon");
+  assert.ok(content.includes("historyBucket"), "must advance historical audit buckets");
 });
 
-test("rabta sync worker caps serial blobs and idles when clean", async () => {
+test("Rabta client repair compares IDs and follows the current list cursor", async () => {
+  const content = await fs.readFile(
+    new URL("../src/lib/rabta/clientRepair.js", import.meta.url),
+    "utf8",
+  );
+  assert.ok(content.includes("next_cursor"), "must follow Rabta event-list pagination");
+  assert.ok(content.includes("record.sources.has(target)"), "must compare ID presence per relay");
+  assert.ok(content.includes("If-None-Match"), "must reuse unchanged cached pages");
+});
+
+test("Rabta client repair uses only public event-list and event-publish routes", async () => {
   const content = await fs.readFile(workerPath, "utf8");
-  assert.ok(content.includes("MAX_BLOBS_PER_RUN"), "must cap serial blob replication");
-  assert.ok(content.includes("CLEAN_WAIT_MIN_SEC"), "must idle longer when clean");
+  assert.ok(content.includes("repairEngine.runCycle"), "worker must use client repair");
+  assert.ok(!content.includes("/api/v1/sync"), "client must not call relay-node sync");
+  assert.ok(!content.includes("SYNC="), "client must not assume relay operator config");
+});
+
+test("Rabta client repair keeps blob transfers queued separately from event repairs", async () => {
+  const content = await fs.readFile(workerPath, "utf8");
+  assert.ok(content.includes("pendingBlobRepairs"), "must keep a separate blob retry queue");
+  assert.ok(content.includes("processBlobRepairs"), "must process blob work after event repairs");
 });

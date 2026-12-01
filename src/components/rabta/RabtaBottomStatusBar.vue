@@ -9,8 +9,10 @@ const rabtaSyncStore = useRabtaSyncStore();
 
 const statusDotClass = computed(() => {
   if (rabtaSyncStore.isSyncing) return "rabta-bottom-status-bar__warning";
-  if (rabtaSyncStore.status === "error" || rabtaSyncStore.status === "offline") return "rabta-bottom-status-bar__danger";
-  if (rabtaSyncStore.status === "paused" || rabtaSyncStore.onlineServers === 0) return "rabta-bottom-status-bar__muted";
+  if (rabtaSyncStore.status === "error" || rabtaSyncStore.status === "offline")
+    return "rabta-bottom-status-bar__danger";
+  if (rabtaSyncStore.status === "paused" || rabtaSyncStore.onlineServers === 0)
+    return "rabta-bottom-status-bar__muted";
   return "rabta-bottom-status-bar__success";
 });
 
@@ -28,10 +30,7 @@ function openRabtaDashboard() {
 </script>
 
 <template>
-  <aside
-    class="rabta-bottom-status-bar__bar"
-    aria-label="Rabta Mesh Sync Status"
-  >
+  <aside class="rabta-bottom-status-bar__bar" aria-label="Rabta Mesh Sync Status">
     <button
       type="button"
       class="rabta-bottom-status-bar__button"
@@ -41,19 +40,11 @@ function openRabtaDashboard() {
       <!-- Left: Status Indicator & Node Count -->
       <div class="rabta-bottom-status-bar__nodes">
         <span class="rabta-bottom-status-bar__status">
-          <span
-            v-if="rabtaSyncStore.isSyncing"
-            class="rabta-bottom-status-bar__status-pulse"
-          />
-          <span
-            class="rabta-bottom-status-bar__status-light"
-            :class="statusDotClass"
-          />
+          <span v-if="rabtaSyncStore.isSyncing" class="rabta-bottom-status-bar__status-pulse" />
+          <span class="rabta-bottom-status-bar__status-light" :class="statusDotClass" />
         </span>
 
-        <span class="rabta-bottom-status-bar__brand">
-          Rabta
-        </span>
+        <span class="rabta-bottom-status-bar__brand"> Rabta </span>
 
         <span class="rabta-bottom-status-bar__sep">·</span>
 
@@ -71,7 +62,11 @@ function openRabtaDashboard() {
         </span>
         <span class="rabta-bottom-status-bar__sep">·</span>
         <span class="rabta-bottom-status-bar__sync-percent">
-          {{ rabtaSyncStore.consistencyPct }}% sync
+          {{
+            rabtaSyncStore.repair?.hasCompletedAudit
+              ? `${rabtaSyncStore.consistencyPct}% range`
+              : "Auditing"
+          }}
         </span>
       </div>
 
@@ -82,11 +77,7 @@ function openRabtaDashboard() {
           class="rabta-bottom-status-bar__sync-icon"
           aria-hidden="true"
         />
-        <Radio
-          v-else
-          class="rabta-bottom-status-bar__status-icon"
-          aria-hidden="true"
-        />
+        <Radio v-else class="rabta-bottom-status-bar__status-icon" aria-hidden="true" />
 
         <span class="rabta-bottom-status-bar__status-label">
           {{ statusText }}
@@ -340,4 +331,3 @@ function openRabtaDashboard() {
   }
 }
 </style>
-

@@ -1,0 +1,284 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { RabtaClientRepair } from "../src/lib/rabta/clientRepair.js";
+
+const SELF = "1".repeat(64);
+const RELAY_A = "https://a.test";
+const RELAY_B = "https://b.test";
+
+function makeEvent(idNumber, owner = SELF, createdAt = 1_800_000_000) {
+  return {
+    id: idNumber.toString(16).padStart(64, "0"),
+    owner: `ed25519:${owner}`,
+    collection: "gupt/test",
+    created_at: createdAt,
+    expires_at: createdAt + 60 * 60 * 24,
+    labels: [],
+    blobs: [],
+    data: { value: idNumber },
+    sig: "a".repeat(128),
+  };
+}
+
+function createFakeNetwork(initialStores = {}) {
+  const stores = new Map([
+    [RELAY_A, new Map((initialStores[RELAY_A] || []).map((event) => [event.id, event]))],
+    [RELAY_B, new Map((initialStores[RELAY_B] || []).map((event) => [event.id, event]))],
+  ]);
+  const requests = [];
+  const postFailures = new Map();
+  const permanentPostFailures = new Map();
+  const listFailures = new Set();
+
+  const fetchImpl = async (input, options = {}) => {
+    const url = new URL(input);
+    const relay = url.origin;
+    const method = options.method || "GET";
+    requests.push({ url: url.toString(), method });
+
+    if (!stores.has(relay)) return Response.json({ code: "not_found" }, { status: 404 });
+
+    if (method === "POST" && url.pathname === "/api/v1/events") {
+      const event = JSON.parse(options.body);
+      const permanentCode = permanentPostFailures.get(`${relay}|${event.id}`);
+      if (permanentCode) {
+        return Response.json(
+          { code: permanentCode, error: "permanent rejection" },
+          { status: 401 },
+        );
+      }
+      const failures = postFailures.get(`${relay}|${event.id}`) || 0;
+      if (failures > 0) {
+        postFailures.set(`${relay}|${event.id}`, failures - 1);
+        return Response.json(
+          { code: "busy", error: "try later" },
+          { status: 429, headers: { "Retry-After": "30" } },
+        );
+      }
+      if (stores.get(relay).has(event.id)) {
+        return Response.json({ status: "duplicate", id: event.id }, { status: 200 });
+      }
+      stores.get(relay).set(event.id, event);
+      return Response.json({ status: "stored", id: event.id }, { status: 201 });
+    }
+
+    if (url.pathname.startsWith("/api/v1/events/")) {
+      const eventId = decodeURIComponent(url.pathname.slice("/api/v1/events/".length));
+      const event = stores.get(relay).get(eventId);
+      return event ? Response.json(event) : Response.json({ code: "not_found" }, { status: 404 });
+    }
+
+    if (url.pathname !== "/api/v1/events") {
+      return Response.json({ code: "not_found" }, { status: 404 });
+    }
+    if (listFailures.has(relay)) {
+      return Response.json(
+        { code: "internal", error: "temporary listing failure" },
+        { status: 500 },
+      );
+    }
+
+    const since = Number(url.searchParams.get("since") || 0);
+    const until = Number(url.searchParams.get("until") || Number.MAX_SAFE_INTEGER);
+    const owner = url.searchParams.get("owner");
+    const labels = (url.searchParams.get("labels") || "").split(",").filter(Boolean);
+    const cursor = Number(url.searchParams.get("cursor") || 0);
+    const limit = Number(url.searchParams.get("limit") || 100);
+    const events = [...stores.get(relay).values()]
+      .filter((event) => {
+        if (event.created_at < since || event.created_at >= until) return false;
+        if (owner && event.owner.toLowerCase() !== owner.toLowerCase()) return false;
+        if (labels.some((label) => !event.labels.includes(label))) return false;
+        return true;
+      })
+      .sort((a, b) => b.created_at - a.created_at || b.id.localeCompare(a.id));
+    const page = events.slice(cursor, cursor + limit);
+    const hasNext = cursor + limit <= events.length;
+    const next_cursor = hasNext ? String(cursor + limit) : null;
+    const etag = `"fake-${relay}-${url.searchParams.toString()}-${events.length}"`;
+    if (options.headers?.["If-None-Match"] === etag) {
+      return new Response(null, { status: 304, headers: { ETag: etag } });
+    }
+    return Response.json(
+      { count: events.length, events: page, next_cursor },
+      { headers: { ETag: etag } },
+    );
+  };
+
+  return { stores, requests, postFailures, permanentPostFailures, listFailures, fetchImpl };
+}
+
+function engineWith(network, options = {}) {
+  return new RabtaClientRepair({
+    fetchImpl: network.fetchImpl,
+    pagesPerScanPerCycle: 20,
+    repairsPerCycle: 50,
+    timeoutMs: 1000,
+    ...options,
+  });
+}
+
+test("repairs different event IDs even when relay counts are equal", async () => {
+  const first = makeEvent(1);
+  const onlyA = makeEvent(2);
+  const onlyB = makeEvent(3);
+  const network = createFakeNetwork({
+    [RELAY_A]: [first, onlyA],
+    [RELAY_B]: [first, onlyB],
+  });
+  const repair = engineWith(network);
+
+  const result = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  assert.equal(network.stores.get(RELAY_A).has(onlyB.id), true);
+  assert.equal(network.stores.get(RELAY_B).has(onlyA.id), true);
+  assert.equal(result.eventsSynced, 2);
+  assert.ok(
+    network.requests.some((request) => new URL(request.url).searchParams.has("cursor")) === false,
+  );
+});
+
+test("follows Rabta cursors and eventually repairs events beyond the first page", async () => {
+  const events = Array.from({ length: 101 }, (_, index) => makeEvent(index + 10));
+  const network = createFakeNetwork({ [RELAY_A]: events });
+  const repair = engineWith(network);
+
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_011,
+  });
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_012,
+  });
+
+  assert.equal(network.stores.get(RELAY_B).size, 101);
+  assert.ok(
+    network.requests.some((request) => new URL(request.url).searchParams.get("cursor") === "100"),
+  );
+});
+
+test("a retryable event failure is deferred without blocking later events", async () => {
+  const blocked = makeEvent(21);
+  const shouldContinue = makeEvent(22);
+  const network = createFakeNetwork({ [RELAY_A]: [blocked, shouldContinue] });
+  network.postFailures.set(`${RELAY_B}|${blocked.id}`, 1);
+  const repair = engineWith(network);
+
+  const result = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  assert.equal(network.stores.get(RELAY_B).has(blocked.id), false);
+  assert.equal(network.stores.get(RELAY_B).has(shouldContinue.id), true);
+  assert.equal(result.repairsDeferred, 1);
+  assert.equal(result.pendingRepairs, 1);
+  assert.ok(result.nextRetryAt > Date.now());
+});
+
+test("a permanently rejected event is quarantined while later events still repair", async () => {
+  const rejected = makeEvent(25);
+  const allowed = makeEvent(26);
+  const network = createFakeNetwork({ [RELAY_A]: [rejected, allowed] });
+  network.permanentPostFailures.set(`${RELAY_B}|${rejected.id}`, "bad_sig");
+  const repair = engineWith(network);
+
+  const result = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  assert.equal(network.stores.get(RELAY_B).has(rejected.id), false);
+  assert.equal(network.stores.get(RELAY_B).has(allowed.id), true);
+  assert.equal(result.permanentFailures, 1);
+  assert.equal(result.pendingRepairs, 0);
+});
+
+test("an incomplete relay listing is not mistaken for an empty inventory", async () => {
+  const event = makeEvent(31);
+  const network = createFakeNetwork({ [RELAY_A]: [event] });
+  network.listFailures.add(RELAY_B);
+  const repair = engineWith(network);
+
+  const result = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  assert.equal(network.stores.get(RELAY_B).has(event.id), false);
+  assert.equal(
+    network.requests.some(
+      (request) => request.method === "POST" && request.url.startsWith(RELAY_B),
+    ),
+    false,
+  );
+  assert.ok(result.incompleteRelays > 0);
+});
+
+test("incomplete ranges are deferred and re-audited when the relay recovers", async () => {
+  const event = makeEvent(35);
+  const network = createFakeNetwork({ [RELAY_A]: [event] });
+  network.listFailures.add(RELAY_B);
+  const repair = engineWith(network);
+
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+  assert.equal(network.stores.get(RELAY_B).has(event.id), false);
+  assert.ok(repair.deferredAudits.size > 0);
+
+  network.listFailures.delete(RELAY_B);
+  for (const audit of repair.deferredAudits.values()) audit.nextAt = 0;
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_011,
+  });
+
+  assert.equal(network.stores.get(RELAY_B).has(event.id), true);
+});
+
+test("repair scopes exclude other users' events and expired events", async () => {
+  const ours = makeEvent(41);
+  const expired = { ...makeEvent(42), expires_at: 1_800_000_000 };
+  const stranger = makeEvent(43, "2".repeat(64));
+  const network = createFakeNetwork({ [RELAY_A]: [ours, expired, stranger] });
+  const repair = engineWith(network);
+
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  assert.equal(network.stores.get(RELAY_B).has(ours.id), true);
+  assert.equal(network.stores.get(RELAY_B).has(expired.id), false);
+  assert.equal(network.stores.get(RELAY_B).has(stranger.id), false);
+});

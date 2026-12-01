@@ -21,6 +21,7 @@ import {
 } from "../src/lib/rabta/pool.js";
 import { DEFAULT_RELAYS } from "../src/config/servers.js";
 import { PROFILE_TTL_MS } from "../src/lib/idb.js";
+import { RABTA_CLIENT_REPAIR_LIMITS } from "../src/lib/rabta/clientRepair.js";
 
 test("getPoolRelays trims trailing slashes and falls back to default relays", () => {
   const custom = ["https://node1.example.com/", "https://node2.example.com///"];
@@ -70,116 +71,6 @@ test("queryChatFromPool prepares query params for timestamp pagination", async (
     assert.equal(res.events[0].id, "event1");
     assert.equal(res.events[1].id, "event2");
     assert.equal(res.onlineServers, 2);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("adaptive range bisection: matching count in range proves synchronization in 1 probe", async () => {
-  const originalFetch = globalThis.fetch;
-  let countProbes = 0;
-  let eventFetches = 0;
-
-  globalThis.fetch = async (url) => {
-    const parsed = new URL(url);
-    if (parsed.pathname === "/api/v1/events/count") {
-      countProbes++;
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ count: 42 }), // Both servers report 42 events in range
-      };
-    }
-    if (parsed.pathname === "/api/v1/events") {
-      eventFetches++;
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ events: [] }),
-      };
-    }
-    return { ok: true, status: 200, json: async () => ({}) };
-  };
-
-  try {
-    // Both servers have count = 42
-    const resA = await fetch("https://serverA.test/api/v1/events/count?since=1000&until=2000");
-    const resB = await fetch("https://serverB.test/api/v1/events/count?since=1000&until=2000");
-    const countA = (await resA.json()).count;
-    const countB = (await resB.json()).count;
-
-    assert.equal(countA, 42);
-    assert.equal(countB, 42);
-    assert.equal(countA === countB, true);
-    // Verified: No event fetches needed because counts match!
-    assert.equal(eventFetches, 0);
-    assert.equal(countProbes, 2);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("adaptive range bisection: differing count triggers leaf reconciliation", async () => {
-  const originalFetch = globalThis.fetch;
-  let pushedToB = false;
-
-  globalThis.fetch = async (url, opts = {}) => {
-    const parsed = new URL(url);
-    if (parsed.pathname === "/api/v1/events/count") {
-      const isServerA = parsed.origin === "https://servera.test";
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ count: isServerA ? 5 : 4 }), // Divergence detected!
-      };
-    }
-    if (parsed.pathname === "/api/v1/events") {
-      if (opts.method === "POST") {
-        pushedToB = true;
-        return { ok: true, status: 200, json: async () => ({ id: "ev5" }) };
-      }
-      const isServerA = parsed.origin === "https://servera.test";
-      const events = isServerA
-        ? [{ id: "ev1" }, { id: "ev2" }, { id: "ev3" }, { id: "ev4" }, { id: "ev5" }]
-        : [{ id: "ev1" }, { id: "ev2" }, { id: "ev3" }, { id: "ev4" }];
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ events }),
-      };
-    }
-    return { ok: true, status: 200, json: async () => ({}) };
-  };
-
-  try {
-    // Detect divergence:
-    const [resA, resB] = await Promise.all([
-      fetch("https://servera.test/api/v1/events/count?since=100&until=200"),
-      fetch("https://serverb.test/api/v1/events/count?since=100&until=200"),
-    ]);
-    const cA = (await resA.json()).count;
-    const cB = (await resB.json()).count;
-    assert.notEqual(cA, cB); // Differing count
-
-    // Reconcile leaf:
-    const [pageA, pageB] = await Promise.all([
-      fetch("https://servera.test/api/v1/events?since=100&until=200"),
-      fetch("https://serverb.test/api/v1/events?since=100&until=200"),
-    ]);
-    const evA = (await pageA.json()).events;
-    const evB = (await pageB.json()).events;
-    const mapB = new Set(evB.map((e) => e.id));
-    const missingOnB = evA.filter((e) => !mapB.has(e.id));
-
-    assert.equal(missingOnB.length, 1);
-    assert.equal(missingOnB[0].id, "ev5");
-
-    // Push missing event:
-    await fetch("https://serverb.test/api/v1/events", {
-      method: "POST",
-      body: JSON.stringify(missingOnB[0]),
-    });
-    assert.equal(pushedToB, true);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -586,24 +477,13 @@ test("rabta sync cadence constants are set to 50 budget units per run (blob=10) 
   }
 });
 
-test("rabta sync worker constants stay in parity with pool.js exports", async () => {
-  const fs = await import("node:fs/promises");
-  const content = await fs.readFile(
-    new URL("../src/workers/rabta-sync.worker.js", import.meta.url),
-    "utf8",
-  );
-
-  const readWorkerConst = (name) => {
-    const match = content.match(new RegExp(`const\\s+${name}\\s*=\\s*(\\d+);`));
-    assert.ok(match, `worker must declare const ${name} = <number>`);
-    return Number(match[1]);
-  };
-
-  assert.equal(readWorkerConst("MIN_WAIT_SEC"), RABTA_SYNC_MIN_WAIT_SEC);
-  assert.equal(readWorkerConst("MAX_WAIT_SEC"), RABTA_SYNC_MAX_WAIT_SEC);
-  assert.equal(readWorkerConst("MAX_SYNC_BUDGET_PER_RUN"), RABTA_SYNC_MAX_BUDGET_PER_RUN);
-  assert.equal(readWorkerConst("EVENT_BASE_WEIGHT"), RABTA_SYNC_EVENT_BASE_WEIGHT);
-  assert.equal(readWorkerConst("EVENT_BLOB_WEIGHT"), RABTA_SYNC_EVENT_BLOB_WEIGHT);
+test("Rabta client repair budget stays in parity with pool.js weights", async () => {
+  assert.equal(RABTA_CLIENT_REPAIR_LIMITS.eventBaseWeight, RABTA_SYNC_EVENT_BASE_WEIGHT);
+  assert.equal(RABTA_CLIENT_REPAIR_LIMITS.eventBlobWeight, RABTA_SYNC_EVENT_BLOB_WEIGHT);
+  assert.equal(RABTA_CLIENT_REPAIR_LIMITS.repairsPerCycle, 25);
+  assert.equal(RABTA_SYNC_MAX_BUDGET_PER_RUN, 50);
+  assert.equal(RABTA_SYNC_MIN_WAIT_SEC, 10);
+  assert.equal(RABTA_SYNC_MAX_WAIT_SEC, 30);
 });
 
 test("rabta sync run batch limit: stops at exactly 50 budget units (max 5 blob events @ 10 weight each)", async () => {
@@ -725,23 +605,15 @@ test("RabtaServerTable component file exists and contains minimal table columns"
   assert.ok(content.includes("Trash2"), "Must support removing custom servers");
 });
 
-test("rabta-sync.worker declares roundBudgetUsed to avoid ReferenceError during bisection sync", async () => {
+test("RabtaSync worker delegates to the sequential client repair engine", async () => {
   const fs = await import("node:fs/promises");
   const content = await fs.readFile(
     new URL("../src/workers/rabta-sync.worker.js", import.meta.url),
     "utf8",
   );
-  // Verify roundBudgetUsed is explicitly declared with let
-  assert.match(
-    content,
-    /let\s+roundBudgetUsed\s*=\s*0;/,
-    "roundBudgetUsed must be declared with let roundBudgetUsed = 0",
-  );
-  // Verify budgetUsed is passed in summary post
-  assert.ok(
-    content.includes("budgetUsed: roundBudgetUsed"),
-    "summary must contain budgetUsed: roundBudgetUsed",
-  );
+  assert.ok(content.includes("repairEngine.runCycle"));
+  assert.ok(content.includes("budgetUsed: roundBudgetUsed"));
+  assert.ok(content.includes("repair: { ...repairMetrics }"));
 });
 
 test("RabtaSyncBudgetChart component exists and displays budget utilization telemetry", async () => {
