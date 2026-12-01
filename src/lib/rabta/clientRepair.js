@@ -1,0 +1,798 @@
+import { RETENTION_DAYS } from "../../config/retention.js";
+
+const PAGE_LIMIT = 100;
+const REQUEST_TIMEOUT_MS = 5000;
+const MAX_AUDIT_PAGES_PER_CYCLE = 2;
+const MAX_REPAIRS_PER_CYCLE = 25;
+const AUDIT_DAY_SEC = 86400;
+const HOT_WINDOW_SEC = 2 * AUDIT_DAY_SEC;
+const API_MAX_EVENT_TTL_SEC = 400 * AUDIT_DAY_SEC;
+const APP_REPAIR_HORIZON_SEC = RETENTION_DAYS * AUDIT_DAY_SEC;
+const MAX_RETRY_DELAY_MS = 60 * 60 * 1000;
+const PAGE_ETAG_CACHE_LIMIT = 32;
+const PAGE_ETAG_CACHE_BYTES_LIMIT = 4 * 1024 * 1024;
+const DEFERRED_AUDIT_LIMIT = 64;
+const HEX64_RE = /^[0-9a-f]{64}$/i;
+const EVENT_BASE_WEIGHT = 1;
+const EVENT_BLOB_WEIGHT = 10;
+const PERMANENT_CODES = new Set([
+  "bad_json",
+  "bad_sig",
+  "bad_collection",
+  "bad_label",
+  "bad_blobs",
+  "bad_owner",
+  "ttl_range",
+  "too_large",
+]);
+
+function normalizeKey(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^ed25519:/, "");
+}
+
+function normalizeRelay(value) {
+  return String(value || "")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+function uniqueRelays(relays) {
+  return [...new Set((Array.isArray(relays) ? relays : []).map(normalizeRelay).filter(Boolean))];
+}
+
+function makeScopes(pubkeyHex) {
+  const pubkey = normalizeKey(pubkeyHex);
+  return [
+    { name: "authored", filter: { owner: `ed25519:${pubkey}` } },
+    { name: "addressed", filter: { labels: [pubkey] } },
+  ];
+}
+
+function isRelevantEvent(event, pubkeyHex, nowSec) {
+  if (!event?.id || !HEX64_RE.test(String(event.id))) return false;
+  if (event.expires_at != null && Number(event.expires_at) <= nowSec) return false;
+  if (
+    event.collection === "gupt/calls/signal" &&
+    Number(event.created_at) > 0 &&
+    nowSec - Number(event.created_at) > 300
+  ) {
+    return false;
+  }
+
+  const self = normalizeKey(pubkeyHex);
+  if (!self) return false;
+
+  const keyMatches = (value) => normalizeKey(value) === self;
+  if (
+    keyMatches(event.owner) ||
+    keyMatches(event.pubkey) ||
+    keyMatches(event.author) ||
+    keyMatches(event.sender) ||
+    keyMatches(event.recipient) ||
+    keyMatches(event.to)
+  ) {
+    return true;
+  }
+
+  if (Array.isArray(event.labels) && event.labels.some(keyMatches)) return true;
+  if (
+    Array.isArray(event.tags) &&
+    event.tags.some(
+      (tag) =>
+        Array.isArray(tag) && ["p", "recipient", "to"].includes(tag[0]) && keyMatches(tag[1]),
+    )
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function blobHashesOf(event) {
+  const hashes = new Set();
+  const addHash = (value) => {
+    const hash = String(value || "")
+      .trim()
+      .toLowerCase();
+    if (HEX64_RE.test(hash)) hashes.add(hash);
+  };
+  for (const hash of Array.isArray(event?.blobs) ? event.blobs : []) addHash(hash);
+  for (const hash of Array.isArray(event?.data?.blobs) ? event.data.blobs : []) addHash(hash);
+  const media = event?.data?.media;
+  for (const item of Array.isArray(media) ? media : media ? [media] : []) {
+    for (const hash of Array.isArray(item?.parts) ? item.parts : []) addHash(hash);
+    addHash(item?.hash || item?.sha256 || item?.cid);
+  }
+  for (const file of Array.isArray(event?.data?.files) ? event.data.files : []) {
+    addHash(file?.hash || file?.sha256 || file);
+  }
+  for (const tag of Array.isArray(event?.tags) ? event.tags : []) {
+    if (Array.isArray(tag) && ["blob", "part", "x"].includes(tag[0])) addHash(tag[1]);
+  }
+  return [...hashes];
+}
+
+function parseRetryAfterMs(value, nowMs = Date.now()) {
+  if (!value) return 0;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(seconds * 1000, MAX_RETRY_DELAY_MS);
+  }
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp)
+    ? Math.min(Math.max(0, timestamp - nowMs), MAX_RETRY_DELAY_MS)
+    : 0;
+}
+
+function retryDelayMs(attempts, retryAfterMs = 0) {
+  const exponential = Math.min(MAX_RETRY_DELAY_MS, 2000 * 2 ** Math.min(attempts, 10));
+  const jitter = Math.floor(Math.random() * Math.min(1000, exponential / 4));
+  return Math.max(retryAfterMs, exponential + jitter);
+}
+
+function repairKey(eventId, relay) {
+  return `${String(eventId).toLowerCase()}\u0000${normalizeRelay(relay)}`;
+}
+
+function errorText(error) {
+  return error?.message || String(error);
+}
+
+function emptyCycleStats() {
+  return {
+    inventoryPages: 0,
+    rangesCompleted: 0,
+    rangesWithGaps: 0,
+    incompleteRelays: 0,
+    missingEvents: 0,
+    repairsQueued: 0,
+    repairsAttempted: 0,
+    budgetUsed: 0,
+    eventsSynced: 0,
+    duplicatesConfirmed: 0,
+    repairsDeferred: 0,
+    permanentFailures: 0,
+    pendingRepairs: 0,
+    dueRepairs: 0,
+    nextRetryAt: null,
+    consistencyPct: 100,
+    hasCompletedAudit: false,
+    auditInProgress: false,
+    blobsSkippedQuota: 0,
+    blobsResumed: 0,
+    batteryBackoffs: 0,
+  };
+}
+
+function eventRepairWeight(metadata) {
+  return metadata?.blobHashes?.length ? EVENT_BLOB_WEIGHT : EVENT_BASE_WEIGHT;
+}
+
+/**
+ * Client-side, sequential anti-entropy repair for the app's own Rabta events.
+ * The worker uses public event-list and event-publish routes only.
+ */
+export class RabtaClientRepair {
+  constructor({
+    fetchImpl = (...args) => globalThis.fetch(...args),
+    pagesPerScanPerCycle = MAX_AUDIT_PAGES_PER_CYCLE,
+    repairsPerCycle = MAX_REPAIRS_PER_CYCLE,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+    onLog = () => {},
+    onEventPresent = () => {},
+  } = {}) {
+    this.fetchImpl = fetchImpl;
+    this.pagesPerScanPerCycle = Math.max(1, Number(pagesPerScanPerCycle) || 1);
+    this.repairsPerCycle = Math.max(1, Number(repairsPerCycle) || 1);
+    this.timeoutMs = Math.max(1000, Number(timeoutMs) || REQUEST_TIMEOUT_MS);
+    this.onLog = onLog;
+    this.onEventPresent = onEventPresent;
+
+    this.relays = [];
+    this.pubkeyHex = null;
+    this.onlineSignature = "";
+    this.pageCache = new Map();
+    this.pageCacheBytes = 0;
+    this.repairQueue = new Map();
+    this.terminalFailures = new Map();
+    this.deferredAudits = new Map();
+    this.hotAudit = null;
+    this.historyAudit = null;
+    this.historyBucket = 0;
+    this.lastConsistencyPct = 100;
+    this.hasCompletedAudit = false;
+    this.eventHorizonSec = API_MAX_EVENT_TTL_SEC;
+    this.generation = 0;
+  }
+
+  configure(relays, pubkeyHex) {
+    const nextRelays = uniqueRelays(relays);
+    const nextPubkey = normalizeKey(pubkeyHex);
+    const relaysChanged =
+      nextRelays.length !== this.relays.length ||
+      nextRelays.some((relay, index) => relay !== this.relays[index]);
+    const identityChanged = nextPubkey !== this.pubkeyHex;
+
+    if (identityChanged) {
+      this.generation++;
+      this.repairQueue.clear();
+      this.terminalFailures.clear();
+      this.deferredAudits.clear();
+      this.pageCache.clear();
+      this.pageCacheBytes = 0;
+      this.historyBucket = 0;
+      this.hasCompletedAudit = false;
+    } else if (relaysChanged) {
+      this.generation++;
+      const keep = new Set(nextRelays);
+      for (const [key, task] of this.repairQueue) {
+        if (!keep.has(task.relay)) this.repairQueue.delete(key);
+      }
+      for (const key of this.terminalFailures.keys()) {
+        const relay = key.slice(key.indexOf("\u0000") + 1);
+        if (!keep.has(relay)) this.terminalFailures.delete(key);
+      }
+      this.pageCache.clear();
+      this.pageCacheBytes = 0;
+      this.historyBucket = 0;
+      this.hasCompletedAudit = false;
+    }
+
+    this.relays = nextRelays;
+    this.pubkeyHex = nextPubkey;
+    if (relaysChanged || identityChanged) {
+      this.hotAudit = null;
+      this.historyAudit = null;
+      this.onlineSignature = "";
+      this.hasCompletedAudit = false;
+      this.lastConsistencyPct = 100;
+    }
+  }
+
+  createAudit(kind, nowSec, onlineRelays, rangeOverride = null) {
+    const horizonStart = Math.max(0, nowSec - this.eventHorizonSec);
+    const hotStart = Math.max(horizonStart, nowSec - HOT_WINDOW_SEC);
+    let startSec;
+    let endSec;
+
+    if (rangeOverride) {
+      startSec = rangeOverride.startSec;
+      endSec = rangeOverride.endSec;
+    } else if (kind === "recent") {
+      startSec = hotStart;
+      endSec = nowSec + 60;
+    } else {
+      const bucketCount = Math.max(
+        1,
+        Math.ceil((this.eventHorizonSec - HOT_WINDOW_SEC) / AUDIT_DAY_SEC),
+      );
+      this.historyBucket %= bucketCount;
+      endSec = hotStart - this.historyBucket * AUDIT_DAY_SEC;
+      startSec = Math.max(horizonStart, endSec - AUDIT_DAY_SEC);
+    }
+
+    return {
+      kind,
+      deferredKey: rangeOverride?.key || null,
+      generation: this.generation,
+      pubkeyHex: this.pubkeyHex,
+      startSec,
+      endSec,
+      relays: [...onlineRelays],
+      scopes: makeScopes(this.pubkeyHex),
+      relayIndex: 0,
+      scopeIndex: 0,
+      cursor: null,
+      seenCursors: new Set(),
+      currentEvents: new Map(),
+      inventories: new Map(),
+      failedRelays: new Set(),
+    };
+  }
+
+  auditUrl(relay, audit, scope, cursor) {
+    const url = new URL(`${normalizeRelay(relay)}/api/v1/events`);
+    url.searchParams.set("since", String(Math.floor(audit.startSec)));
+    url.searchParams.set("until", String(Math.floor(audit.endSec)));
+    url.searchParams.set("limit", String(PAGE_LIMIT));
+    if (scope.filter.owner) url.searchParams.set("owner", scope.filter.owner);
+    if (scope.filter.labels?.length) {
+      url.searchParams.set("labels", [...new Set(scope.filter.labels)].join(","));
+    }
+    if (cursor) url.searchParams.set("cursor", cursor);
+    return url.toString();
+  }
+
+  rememberPage(url, etag, events, nextCursor) {
+    if (!etag) return;
+    const bytes = JSON.stringify(events).length;
+    if (bytes > PAGE_ETAG_CACHE_BYTES_LIMIT) return;
+    const existing = this.pageCache.get(url);
+    if (existing) {
+      this.pageCacheBytes -= existing.bytes;
+      this.pageCache.delete(url);
+    }
+    while (
+      this.pageCache.size >= PAGE_ETAG_CACHE_LIMIT ||
+      this.pageCacheBytes + bytes > PAGE_ETAG_CACHE_BYTES_LIMIT
+    ) {
+      const oldest = this.pageCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.pageCacheBytes -= this.pageCache.get(oldest)?.bytes || 0;
+      this.pageCache.delete(oldest);
+    }
+    this.pageCache.set(url, { etag, events, nextCursor, bytes });
+    this.pageCacheBytes += bytes;
+  }
+
+  async fetchAuditPage(relay, audit, scope) {
+    const url = this.auditUrl(relay, audit, scope, audit.cursor);
+    const cached = this.pageCache.get(url);
+    const headers = cached?.etag ? { "If-None-Match": cached.etag } : undefined;
+    let response = await this.fetchImpl(url, {
+      headers,
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+
+    if (response.status === 304 && cached) {
+      return { events: cached.events, nextCursor: cached.nextCursor, notModified: true };
+    }
+    if (response.status === 304) {
+      response = await this.fetchImpl(url, { signal: AbortSignal.timeout(this.timeoutMs) });
+    }
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      const error = new Error(
+        body?.error || `HTTP ${response.status} while listing events from ${relay}`,
+      );
+      error.status = response.status;
+      error.code = body?.code || null;
+      throw error;
+    }
+
+    const body = await response.json();
+    if (!Array.isArray(body?.events)) {
+      throw new Error(`Invalid event-list response from ${relay}`);
+    }
+    const nextCursor = body.next_cursor || null;
+    if (nextCursor !== null && typeof nextCursor !== "string") {
+      throw new Error(`Invalid pagination cursor from ${relay}`);
+    }
+    this.rememberPage(url, response.headers.get("ETag"), body.events, nextCursor);
+    return { events: body.events, nextCursor, notModified: false };
+  }
+
+  resetCurrentRelay(audit) {
+    audit.scopeIndex = 0;
+    audit.cursor = null;
+    audit.seenCursors.clear();
+    audit.currentEvents = new Map();
+  }
+
+  async advanceAudit(audit, stats, nowSec) {
+    let pagesLeft = this.pagesPerScanPerCycle;
+
+    while (pagesLeft > 0 && audit.relayIndex < audit.relays.length) {
+      const relay = audit.relays[audit.relayIndex];
+      const scope = audit.scopes[audit.scopeIndex];
+      const cursorKey = audit.cursor || "";
+      if (audit.seenCursors.has(cursorKey)) {
+        this.failRelayAudit(audit, relay, new Error("Repeated cursor; stopping this relay audit"));
+        continue;
+      }
+      audit.seenCursors.add(cursorKey);
+
+      try {
+        const page = await this.fetchAuditPage(relay, audit, scope);
+        if (audit.generation !== this.generation) return true;
+        stats.inventoryPages++;
+        pagesLeft--;
+        for (const event of page.events) {
+          if (!isRelevantEvent(event, audit.pubkeyHex, nowSec)) continue;
+          const id = String(event.id).toLowerCase();
+          audit.currentEvents.set(id, {
+            id,
+            createdAt: Number(event.created_at) || 0,
+            expiresAt: Number(event.expires_at) || 0,
+            blobHashes: blobHashesOf(event),
+          });
+        }
+
+        if (page.nextCursor) {
+          if (page.nextCursor === audit.cursor || audit.seenCursors.has(page.nextCursor)) {
+            this.failRelayAudit(audit, relay, new Error("Pagination cursor did not advance"));
+            continue;
+          }
+          audit.cursor = page.nextCursor;
+          continue;
+        }
+
+        audit.scopeIndex++;
+        audit.cursor = null;
+        audit.seenCursors.clear();
+        if (audit.scopeIndex < audit.scopes.length) continue;
+
+        audit.inventories.set(relay, audit.currentEvents);
+        audit.relayIndex++;
+        this.resetCurrentRelay(audit);
+      } catch (error) {
+        this.failRelayAudit(audit, relay, error);
+      }
+    }
+
+    if (audit.relayIndex < audit.relays.length) return false;
+    this.completeAudit(audit, stats, nowSec);
+    return true;
+  }
+
+  failRelayAudit(audit, relay, error) {
+    audit.failedRelays.add(relay);
+    audit.inventories.delete(relay);
+    this.onLog(
+      `Incomplete ${audit.kind} inventory for ${relay}: ${errorText(error)}; continuing with other relays`,
+      "warn",
+    );
+    audit.relayIndex++;
+    this.resetCurrentRelay(audit);
+  }
+
+  completeAudit(audit, stats, nowSec) {
+    if (audit.generation !== this.generation) return;
+    const successfulRelays = audit.relays.filter((relay) => audit.inventories.has(relay));
+    const records = new Map();
+
+    for (const relay of successfulRelays) {
+      const inventory = audit.inventories.get(relay);
+      for (const [id, event] of inventory) {
+        let record = records.get(id);
+        if (!record) {
+          record = { metadata: event, sources: new Map() };
+          records.set(id, record);
+        }
+        record.sources.set(relay, event);
+      }
+    }
+
+    let commonEvents = 0;
+    let auditMissing = 0;
+    for (const [id, record] of records) {
+      const sources = [...record.sources.keys()];
+      const sourceRelay = sources[0];
+      for (const target of successfulRelays) {
+        const key = repairKey(id, target);
+        if (record.sources.has(target)) {
+          this.repairQueue.delete(key);
+          this.terminalFailures.delete(key);
+          this.onEventPresent(record.metadata, target, sources);
+          continue;
+        }
+
+        stats.missingEvents++;
+        auditMissing++;
+        const terminal = this.terminalFailures.get(key);
+        if (terminal && terminal.retryAt > Date.now()) continue;
+        this.terminalFailures.delete(key);
+        if (!record.sources.size || record.metadata.expiresAt <= nowSec) continue;
+
+        const existing = this.repairQueue.get(key);
+        if (existing) {
+          existing.metadata = record.metadata;
+          existing.sources = sources;
+        } else {
+          this.repairQueue.set(key, {
+            id,
+            metadata: record.metadata,
+            relay: target,
+            sources,
+            sourceRelay,
+            generation: audit.generation,
+            attempts: 0,
+            nextAt: 0,
+            lastError: null,
+          });
+          stats.repairsQueued++;
+        }
+      }
+      if (successfulRelays.length && sources.length === successfulRelays.length) {
+        commonEvents++;
+      }
+    }
+
+    if (audit.failedRelays.size === 0 && successfulRelays.length >= 2) {
+      stats.rangesCompleted++;
+    }
+    if (auditMissing) stats.rangesWithGaps++;
+    const total = records.size;
+    if (audit.failedRelays.size === 0 && successfulRelays.length >= 2) {
+      this.hasCompletedAudit = true;
+      this.lastConsistencyPct = total === 0 ? 100 : Math.round((commonEvents / total) * 100);
+    }
+    stats.consistencyPct = this.lastConsistencyPct;
+    stats.incompleteRelays += audit.failedRelays.size;
+    this.onLog(
+      `${audit.kind} ID audit [${audit.startSec}, ${audit.endSec}) complete: ${records.size} unique events, ${auditMissing} missing relay copies`,
+      auditMissing ? "warn" : "info",
+    );
+  }
+
+  async postRepair(task, nowMs, stats) {
+    if (Number(task.metadata.expiresAt) <= Math.floor(nowMs / 1000)) {
+      this.repairQueue.delete(repairKey(task.id, task.relay));
+      return;
+    }
+
+    stats.repairsAttempted++;
+    let event = task.event || null;
+    if (!event) {
+      for (const source of task.sources) {
+        try {
+          const response = await this.fetchImpl(
+            `${normalizeRelay(source)}/api/v1/events/${encodeURIComponent(task.id)}`,
+            { signal: AbortSignal.timeout(this.timeoutMs) },
+          );
+          if (response.status === 404) continue;
+          if (!response.ok) continue;
+          const candidate = await response.json();
+          if (
+            String(candidate?.id || "").toLowerCase() === task.id &&
+            isRelevantEvent(candidate, this.pubkeyHex, Math.floor(nowMs / 1000))
+          ) {
+            event = candidate;
+            break;
+          }
+        } catch {
+          // Try the next current source; one unavailable source must not block repair.
+        }
+      }
+    }
+    if (!event) {
+      this.deferRepair(task, nowMs, "No scanned relay can currently serve the event", 0, stats);
+      return;
+    }
+
+    let response;
+    try {
+      response = await this.fetchImpl(`${task.relay}/api/v1/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(event),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch (error) {
+      this.deferRepair(task, nowMs, errorText(error), 0, stats);
+      return;
+    }
+
+    const body = await response.json().catch(() => ({}));
+    const returnedId = String(body?.id || "").toLowerCase();
+    if (
+      (response.status === 201 && body?.status === "stored") ||
+      (response.status === 200 && body?.status === "duplicate")
+    ) {
+      if (returnedId && returnedId !== task.id) {
+        this.deferRepair(task, nowMs, "Relay acknowledged a different event ID", 0, stats);
+        return;
+      }
+      this.repairQueue.delete(repairKey(task.id, task.relay));
+      if (response.status === 201) {
+        stats.eventsSynced++;
+        this.onLog(`Repaired event ${task.id.slice(0, 10)} -> ${task.relay}`);
+      } else {
+        stats.duplicatesConfirmed++;
+        this.onLog(`Event ${task.id.slice(0, 10)} already present on ${task.relay}`);
+      }
+      this.onEventPresent(task.metadata, task.relay, task.sources);
+      return;
+    }
+
+    const code = String(body?.code || "");
+    const message = body?.error || `HTTP ${response.status}`;
+    if (
+      PERMANENT_CODES.has(code) ||
+      response.status === 400 ||
+      response.status === 401 ||
+      response.status === 403 ||
+      response.status === 404 ||
+      response.status === 413
+    ) {
+      const key = repairKey(task.id, task.relay);
+      this.repairQueue.delete(key);
+      this.terminalFailures.set(key, {
+        error: message,
+        code,
+        retryAt: nowMs + 24 * 60 * 60 * 1000,
+      });
+      stats.permanentFailures++;
+      this.onLog(
+        `Cannot repair event ${task.id.slice(0, 10)} -> ${task.relay}: ${code || message}; quarantined for 24h`,
+        "error",
+      );
+      return;
+    }
+
+    this.deferRepair(
+      task,
+      nowMs,
+      `${code ? `${code}: ` : ""}${message}`,
+      parseRetryAfterMs(response.headers.get("Retry-After"), nowMs),
+      stats,
+    );
+  }
+
+  deferRepair(task, nowMs, message, retryAfterMs, stats) {
+    task.attempts++;
+    task.lastError = message;
+    task.nextAt = nowMs + retryDelayMs(task.attempts, retryAfterMs);
+    task.event = null;
+    stats.repairsDeferred++;
+    this.onLog(
+      `Deferred event ${task.id.slice(0, 10)} -> ${task.relay} until ${new Date(task.nextAt).toISOString()}: ${message}`,
+      "warn",
+    );
+  }
+
+  async processRepairs(onlineRelays, nowMs, stats) {
+    const online = new Set(onlineRelays);
+    const nowSec = Math.floor(nowMs / 1000);
+    for (const [key, task] of this.repairQueue) {
+      if (Number(task.metadata.expiresAt) <= nowSec) this.repairQueue.delete(key);
+    }
+
+    let budgetUsed = 0;
+    for (const task of this.repairQueue.values()) {
+      if (!online.has(task.relay) || task.nextAt > nowMs) continue;
+      if (task.generation !== this.generation) {
+        this.repairQueue.delete(repairKey(task.id, task.relay));
+        continue;
+      }
+      const weight = eventRepairWeight(task.metadata);
+      if (budgetUsed + weight > this.repairsPerCycle) continue;
+      budgetUsed += weight;
+      await this.postRepair(task, nowMs, stats);
+    }
+    stats.budgetUsed = budgetUsed;
+    stats.pendingRepairs = this.repairQueue.size;
+    let nextRetryAt = Infinity;
+    for (const task of this.repairQueue.values()) {
+      if (!online.has(task.relay)) continue;
+      nextRetryAt = Math.min(nextRetryAt, task.nextAt);
+      if (task.nextAt <= nowMs) stats.dueRepairs++;
+    }
+    for (const audit of this.deferredAudits.values()) {
+      nextRetryAt = Math.min(nextRetryAt, audit.nextAt);
+    }
+    for (const [key, failure] of this.terminalFailures) {
+      const relay = key.slice(key.indexOf("\u0000") + 1);
+      if (online.has(relay)) nextRetryAt = Math.min(nextRetryAt, failure.retryAt);
+    }
+    stats.nextRetryAt = Number.isFinite(nextRetryAt) ? nextRetryAt : null;
+  }
+
+  async runCycle({
+    relays,
+    pubkeyHex,
+    onlineRelays,
+    nowSec = Math.floor(Date.now() / 1000),
+    maxEventTtlSec = API_MAX_EVENT_TTL_SEC,
+  }) {
+    this.configure(relays, pubkeyHex);
+    const nextHorizon = Math.max(
+      APP_REPAIR_HORIZON_SEC,
+      Math.min(API_MAX_EVENT_TTL_SEC, Number(maxEventTtlSec) || API_MAX_EVENT_TTL_SEC),
+    );
+    if (nextHorizon !== this.eventHorizonSec) {
+      this.eventHorizonSec = nextHorizon;
+      this.historyBucket = 0;
+      this.historyAudit = null;
+    }
+    const online = uniqueRelays(onlineRelays).filter((relay) => this.relays.includes(relay));
+    const onlineSignature = online.join("\n");
+    if (onlineSignature !== this.onlineSignature) {
+      this.hotAudit = null;
+      this.historyAudit = null;
+      this.historyBucket = 0;
+      this.hasCompletedAudit = false;
+      this.lastConsistencyPct = 100;
+      this.onlineSignature = onlineSignature;
+    }
+
+    const stats = emptyCycleStats();
+    if (!this.pubkeyHex || online.length < 2) {
+      await this.processRepairs(online, Date.now(), stats);
+      stats.hasCompletedAudit = this.hasCompletedAudit;
+      stats.auditInProgress = Boolean(this.hotAudit || this.historyAudit);
+      return stats;
+    }
+
+    if (!this.hotAudit) this.hotAudit = this.createAudit("recent", nowSec, online);
+    if (!this.historyAudit) {
+      let dueAudit = null;
+      for (const [key, audit] of this.deferredAudits) {
+        if (audit.nextAt <= Date.now()) {
+          dueAudit = { key, ...audit };
+          break;
+        }
+      }
+      this.historyAudit = dueAudit
+        ? this.createAudit(dueAudit.kind, nowSec, online, {
+            key: dueAudit.key,
+            startSec: dueAudit.startSec,
+            endSec: dueAudit.endSec,
+          })
+        : this.createAudit("historical", nowSec, online);
+    }
+
+    const activeHotAudit = this.hotAudit;
+    if (activeHotAudit && (await this.advanceAudit(activeHotAudit, stats, nowSec))) {
+      this.hotAudit = null;
+      if (activeHotAudit.failedRelays.size) this.deferAudit(activeHotAudit);
+    }
+    const activeHistoryAudit = this.historyAudit;
+    if (activeHistoryAudit && (await this.advanceAudit(activeHistoryAudit, stats, nowSec))) {
+      this.historyAudit = null;
+      if (activeHistoryAudit.deferredKey) {
+        if (activeHistoryAudit.failedRelays.size) {
+          this.deferAudit(activeHistoryAudit);
+        } else {
+          this.deferredAudits.delete(activeHistoryAudit.deferredKey);
+        }
+      } else {
+        if (activeHistoryAudit.failedRelays.size) this.deferAudit(activeHistoryAudit);
+        this.historyBucket++;
+      }
+    }
+
+    await this.processRepairs(online, Date.now(), stats);
+    stats.pendingRepairs = this.repairQueue.size;
+    stats.consistencyPct = this.lastConsistencyPct;
+    stats.hasCompletedAudit = this.hasCompletedAudit;
+    stats.auditInProgress = Boolean(this.hotAudit || this.historyAudit);
+    return stats;
+  }
+
+  deferAudit(audit) {
+    const key = `${audit.kind}:${audit.startSec}:${audit.endSec}`;
+    const previous = this.deferredAudits.get(key);
+    if (!previous && this.deferredAudits.size >= DEFERRED_AUDIT_LIMIT) {
+      this.deferredAudits.delete(this.deferredAudits.keys().next().value);
+    }
+    const attempts = (previous?.attempts || 0) + 1;
+    const delayMs = Math.min(60 * 60 * 1000, 30_000 * 2 ** Math.min(attempts, 7));
+    this.deferredAudits.set(key, {
+      kind: audit.kind,
+      startSec: audit.startSec,
+      endSec: audit.endSec,
+      attempts,
+      nextAt: Date.now() + delayMs,
+    });
+  }
+
+  reset() {
+    this.pageCache.clear();
+    this.pageCacheBytes = 0;
+    this.repairQueue.clear();
+    this.terminalFailures.clear();
+    this.deferredAudits.clear();
+    this.hotAudit = null;
+    this.historyAudit = null;
+    this.historyBucket = 0;
+    this.onlineSignature = "";
+    this.lastConsistencyPct = 100;
+    this.hasCompletedAudit = false;
+    this.eventHorizonSec = API_MAX_EVENT_TTL_SEC;
+    this.generation++;
+  }
+}
+
+export const RABTA_CLIENT_REPAIR_LIMITS = Object.freeze({
+  pageLimit: PAGE_LIMIT,
+  pagesPerScanPerCycle: MAX_AUDIT_PAGES_PER_CYCLE,
+  repairsPerCycle: MAX_REPAIRS_PER_CYCLE,
+  eventBaseWeight: EVENT_BASE_WEIGHT,
+  eventBlobWeight: EVENT_BLOB_WEIGHT,
+  hotWindowSec: HOT_WINDOW_SEC,
+  maxEventTtlSec: API_MAX_EVENT_TTL_SEC,
+});

@@ -46,11 +46,24 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
   let restartTimer = null;
   let countdownInterval = null;
   let areGlobalListenersAttached = false;
-  const bisection = ref({
-    probesUsed: 0,
-    rangesMatched: 0,
-    rangesBisected: 0,
-    leafReconciled: 0,
+  const repair = ref({
+    inventoryPages: 0,
+    rangesCompleted: 0,
+    rangesWithGaps: 0,
+    incompleteRelays: 0,
+    missingEvents: 0,
+    repairsQueued: 0,
+    repairsAttempted: 0,
+    eventsSynced: 0,
+    duplicatesConfirmed: 0,
+    repairsDeferred: 0,
+    permanentFailures: 0,
+    pendingRepairs: 0,
+    nextRetryAt: null,
+    consistencyPct: 100,
+    hasCompletedAudit: false,
+    auditInProgress: false,
+    blobsSynced: 0,
     blobsSkippedQuota: 0,
     blobsResumed: 0,
     batteryBackoffs: 0,
@@ -286,8 +299,8 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
           if (Array.isArray(summary.servers)) {
             servers.value = summary.servers;
           }
-          if (summary.bisection) {
-            bisection.value = { ...summary.bisection };
+          if (summary.repair) {
+            repair.value = { ...summary.repair };
           }
           const itemRound = summary.round || round.value || 0;
           const histItem = {
@@ -425,11 +438,24 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
     nextWaitSec.value = null;
     nextSyncAt.value = null;
     status.value = "idle";
-    bisection.value = {
-      probesUsed: 0,
-      rangesMatched: 0,
-      rangesBisected: 0,
-      leafReconciled: 0,
+    repair.value = {
+      inventoryPages: 0,
+      rangesCompleted: 0,
+      rangesWithGaps: 0,
+      incompleteRelays: 0,
+      missingEvents: 0,
+      repairsQueued: 0,
+      repairsAttempted: 0,
+      eventsSynced: 0,
+      duplicatesConfirmed: 0,
+      repairsDeferred: 0,
+      permanentFailures: 0,
+      pendingRepairs: 0,
+      nextRetryAt: null,
+      consistencyPct: 100,
+      hasCompletedAudit: false,
+      auditInProgress: false,
+      blobsSynced: 0,
       blobsSkippedQuota: 0,
       blobsResumed: 0,
       batteryBackoffs: 0,
@@ -477,7 +503,7 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
     lastError,
     crashCount,
     restartCountdown,
-    bisection,
+    repair,
     totalServers,
     onlineServers,
     isSyncing,
