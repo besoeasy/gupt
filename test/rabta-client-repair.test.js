@@ -306,3 +306,87 @@ test("a relay blip does not rewind the historical rotation", async () => {
   await run([RELAY_A, RELAY_B], 1_800_000_030);
   assert.equal(repair.historyBucket, completedBuckets + 1, "rotation must resume where it stopped");
 });
+
+test("a self-addressed event is counted once even when both scopes match it", async () => {
+  const selfAddressed = { ...makeEvent(51), labels: [SELF] };
+  const network = createFakeNetwork({
+    [RELAY_A]: [selfAddressed],
+    [RELAY_B]: [selfAddressed],
+  });
+  const repair = engineWith(network);
+
+  const stats = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  // The event matches `owner=us` and `labels=us`, and lives on two relays:
+  // every overlapping count would say four. The ID index says one.
+  assert.equal(stats.distinctEvents, 1);
+  assert.equal(stats.outboundEvents, 1);
+  assert.equal(stats.inboundEvents, 0);
+  assert.equal(stats.relayCounts[RELAY_A].total, 1);
+  assert.equal(stats.relayCounts[RELAY_B].total, 1);
+  assert.equal(stats.relayCounts[RELAY_A].outbound, 1);
+});
+
+test("telemetry separates events we sent from events addressed to us", async () => {
+  const sent = { ...makeEvent(52), labels: [SELF] };
+  const inbound = { ...makeEvent(53, "2".repeat(64)), labels: [SELF] };
+  const network = createFakeNetwork({ [RELAY_A]: [sent, inbound] });
+  const repair = engineWith(network);
+
+  const stats = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  assert.equal(stats.distinctEvents, 2);
+  assert.equal(stats.outboundEvents, 1);
+  assert.equal(stats.inboundEvents, 1);
+  assert.equal(stats.relayCounts[RELAY_A].total, 2);
+  assert.equal(stats.relayCounts[RELAY_A].outbound, 1);
+  assert.equal(stats.relayCounts[RELAY_A].inbound, 1);
+
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_020,
+  });
+  const afterRepair = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_030,
+  });
+
+  assert.equal(afterRepair.distinctEvents, 2, "repairing a copy must not add an event");
+  assert.equal(afterRepair.relayCounts[RELAY_B].total, 2);
+  assert.equal(afterRepair.relayCounts[RELAY_B].inbound, 1);
+});
+
+test("telemetry tracks copies the audit observes and drops removed relays", async () => {
+  const event = makeEvent(54);
+  const network = createFakeNetwork({ [RELAY_A]: [event], [RELAY_B]: [event] });
+  const repair = engineWith(network);
+  const run = (relays) =>
+    repair.runCycle({
+      relays,
+      onlineRelays: relays,
+      pubkeyHex: SELF,
+      nowSec: 1_800_000_010,
+    });
+
+  const both = await run([RELAY_A, RELAY_B]);
+  assert.equal(both.distinctEvents, 1);
+  assert.deepEqual(Object.keys(both.relayCounts).sort(), [RELAY_A, RELAY_B]);
+
+  const single = await run([RELAY_A]);
+  assert.equal(single.distinctEvents, 1, "an event stays counted while a copy is known");
+  assert.deepEqual(Object.keys(single.relayCounts), [RELAY_A]);
+});

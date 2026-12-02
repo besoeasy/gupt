@@ -161,6 +161,14 @@ function emptyCycleStats() {
     consistencyPct: 100,
     hasCompletedAudit: false,
     auditInProgress: false,
+    // Telemetry derived from the audited event-ID inventory. It is the only
+    // distinct count: per-relay count queries overlap and max-over-relays is
+    // just a lower bound.
+    distinctEvents: 0,
+    outboundEvents: 0,
+    inboundEvents: 0,
+    inventoryPct: 0,
+    relayCounts: {},
     blobsSkippedQuota: 0,
     blobsResumed: 0,
     batteryBackoffs: 0,
@@ -199,9 +207,15 @@ export class RabtaClientRepair {
     this.repairQueue = new Map();
     this.terminalFailures = new Map();
     this.deferredAudits = new Map();
+    // Every ID the audit has seen, with where it lives. The union across
+    // audited ranges is the only honest "distinct events" figure: per-relay
+    // counts overlap (an event labelled with its own author matches both the
+    // owner and labels scopes) and max-over-relays is just a lower bound.
+    this.inventoryIndex = new Map();
     this.hotAudit = null;
     this.historyAudit = null;
     this.historyBucket = 0;
+    this.historyBucketsDone = 0;
     this.lastConsistencyPct = 100;
     this.hasCompletedAudit = false;
     this.eventHorizonSec = API_MAX_EVENT_TTL_SEC;
@@ -223,7 +237,9 @@ export class RabtaClientRepair {
       this.deferredAudits.clear();
       this.pageCache.clear();
       this.pageCacheBytes = 0;
+      this.inventoryIndex.clear();
       this.historyBucket = 0;
+      this.historyBucketsDone = 0;
       this.hasCompletedAudit = false;
     } else if (relaysChanged) {
       this.generation++;
@@ -235,9 +251,17 @@ export class RabtaClientRepair {
         const relay = key.slice(key.indexOf("\u0000") + 1);
         if (!keep.has(relay)) this.terminalFailures.delete(key);
       }
+      // A removed relay is no longer part of the audited universe; keep the
+      // IDs it used to hold, but stop counting it as a copy.
+      for (const entry of this.inventoryIndex.values()) {
+        for (const relay of entry.relays) {
+          if (!keep.has(relay)) entry.relays.delete(relay);
+        }
+      }
       this.pageCache.clear();
       this.pageCacheBytes = 0;
       this.historyBucket = 0;
+      this.historyBucketsDone = 0;
       this.hasCompletedAudit = false;
     }
 
@@ -398,6 +422,7 @@ export class RabtaClientRepair {
             createdAt: Number(event.created_at) || 0,
             expiresAt: Number(event.expires_at) || 0,
             blobHashes: blobHashesOf(event),
+            outbound: normalizeKey(event.owner) === audit.pubkeyHex,
           });
         }
 
@@ -506,6 +531,7 @@ export class RabtaClientRepair {
     }
     if (auditMissing) stats.rangesWithGaps++;
     const total = records.size;
+    this.rememberInventory(records, successfulRelays);
     if (audit.failedRelays.size === 0 && successfulRelays.length >= 2) {
       this.hasCompletedAudit = true;
       this.lastConsistencyPct = total === 0 ? 100 : Math.round((commonEvents / total) * 100);
@@ -516,6 +542,71 @@ export class RabtaClientRepair {
       `${audit.kind} ID audit [${audit.startSec}, ${audit.endSec}) complete: ${records.size} unique events, ${auditMissing} missing relay copies`,
       auditMissing ? "warn" : "info",
     );
+  }
+
+  /**
+   * Fold one completed range into the cross-range ID index. An event belongs to
+   * exactly one range, so a relay that was audited for this range and lacks the
+   * event genuinely lacks it and is dropped from the copy set.
+   */
+  rememberInventory(records, successfulRelays) {
+    if (!successfulRelays.length) return;
+    for (const [id, record] of records) {
+      let entry = this.inventoryIndex.get(id);
+      if (!entry) {
+        entry = { expiresAt: 0, outbound: Boolean(record.metadata.outbound), relays: new Set() };
+        this.inventoryIndex.set(id, entry);
+      }
+      entry.expiresAt = Math.max(entry.expiresAt, Number(record.metadata.expiresAt) || 0);
+      for (const relay of successfulRelays) {
+        if (record.sources.has(relay)) entry.relays.add(relay);
+        else entry.relays.delete(relay);
+      }
+    }
+  }
+
+  /** Distinct-event telemetry, counted once per ID and once per relay copy. */
+  inventoryTelemetry(nowSec) {
+    const relayCounts = {};
+    let distinctEvents = 0;
+    let outboundEvents = 0;
+    let inboundEvents = 0;
+    for (const [id, entry] of this.inventoryIndex) {
+      if (entry.expiresAt && entry.expiresAt <= nowSec) {
+        this.inventoryIndex.delete(id);
+        continue;
+      }
+      if (!entry.relays.size) {
+        this.inventoryIndex.delete(id);
+        continue;
+      }
+      distinctEvents++;
+      if (entry.outbound) outboundEvents++;
+      else inboundEvents++;
+      for (const relay of entry.relays) {
+        const counts = relayCounts[relay] || { total: 0, outbound: 0, inbound: 0 };
+        counts.total++;
+        if (entry.outbound) counts.outbound++;
+        else counts.inbound++;
+        relayCounts[relay] = counts;
+      }
+    }
+    const bucketCount = Math.max(
+      1,
+      Math.ceil((this.eventHorizonSec - HOT_WINDOW_SEC) / AUDIT_DAY_SEC),
+    );
+    return {
+      distinctEvents,
+      outboundEvents,
+      inboundEvents,
+      inventoryPct: Math.min(100, Math.round((this.historyBucketsDone / bucketCount) * 100)),
+      relayCounts,
+    };
+  }
+
+  attachTelemetry(stats, nowSec) {
+    Object.assign(stats, this.inventoryTelemetry(nowSec));
+    return stats;
   }
 
   async postRepair(task, nowMs, stats) {
@@ -705,7 +796,7 @@ export class RabtaClientRepair {
       await this.processRepairs(online, Date.now(), stats);
       stats.hasCompletedAudit = this.hasCompletedAudit;
       stats.auditInProgress = Boolean(this.hotAudit || this.historyAudit);
-      return stats;
+      return this.attachTelemetry(stats, nowSec);
     }
 
     if (!this.hotAudit) this.hotAudit = this.createAudit("recent", nowSec, online);
@@ -741,7 +832,11 @@ export class RabtaClientRepair {
           this.deferredAudits.delete(activeHistoryAudit.deferredKey);
         }
       } else {
-        if (activeHistoryAudit.failedRelays.size) this.deferAudit(activeHistoryAudit);
+        if (activeHistoryAudit.failedRelays.size) {
+          this.deferAudit(activeHistoryAudit);
+        } else {
+          this.historyBucketsDone++;
+        }
         this.historyBucket++;
       }
     }
@@ -751,7 +846,7 @@ export class RabtaClientRepair {
     stats.consistencyPct = this.lastConsistencyPct;
     stats.hasCompletedAudit = this.hasCompletedAudit;
     stats.auditInProgress = Boolean(this.hotAudit || this.historyAudit);
-    return stats;
+    return this.attachTelemetry(stats, nowSec);
   }
 
   deferAudit(audit) {
@@ -777,9 +872,11 @@ export class RabtaClientRepair {
     this.repairQueue.clear();
     this.terminalFailures.clear();
     this.deferredAudits.clear();
+    this.inventoryIndex.clear();
     this.hotAudit = null;
     this.historyAudit = null;
     this.historyBucket = 0;
+    this.historyBucketsDone = 0;
     this.onlineSignature = "";
     this.lastConsistencyPct = 100;
     this.hasCompletedAudit = false;
