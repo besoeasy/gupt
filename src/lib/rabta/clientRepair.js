@@ -691,11 +691,12 @@ export class RabtaClientRepair {
     const online = uniqueRelays(onlineRelays).filter((relay) => this.relays.includes(relay));
     const onlineSignature = online.join("\n");
     if (onlineSignature !== this.onlineSignature) {
+      // A relay joining or dropping changes the audit universe for the ranges
+      // still in flight, but not how far the historical rotation has walked.
+      // Rewinding the bucket here starved the sweep in any mesh where a relay
+      // occasionally misses a probe.
       this.hotAudit = null;
       this.historyAudit = null;
-      this.historyBucket = 0;
-      this.hasCompletedAudit = false;
-      this.lastConsistencyPct = 100;
       this.onlineSignature = onlineSignature;
     }
 

@@ -282,3 +282,27 @@ test("repair scopes exclude other users' events and expired events", async () =>
   assert.equal(network.stores.get(RELAY_B).has(expired.id), false);
   assert.equal(network.stores.get(RELAY_B).has(stranger.id), false);
 });
+
+test("a relay blip does not rewind the historical rotation", async () => {
+  const network = createFakeNetwork({ [RELAY_A]: [], [RELAY_B]: [] });
+  const repair = engineWith(network);
+  const run = (onlineRelays, nowSec) =>
+    repair.runCycle({
+      relays: [RELAY_A, RELAY_B],
+      onlineRelays,
+      pubkeyHex: SELF,
+      nowSec,
+    });
+
+  await run([RELAY_A, RELAY_B], 1_800_000_000);
+  await run([RELAY_A, RELAY_B], 1_800_000_010);
+  const completedBuckets = repair.historyBucket;
+  assert.equal(completedBuckets, 2);
+
+  const blip = await run([RELAY_A], 1_800_000_020);
+  assert.equal(blip.hasCompletedAudit, true, "a blip must not discard completed coverage");
+  assert.equal(repair.historyBucket, completedBuckets, "a blip must not rewind the rotation");
+
+  await run([RELAY_A, RELAY_B], 1_800_000_030);
+  assert.equal(repair.historyBucket, completedBuckets + 1, "rotation must resume where it stopped");
+});
