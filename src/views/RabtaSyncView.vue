@@ -184,11 +184,13 @@ function formatAgo(ts) {
             <span class="mesh-hero__caption">total distinct events</span>
             <span class="mesh-hero__badge" :class="consistencyBadgeClass">
               {{
-                (rabtaSync.repair?.inventoryPct ?? 0) >= 100
-                  ? `${rabtaSync.consistencyPct}% latest range match`
-                  : rabtaSync.repair?.hasCompletedAudit
-                    ? `History indexed ${rabtaSync.repair?.inventoryPct ?? 0}%`
-                    : "Inventory audit in progress"
+                rabtaSync.repair?.singleRelay
+                  ? "Single relay · nothing to compare"
+                  : (rabtaSync.repair?.inventoryPct ?? 0) >= 100
+                    ? `${rabtaSync.consistencyPct}% latest range match`
+                    : rabtaSync.repair?.hasCompletedAudit
+                      ? `History indexed ${rabtaSync.repair?.inventoryPct ?? 0}%`
+                      : "Inventory audit in progress"
               }}
             </span>
           </div>
@@ -212,15 +214,23 @@ function formatAgo(ts) {
           <div class="mesh-stat">
             <span class="mesh-stat__label">Latest range match</span>
             <span class="mesh-stat__value">
-              {{ rabtaSync.repair?.hasCompletedAudit ? `${rabtaSync.consistencyPct}%` : "—" }}
+              {{
+                rabtaSync.repair?.singleRelay
+                  ? "—"
+                  : rabtaSync.repair?.hasCompletedAudit
+                    ? `${rabtaSync.consistencyPct}%`
+                    : "—"
+              }}
             </span>
             <p class="mesh-stat__note">
               {{
-                !rabtaSync.repair?.hasCompletedAudit
-                  ? "Inventory audit in progress"
-                  : rabtaSync.consistencyPct === 100
-                    ? "No gaps found in this range"
-                    : "Repairing gaps"
+                rabtaSync.repair?.singleRelay
+                  ? "Add a second relay to compare copies"
+                  : !rabtaSync.repair?.hasCompletedAudit
+                    ? "Inventory audit in progress"
+                    : rabtaSync.consistencyPct === 100
+                      ? "No gaps found in this range"
+                      : "Repairing gaps"
               }}
             </p>
           </div>

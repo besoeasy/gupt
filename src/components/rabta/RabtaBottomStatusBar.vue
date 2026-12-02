@@ -63,9 +63,11 @@ function openRabtaDashboard() {
         <span class="rabta-bottom-status-bar__sep">·</span>
         <span class="rabta-bottom-status-bar__sync-percent">
           {{
-            rabtaSyncStore.repair?.hasCompletedAudit
-              ? `${rabtaSyncStore.consistencyPct}% range`
-              : "Auditing"
+            rabtaSyncStore.repair?.singleRelay
+              ? "Single relay"
+              : rabtaSyncStore.repair?.hasCompletedAudit
+                ? `${rabtaSyncStore.consistencyPct}% range`
+                : "Auditing"
           }}
         </span>
       </div>

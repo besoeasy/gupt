@@ -390,3 +390,107 @@ test("telemetry tracks copies the audit observes and drops removed relays", asyn
   assert.equal(single.distinctEvents, 1, "an event stays counted while a copy is known");
   assert.deepEqual(Object.keys(single.relayCounts), [RELAY_A]);
 });
+
+test("one relay audits its inventory and settles instead of spinning", async () => {
+  const event = makeEvent(61);
+  const network = createFakeNetwork({ [RELAY_A]: [event] });
+  const repair = engineWith(network);
+
+  const stats = await repair.runCycle({
+    relays: [RELAY_A],
+    onlineRelays: [RELAY_A],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+
+  assert.equal(stats.singleRelay, true);
+  assert.equal(
+    stats.hasCompletedAudit,
+    true,
+    "a single relay has nothing to compare, so it settles",
+  );
+  assert.equal(stats.auditInProgress, false);
+  assert.equal(stats.distinctEvents, 1);
+  assert.equal(stats.relayCounts[RELAY_A].total, 1);
+  assert.equal(
+    network.requests.filter((request) => request.method === "POST").length,
+    0,
+    "a lone relay cannot be missing its own copy",
+  );
+});
+
+test("quarantine and retry delays follow the cycle clock", async () => {
+  const base = makeEvent(62);
+  const event = { ...base, expires_at: base.created_at + 400 * 86400 };
+  const network = createFakeNetwork({ [RELAY_A]: [event] });
+  network.permanentPostFailures.set(`${RELAY_B}|${event.id}`, "bad_sig");
+  const repair = engineWith(network);
+  const t0 = 1_800_000_000;
+  const run = (nowSec) =>
+    repair.runCycle({
+      relays: [RELAY_A, RELAY_B],
+      onlineRelays: [RELAY_A, RELAY_B],
+      pubkeyHex: SELF,
+      nowSec,
+    });
+
+  const first = await run(t0);
+  assert.equal(first.permanentFailures, 1);
+  const key = `${event.id}\u0000${RELAY_B}`;
+  assert.equal(repair.terminalFailures.get(key).retryAt, t0 * 1000 + 24 * 3600 * 1000);
+
+  const posts = network.requests.filter((request) => request.method === "POST").length;
+  const insideQuarantine = await run(t0 + 60);
+  assert.equal(insideQuarantine.permanentFailures, 0);
+  assert.equal(
+    network.requests.filter((request) => request.method === "POST").length,
+    posts,
+    "a quarantined target is not retried before its deadline",
+  );
+
+  const afterQuarantine = await run(t0 + 25 * 3600);
+  assert.equal(afterQuarantine.permanentFailures, 1, "the deadline is on the cycle clock");
+});
+
+test("the historical rotation walks back one day per cycle across the horizon", async () => {
+  const nowSec = 1_800_000_000;
+  const oldEvent = {
+    ...makeEvent(70, SELF, nowSec - 100 * 86400 + 3600),
+    expires_at: nowSec + 30 * 86400,
+  };
+  const network = createFakeNetwork({ [RELAY_A]: [oldEvent] });
+  const repair = engineWith(network);
+
+  let cycles = 0;
+  for (; cycles < 140 && !network.stores.get(RELAY_B).has(oldEvent.id); cycles++) {
+    await repair.runCycle({
+      relays: [RELAY_A, RELAY_B],
+      onlineRelays: [RELAY_A, RELAY_B],
+      pubkeyHex: SELF,
+      nowSec,
+    });
+  }
+
+  assert.equal(network.stores.get(RELAY_B).has(oldEvent.id), true, "the sweep must reach history");
+  assert.ok(cycles > 90 && cycles < 120, `expected ~98 day-sized ranges, took ${cycles}`);
+
+  const windows = new Map();
+  for (const request of network.requests) {
+    const url = new URL(request.url);
+    if (url.pathname !== "/api/v1/events" || request.method !== "GET") continue;
+    const since = Number(url.searchParams.get("since"));
+    const until = Number(url.searchParams.get("until"));
+    if (!(until <= nowSec - 2 * 86400)) continue;
+    windows.set(`${since}:${until}`, { since, until });
+  }
+  const ordered = [...windows.values()].sort((a, b) => b.until - a.until);
+  assert.ok(ordered.length > 90, "every completed bucket must be listed");
+  assert.equal(ordered[0].until, nowSec - 2 * 86400, "the sweep starts at the hot-window edge");
+  for (let index = 1; index < ordered.length; index++) {
+    assert.equal(ordered[index - 1].until - ordered[index].until, 86400);
+  }
+  assert.ok(
+    ordered.every((window) => window.since >= nowSec - 366 * 86400),
+    "the sweep never lists beyond the retention horizon",
+  );
+});

@@ -65,26 +65,11 @@ function isRelevantEvent(event, pubkeyHex, nowSec) {
   const self = normalizeKey(pubkeyHex);
   if (!self) return false;
 
-  const keyMatches = (value) => normalizeKey(value) === self;
-  if (
-    keyMatches(event.owner) ||
-    keyMatches(event.pubkey) ||
-    keyMatches(event.author) ||
-    keyMatches(event.sender) ||
-    keyMatches(event.recipient) ||
-    keyMatches(event.to)
-  ) {
-    return true;
-  }
-
-  if (Array.isArray(event.labels) && event.labels.some(keyMatches)) return true;
-  if (
-    Array.isArray(event.tags) &&
-    event.tags.some(
-      (tag) =>
-        Array.isArray(tag) && ["p", "recipient", "to"].includes(tag[0]) && keyMatches(tag[1]),
-    )
-  ) {
+  // Rabta only persists the canonical envelope (src/canon.rs): owner, labels,
+  // data, blobs and the timestamps. Unknown fields never survive a round trip,
+  // so identity can only live in `owner` (authored) or `labels` (addressed).
+  if (normalizeKey(event.owner) === self) return true;
+  if (Array.isArray(event.labels) && event.labels.some((label) => normalizeKey(label) === self)) {
     return true;
   }
 
@@ -108,9 +93,6 @@ function blobHashesOf(event) {
   }
   for (const file of Array.isArray(event?.data?.files) ? event.data.files : []) {
     addHash(file?.hash || file?.sha256 || file);
-  }
-  for (const tag of Array.isArray(event?.tags) ? event.tags : []) {
-    if (Array.isArray(tag) && ["blob", "part", "x"].includes(tag[0])) addHash(tag[1]);
   }
   return [...hashes];
 }
@@ -161,6 +143,7 @@ function emptyCycleStats() {
     consistencyPct: 100,
     hasCompletedAudit: false,
     auditInProgress: false,
+    singleRelay: false,
     // Telemetry derived from the audited event-ID inventory. It is the only
     // distinct count: per-relay count queries overlap and max-over-relays is
     // just a lower bound.
@@ -396,7 +379,7 @@ export class RabtaClientRepair {
     audit.currentEvents = new Map();
   }
 
-  async advanceAudit(audit, stats, nowSec) {
+  async advanceAudit(audit, stats, nowSec, nowMs) {
     let pagesLeft = this.pagesPerScanPerCycle;
 
     while (pagesLeft > 0 && audit.relayIndex < audit.relays.length) {
@@ -419,7 +402,6 @@ export class RabtaClientRepair {
           const id = String(event.id).toLowerCase();
           audit.currentEvents.set(id, {
             id,
-            createdAt: Number(event.created_at) || 0,
             expiresAt: Number(event.expires_at) || 0,
             blobHashes: blobHashesOf(event),
             outbound: normalizeKey(event.owner) === audit.pubkeyHex,
@@ -449,7 +431,7 @@ export class RabtaClientRepair {
     }
 
     if (audit.relayIndex < audit.relays.length) return false;
-    this.completeAudit(audit, stats, nowSec);
+    this.completeAudit(audit, stats, nowSec, nowMs);
     return true;
   }
 
@@ -464,7 +446,7 @@ export class RabtaClientRepair {
     this.resetCurrentRelay(audit);
   }
 
-  completeAudit(audit, stats, nowSec) {
+  completeAudit(audit, stats, nowSec, nowMs) {
     if (audit.generation !== this.generation) return;
     const successfulRelays = audit.relays.filter((relay) => audit.inventories.has(relay));
     const records = new Map();
@@ -485,7 +467,6 @@ export class RabtaClientRepair {
     let auditMissing = 0;
     for (const [id, record] of records) {
       const sources = [...record.sources.keys()];
-      const sourceRelay = sources[0];
       for (const target of successfulRelays) {
         const key = repairKey(id, target);
         if (record.sources.has(target)) {
@@ -498,7 +479,7 @@ export class RabtaClientRepair {
         stats.missingEvents++;
         auditMissing++;
         const terminal = this.terminalFailures.get(key);
-        if (terminal && terminal.retryAt > Date.now()) continue;
+        if (terminal && terminal.retryAt > nowMs) continue;
         this.terminalFailures.delete(key);
         if (!record.sources.size || record.metadata.expiresAt <= nowSec) continue;
 
@@ -512,11 +493,9 @@ export class RabtaClientRepair {
             metadata: record.metadata,
             relay: target,
             sources,
-            sourceRelay,
             generation: audit.generation,
             attempts: 0,
             nextAt: 0,
-            lastError: null,
           });
           stats.repairsQueued++;
         }
@@ -532,9 +511,13 @@ export class RabtaClientRepair {
     if (auditMissing) stats.rangesWithGaps++;
     const total = records.size;
     this.rememberInventory(records, successfulRelays);
-    if (audit.failedRelays.size === 0 && successfulRelays.length >= 2) {
+    if (audit.failedRelays.size === 0) {
       this.hasCompletedAudit = true;
-      this.lastConsistencyPct = total === 0 ? 100 : Math.round((commonEvents / total) * 100);
+      // A single relay cannot confirm a copy, so there is no match percentage
+      // to report; keep the last figure from a real comparison instead.
+      if (successfulRelays.length >= 2) {
+        this.lastConsistencyPct = total === 0 ? 100 : Math.round((commonEvents / total) * 100);
+      }
     }
     stats.consistencyPct = this.lastConsistencyPct;
     stats.incompleteRelays += audit.failedRelays.size;
@@ -616,27 +599,25 @@ export class RabtaClientRepair {
     }
 
     stats.repairsAttempted++;
-    let event = task.event || null;
-    if (!event) {
-      for (const source of task.sources) {
-        try {
-          const response = await this.fetchImpl(
-            `${normalizeRelay(source)}/api/v1/events/${encodeURIComponent(task.id)}`,
-            { signal: AbortSignal.timeout(this.timeoutMs) },
-          );
-          if (response.status === 404) continue;
-          if (!response.ok) continue;
-          const candidate = await response.json();
-          if (
-            String(candidate?.id || "").toLowerCase() === task.id &&
-            isRelevantEvent(candidate, this.pubkeyHex, Math.floor(nowMs / 1000))
-          ) {
-            event = candidate;
-            break;
-          }
-        } catch {
-          // Try the next current source; one unavailable source must not block repair.
+    let event = null;
+    for (const source of task.sources) {
+      try {
+        const response = await this.fetchImpl(
+          `${normalizeRelay(source)}/api/v1/events/${encodeURIComponent(task.id)}`,
+          { signal: AbortSignal.timeout(this.timeoutMs) },
+        );
+        if (response.status === 404) continue;
+        if (!response.ok) continue;
+        const candidate = await response.json();
+        if (
+          String(candidate?.id || "").toLowerCase() === task.id &&
+          isRelevantEvent(candidate, this.pubkeyHex, Math.floor(nowMs / 1000))
+        ) {
+          event = candidate;
+          break;
         }
+      } catch {
+        // Try the next current source; one unavailable source must not block repair.
       }
     }
     if (!event) {
@@ -715,9 +696,7 @@ export class RabtaClientRepair {
 
   deferRepair(task, nowMs, message, retryAfterMs, stats) {
     task.attempts++;
-    task.lastError = message;
     task.nextAt = nowMs + retryDelayMs(task.attempts, retryAfterMs);
-    task.event = null;
     stats.repairsDeferred++;
     this.onLog(
       `Deferred event ${task.id.slice(0, 10)} -> ${task.relay} until ${new Date(task.nextAt).toISOString()}: ${message}`,
@@ -770,6 +749,7 @@ export class RabtaClientRepair {
     maxEventTtlSec = API_MAX_EVENT_TTL_SEC,
   }) {
     this.configure(relays, pubkeyHex);
+    const nowMs = nowSec * 1000;
     const nextHorizon = Math.max(
       APP_REPAIR_HORIZON_SEC,
       Math.min(API_MAX_EVENT_TTL_SEC, Number(maxEventTtlSec) || API_MAX_EVENT_TTL_SEC),
@@ -792,56 +772,68 @@ export class RabtaClientRepair {
     }
 
     const stats = emptyCycleStats();
-    if (!this.pubkeyHex || online.length < 2) {
-      await this.processRepairs(online, Date.now(), stats);
+    stats.singleRelay = online.length === 1;
+    if (!this.pubkeyHex || online.length === 0) {
+      await this.processRepairs(online, nowMs, stats);
       stats.hasCompletedAudit = this.hasCompletedAudit;
       stats.auditInProgress = Boolean(this.hotAudit || this.historyAudit);
       return this.attachTelemetry(stats, nowSec);
     }
 
     if (!this.hotAudit) this.hotAudit = this.createAudit("recent", nowSec, online);
-    if (!this.historyAudit) {
-      let dueAudit = null;
-      for (const [key, audit] of this.deferredAudits) {
-        if (audit.nextAt <= Date.now()) {
-          dueAudit = { key, ...audit };
-          break;
-        }
-      }
-      this.historyAudit = dueAudit
-        ? this.createAudit(dueAudit.kind, nowSec, online, {
-            key: dueAudit.key,
-            startSec: dueAudit.startSec,
-            endSec: dueAudit.endSec,
-          })
-        : this.createAudit("historical", nowSec, online);
-    }
 
     const activeHotAudit = this.hotAudit;
-    if (activeHotAudit && (await this.advanceAudit(activeHotAudit, stats, nowSec))) {
+    if (activeHotAudit && (await this.advanceAudit(activeHotAudit, stats, nowSec, nowMs))) {
       this.hotAudit = null;
-      if (activeHotAudit.failedRelays.size) this.deferAudit(activeHotAudit);
+      if (activeHotAudit.failedRelays.size) this.deferAudit(activeHotAudit, nowMs);
     }
-    const activeHistoryAudit = this.historyAudit;
-    if (activeHistoryAudit && (await this.advanceAudit(activeHistoryAudit, stats, nowSec))) {
-      this.historyAudit = null;
-      if (activeHistoryAudit.deferredKey) {
-        if (activeHistoryAudit.failedRelays.size) {
-          this.deferAudit(activeHistoryAudit);
-        } else {
-          this.deferredAudits.delete(activeHistoryAudit.deferredKey);
+
+    // The historical rotation only makes sense with something to compare: a
+    // range visited while a relay is down would be recorded as covered without
+    // that relay's events, so it would never be revisited. A lone relay still
+    // gets its hot-window inventory for telemetry.
+    if (online.length >= 2) {
+      if (!this.historyAudit) {
+        let dueAudit = null;
+        for (const [key, audit] of this.deferredAudits) {
+          if (audit.nextAt <= nowMs) {
+            dueAudit = { key, ...audit };
+            break;
+          }
         }
-      } else {
-        if (activeHistoryAudit.failedRelays.size) {
-          this.deferAudit(activeHistoryAudit);
+        this.historyAudit = dueAudit
+          ? this.createAudit(dueAudit.kind, nowSec, online, {
+              key: dueAudit.key,
+              startSec: dueAudit.startSec,
+              endSec: dueAudit.endSec,
+            })
+          : this.createAudit("historical", nowSec, online);
+      }
+
+      const activeHistoryAudit = this.historyAudit;
+      if (
+        activeHistoryAudit &&
+        (await this.advanceAudit(activeHistoryAudit, stats, nowSec, nowMs))
+      ) {
+        this.historyAudit = null;
+        if (activeHistoryAudit.deferredKey) {
+          if (activeHistoryAudit.failedRelays.size) {
+            this.deferAudit(activeHistoryAudit, nowMs);
+          } else {
+            this.deferredAudits.delete(activeHistoryAudit.deferredKey);
+          }
         } else {
-          this.historyBucketsDone++;
+          if (activeHistoryAudit.failedRelays.size) {
+            this.deferAudit(activeHistoryAudit, nowMs);
+          } else {
+            this.historyBucketsDone++;
+          }
+          this.historyBucket++;
         }
-        this.historyBucket++;
       }
     }
 
-    await this.processRepairs(online, Date.now(), stats);
+    await this.processRepairs(online, nowMs, stats);
     stats.pendingRepairs = this.repairQueue.size;
     stats.consistencyPct = this.lastConsistencyPct;
     stats.hasCompletedAudit = this.hasCompletedAudit;
@@ -849,7 +841,7 @@ export class RabtaClientRepair {
     return this.attachTelemetry(stats, nowSec);
   }
 
-  deferAudit(audit) {
+  deferAudit(audit, nowMs) {
     const key = `${audit.kind}:${audit.startSec}:${audit.endSec}`;
     const previous = this.deferredAudits.get(key);
     if (!previous && this.deferredAudits.size >= DEFERRED_AUDIT_LIMIT) {
@@ -862,7 +854,7 @@ export class RabtaClientRepair {
       startSec: audit.startSec,
       endSec: audit.endSec,
       attempts,
-      nextAt: Date.now() + delayMs,
+      nextAt: nowMs + delayMs,
     });
   }
 

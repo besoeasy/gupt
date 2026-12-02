@@ -446,6 +446,7 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
       consistencyPct: 100,
       hasCompletedAudit: false,
       auditInProgress: false,
+      singleRelay: false,
       distinctEvents: 0,
       outboundEvents: 0,
       inboundEvents: 0,
