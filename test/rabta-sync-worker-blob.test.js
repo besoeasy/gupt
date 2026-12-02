@@ -36,6 +36,7 @@ function createHarness({ sourceBytes = BODY, withBlob = true } = {}) {
   ]);
   const requests = [];
   const summaries = [];
+  const scheduled = [];
 
   const fetchImpl = async (input, options = {}) => {
     const url = new URL(input);
@@ -101,10 +102,21 @@ function createHarness({ sourceBytes = BODY, withBlob = true } = {}) {
     return Response.json({ code: "not_found" }, { status: 404 });
   };
 
-  return { relayA, relayB, pubkey, event, events, blobs, requests, summaries, fetchImpl };
+  return {
+    relayA,
+    relayB,
+    pubkey,
+    event,
+    events,
+    blobs,
+    requests,
+    summaries,
+    scheduled,
+    fetchImpl,
+  };
 }
 
-async function runWorker(harness, cycles) {
+async function runWorker(harness, cycles, { autoSync = false } = {}) {
   const { relayA, relayB, pubkey, harnessFetch } = harness;
   const previousSelf = globalThis.self;
   const previousFetch = globalThis.fetch;
@@ -114,6 +126,8 @@ async function runWorker(harness, cycles) {
       if (message.type === "summary") {
         harness.summaries.push(message);
         resolveSummary?.(message);
+      } else if (message.type === "scheduled") {
+        harness.scheduled.push(message);
       }
     },
   };
@@ -125,7 +139,7 @@ async function runWorker(harness, cycles) {
     globalThis.self.onmessage({
       data: {
         type: "config",
-        config: { relays: [relayA, relayB], autoSync: false, selfPubkey: pubkey },
+        config: { relays: [relayA, relayB], autoSync, selfPubkey: pubkey },
       },
     });
     for (let cycle = 0; cycle < cycles; cycle++) {
@@ -137,6 +151,7 @@ async function runWorker(harness, cycles) {
       resolveSummary = null;
       if (harness.blobs.get(relayB).size > 0) break;
     }
+    globalThis.self.onmessage({ data: { type: "stop" } });
   } finally {
     globalThis.fetch = previousFetch;
     if (previousSelf === undefined) delete globalThis.self;

@@ -13,11 +13,13 @@ const MAX_BLOBS_PER_RUN = 3; // serial blob cap: events never starve behind blob
 const CLEAN_WAIT_MIN_SEC = 60;
 const CLEAN_WAIT_MAX_SEC = 120;
 const MAX_BLOB_ATTEMPTS_PER_RUN = 3;
+const DUE_TASK_MIN_WAIT_MS = 1000;
 
 let relays = [];
 let autoSync = true;
 let isHidden = false;
 let isSyncing = false;
+let pendingImmediate = false;
 let timer = null;
 let round = 0;
 let lastRoundDirty = false;
@@ -604,6 +606,19 @@ async function processBlobRepairs(onlineRelays, state) {
 }
 
 /**
+ * The earliest moment a queued blob retry on an online relay becomes due.
+ */
+function nextBlobRetryAt(onlineRelays) {
+  const online = new Set(onlineRelays.map((url) => String(url).replace(/\/+$/, "")));
+  let earliest = Infinity;
+  for (const task of pendingBlobRepairs.values()) {
+    if (!online.has(task.target)) continue;
+    earliest = Math.min(earliest, task.nextAt);
+  }
+  return Number.isFinite(earliest) ? earliest : null;
+}
+
+/**
  * Sequential client-side audit and repair cycle. It uses only GET /events and
  * POST /events; no relay-node sync credentials or operator configuration.
  */
@@ -648,7 +663,6 @@ async function runSyncCycle(forceAll = false) {
           ? Math.max(...onlineServers.map((server) => server.maxTtlSec))
           : RABTA_CLIENT_REPAIR_LIMITS.maxEventTtlSec,
     });
-    nextRepairAt = repairStats.nextRetryAt || null;
 
     // Dashboard counts come from the audited ID inventory: one count per event,
     // not an owner-count plus a label-count that overlap on self-addressed
@@ -670,6 +684,13 @@ async function runSyncCycle(forceAll = false) {
       blobsResumed: 0,
     };
     await processBlobRepairs(onlineUrls, blobState);
+
+    // The next wake-up must consider blob retries too, not just event repairs.
+    nextRepairAt = repairStats.nextRetryAt || null;
+    const blobRetryAt = nextBlobRetryAt(onlineUrls);
+    if (blobRetryAt !== null) {
+      nextRepairAt = nextRepairAt === null ? blobRetryAt : Math.min(nextRepairAt, blobRetryAt);
+    }
 
     const roundEventsSynced = repairStats.eventsSynced || 0;
     const roundBlobsSynced = blobState.blobsSynced || 0;
@@ -734,7 +755,15 @@ async function runSyncCycle(forceAll = false) {
     post("status", { status: "error", error: err?.message || String(err) });
   } finally {
     isSyncing = false;
-    scheduleNext();
+    if (pendingImmediate) {
+      // A manual request arrived during the round; start it now instead of
+      // dropping it behind the scheduled wait.
+      pendingImmediate = false;
+      log("Starting the manual sync requested during the previous round");
+      void runSyncCycle(true);
+    } else {
+      scheduleNext();
+    }
   }
 }
 
@@ -750,13 +779,20 @@ function scheduleNext() {
     ? getRandomWaitMs(CLEAN_WAIT_MIN_SEC, CLEAN_WAIT_MAX_SEC)
     : getRandomWaitMs();
   if (nextRepairAt) {
-    nextWaitMs = Math.min(nextWaitMs, Math.max(MIN_WAIT_SEC * 1000, nextRepairAt - Date.now()));
+    // A due retry (event or blob) may be sooner than the cadence floor.
+    nextWaitMs = Math.min(nextWaitMs, Math.max(DUE_TASK_MIN_WAIT_MS, nextRepairAt - Date.now()));
+  }
+  if (isHidden) {
+    // A hidden tab sleeps on the clean cadence even with a backlog.
+    nextWaitMs = Math.max(nextWaitMs, getRandomWaitMs(CLEAN_WAIT_MIN_SEC, CLEAN_WAIT_MAX_SEC));
   }
   const nextWaitSec = Math.round(nextWaitMs / 1000);
   log(
-    clean
-      ? `Next Rabta sync scheduled in ${nextWaitSec}s (clean mesh: ${CLEAN_WAIT_MIN_SEC}s–${CLEAN_WAIT_MAX_SEC}s idle cadence)`
-      : `Next Rabta sync scheduled in ${nextWaitSec}s (repair backlog active; 50 weighted event units/run)`,
+    isHidden
+      ? `Next Rabta sync scheduled in ${nextWaitSec}s (tab hidden; long cadence)`
+      : clean
+        ? `Next Rabta sync scheduled in ${nextWaitSec}s (clean mesh: ${CLEAN_WAIT_MIN_SEC}s–${CLEAN_WAIT_MAX_SEC}s idle cadence)`
+        : `Next Rabta sync scheduled in ${nextWaitSec}s (repair backlog active; 50 weighted event units/run)`,
   );
   post("scheduled", { nextWaitMs, nextWaitSec, scheduledAt: Date.now() });
 
@@ -817,9 +853,16 @@ self.onmessage = (event) => {
         : null;
       if (previousPubkey !== selfPubkey) pendingBlobRepairs.clear();
     }
-    void runSyncCycle(forceAll);
+    if (isSyncing) {
+      pendingImmediate = true;
+      post("status", { status: "syncing", round, queued: true });
+      log("Manual sync queued; it starts when the current round finishes");
+    } else {
+      void runSyncCycle(forceAll);
+    }
   } else if (type === "pause") {
     autoSync = false;
+    pendingImmediate = false;
     if (timer) clearTimeout(timer);
     timer = null;
     post("status", { status: "paused" });
@@ -830,17 +873,23 @@ self.onmessage = (event) => {
     scheduleNext();
   } else if (type === "visibility") {
     isHidden = Boolean(nextHidden);
-    if (!isHidden && autoSync && !isSyncing && !timer) {
+    if (!autoSync || isSyncing) return;
+    if (isHidden) {
+      // Re-arm on the long cadence instead of letting a 10–30s timer fire.
+      scheduleNext();
+    } else if (!timer) {
       scheduleNext();
     }
   } else if (type === "stop") {
     if (timer) clearTimeout(timer);
     timer = null;
     autoSync = false;
+    pendingImmediate = false;
     post("status", { status: "idle" });
   } else if (type === "reset") {
     if (timer) clearTimeout(timer);
     timer = null;
+    pendingImmediate = false;
     round = 0;
     lastRoundDirty = false;
     lastConsistencyPct = 100;
