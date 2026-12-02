@@ -376,9 +376,6 @@ async function probeServer(url, timeoutMs = 5000) {
         nodeId: null,
         liveEvents: 0,
         liveBlobs: 0,
-        userEvents: 0,
-        userOurs: 0,
-        userInbound: 0,
         maxTtlSec: null,
         storage: null,
         battery: {
@@ -398,33 +395,6 @@ async function probeServer(url, timeoutMs = 5000) {
       Number(storageLimits?.raw?.limits?.max_ttl_s) || RABTA_CLIENT_REPAIR_LIMITS.maxEventTtlSec,
     );
 
-    let userOurs = 0;
-    let userInbound = 0;
-    let userEvents = 0;
-    if (selfPubkey) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const startSec = Math.max(0, nowSec - maxTtlSec);
-      const endSec = nowSec + 60;
-      // Sequential per hard rule: ours count, then inbound count.
-      const cOurs = await queryServerCount(
-        url,
-        startSec,
-        endSec,
-        { owner: `ed25519:${selfPubkey}` },
-        timeoutMs,
-      );
-      const cInbound = await queryServerCount(
-        url,
-        startSec,
-        endSec,
-        { labels: [selfPubkey] },
-        timeoutMs,
-      );
-      userOurs = typeof cOurs === "number" ? cOurs : 0;
-      userInbound = typeof cInbound === "number" ? cInbound : 0;
-      userEvents = userOurs + userInbound;
-    }
-
     return {
       url,
       online: true,
@@ -432,9 +402,6 @@ async function probeServer(url, timeoutMs = 5000) {
       nodeId: data.node_id || storageLimits?.nodeId || null,
       liveEvents: Number(data.live_events ?? data.events?.live ?? 0),
       liveBlobs: Number(data.live_blobs ?? data.blobs?.live ?? 0),
-      userEvents,
-      userOurs,
-      userInbound,
       maxTtlSec,
       storage: storageLimits?.ok
         ? {
@@ -462,9 +429,6 @@ async function probeServer(url, timeoutMs = 5000) {
       nodeId: null,
       liveEvents: 0,
       liveBlobs: 0,
-      userEvents: 0,
-      userOurs: 0,
-      userInbound: 0,
       maxTtlSec: null,
       storage: null,
       battery: {
@@ -476,37 +440,6 @@ async function probeServer(url, timeoutMs = 5000) {
       },
       error: err?.message || "Unreachable",
     };
-  }
-}
-
-/**
- * Query event count on a server in a specific time window [since, until) with optional filter.
- */
-async function queryServerCount(url, since = null, until = null, filter = {}, timeoutMs = 5000) {
-  const base = url.replace(/\/+$/, "");
-  const params = new URLSearchParams();
-  if (since !== null && Number.isFinite(since)) params.set("since", String(Math.floor(since)));
-  if (until !== null && Number.isFinite(until)) params.set("until", String(Math.floor(until)));
-  if (filter?.owner) {
-    const s = String(filter.owner).trim().toLowerCase();
-    params.set("owner", s.startsWith("ed25519:") ? s : `ed25519:${s}`);
-  }
-  if (Array.isArray(filter?.labels) && filter.labels.length) {
-    const clean = [...new Set(filter.labels.map((l) => String(l || "").trim()).filter(Boolean))];
-    if (clean.length) params.set("labels", clean.join(","));
-  } else if (typeof filter?.labels === "string" && filter.labels.trim()) {
-    params.set("labels", filter.labels.trim());
-  }
-
-  try {
-    const res = await fetch(`${base}/api/v1/events/count?${params.toString()}`, {
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return typeof data?.count === "number" ? data.count : 0;
-  } catch {
-    return null;
   }
 }
 
@@ -701,13 +634,7 @@ async function runSyncCycle(forceAll = false) {
     const onlineServers = serverStatuses.filter((server) => server.online);
     const onlineUrls = onlineServers.map((server) => server.url);
 
-    let ourOutboundEvents = 0;
-    let ourInboundEvents = 0;
-    let ourTotalEvents = 0;
     for (const server of onlineServers) {
-      ourOutboundEvents = Math.max(ourOutboundEvents, server.userOurs || 0);
-      ourInboundEvents = Math.max(ourInboundEvents, server.userInbound || 0);
-      ourTotalEvents = Math.max(ourTotalEvents, server.userEvents || 0);
       if (server.battery) server.battery.activeThisRound = true;
     }
 
@@ -722,6 +649,19 @@ async function runSyncCycle(forceAll = false) {
           : RABTA_CLIENT_REPAIR_LIMITS.maxEventTtlSec,
     });
     nextRepairAt = repairStats.nextRetryAt || null;
+
+    // Dashboard counts come from the audited ID inventory: one count per event,
+    // not an owner-count plus a label-count that overlap on self-addressed
+    // events. Per-relay figures are the copies the audit actually observed.
+    const ourTotalEvents = repairStats.distinctEvents || 0;
+    const ourOutboundEvents = repairStats.outboundEvents || 0;
+    const ourInboundEvents = repairStats.inboundEvents || 0;
+    for (const server of serverStatuses) {
+      const counts = repairStats.relayCounts?.[server.url.replace(/\/+$/, "")];
+      server.userEvents = counts?.total || 0;
+      server.userOurs = counts?.outbound || 0;
+      server.userInbound = counts?.inbound || 0;
+    }
 
     const blobState = {
       blobsSynced: 0,

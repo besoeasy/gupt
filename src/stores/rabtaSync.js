@@ -281,19 +281,10 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
             summary.totalBlobsResumed !== undefined
               ? summary.totalBlobsResumed
               : totalBlobsResumed.value;
-          totalDistinctEvents.value = summary.totalDistinctEvents || totalDistinctEvents.value;
-          ourTotalEvents.value =
-            summary.ourTotalEvents !== undefined
-              ? summary.ourTotalEvents
-              : summary.totalDistinctEvents || ourTotalEvents.value;
-          ourOutboundEvents.value =
-            summary.ourOutboundEvents !== undefined
-              ? summary.ourOutboundEvents
-              : ourOutboundEvents.value;
-          ourInboundEvents.value =
-            summary.ourInboundEvents !== undefined
-              ? summary.ourInboundEvents
-              : ourInboundEvents.value;
+          totalDistinctEvents.value = summary.totalDistinctEvents ?? totalDistinctEvents.value;
+          ourTotalEvents.value = summary.ourTotalEvents ?? ourTotalEvents.value;
+          ourOutboundEvents.value = summary.ourOutboundEvents ?? ourOutboundEvents.value;
+          ourInboundEvents.value = summary.ourInboundEvents ?? ourInboundEvents.value;
           consistencyPct.value =
             summary.consistencyPct !== undefined ? summary.consistencyPct : consistencyPct.value;
           if (Array.isArray(summary.servers)) {
@@ -455,6 +446,11 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
       consistencyPct: 100,
       hasCompletedAudit: false,
       auditInProgress: false,
+      distinctEvents: 0,
+      outboundEvents: 0,
+      inboundEvents: 0,
+      inventoryPct: 0,
+      relayCounts: {},
       blobsSynced: 0,
       blobsSkippedQuota: 0,
       blobsResumed: 0,
@@ -465,13 +461,7 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
     }
   }
 
-  const displayOurTotalEvents = computed(() => {
-    if (ourTotalEvents.value > 0) return ourTotalEvents.value;
-    if (servers.value.length) {
-      return Math.max(...servers.value.map((s) => s.userEvents || 0), 0);
-    }
-    return 0;
-  });
+  const displayOurTotalEvents = computed(() => ourTotalEvents.value);
 
   return {
     status,

@@ -176,13 +176,19 @@ function formatAgo(ts) {
           </div>
 
           <div class="mesh-hero__figure">
-            <span class="mesh-hero__value">{{ rabtaSync.ourTotalEvents.toLocaleString() }}</span>
+            <span
+              class="mesh-hero__value"
+              title="Distinct event IDs the audit has observed. The figure settles once the full retention window has been swept."
+              >{{ rabtaSync.ourTotalEvents.toLocaleString() }}</span
+            >
             <span class="mesh-hero__caption">total distinct events</span>
             <span class="mesh-hero__badge" :class="consistencyBadgeClass">
               {{
-                rabtaSync.repair?.hasCompletedAudit
+                (rabtaSync.repair?.inventoryPct ?? 0) >= 100
                   ? `${rabtaSync.consistencyPct}% latest range match`
-                  : "Inventory audit in progress"
+                  : rabtaSync.repair?.hasCompletedAudit
+                    ? `History indexed ${rabtaSync.repair?.inventoryPct ?? 0}%`
+                    : "Inventory audit in progress"
               }}
             </span>
           </div>

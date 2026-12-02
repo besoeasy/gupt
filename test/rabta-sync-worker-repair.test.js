@@ -21,9 +21,23 @@ test(
       data: { ciphertext: "opaque" },
       sig: "c".repeat(128),
     };
+    // Addressed to us, authored by someone else, and present on both relays:
+    // it matches the label scope only, so it is one inbound event, not copies.
+    const inboundEvent = {
+      ...event,
+      id: "d".repeat(64),
+      owner: `ed25519:${"e".repeat(64)}`,
+      labels: [pubkey],
+    };
     const stores = new Map([
-      [relayA, new Map([[event.id, event]])],
-      [relayB, new Map()],
+      [
+        relayA,
+        new Map([
+          [event.id, event],
+          [inboundEvent.id, inboundEvent],
+        ]),
+      ],
+      [relayB, new Map([[inboundEvent.id, inboundEvent]])],
     ]);
     const requests = [];
     let resolveSummary;
@@ -91,17 +105,45 @@ test(
         },
       });
       let summaryMessage = null;
-      for (let cycle = 0; cycle < 4 && !stores.get(relayB).has(event.id); cycle++) {
+      const syncOnce = async () => {
         const summaryPromise = new Promise((resolve) => {
           resolveSummary = resolve;
         });
         globalThis.self.onmessage({ data: { type: "sync-now", forceAll: true } });
-        summaryMessage = await summaryPromise;
+        const summary = await summaryPromise;
         resolveSummary = null;
+        return summary;
+      };
+      let repairSummary = null;
+      for (let cycle = 0; cycle < 4 && !stores.get(relayB).has(event.id); cycle++) {
+        repairSummary = await syncOnce();
       }
+      // Two more rounds let the hot audit observe the repaired copy on relayB.
+      for (let cycle = 0; cycle < 2; cycle++) summaryMessage = await syncOnce();
 
       assert.equal(stores.get(relayB).has(event.id), true);
-      assert.equal(summaryMessage.eventsSynced, 1);
+      assert.equal(repairSummary.eventsSynced, 1);
+      // Counts come from the audited ID inventory, not /events/count.
+      assert.equal(summaryMessage.ourTotalEvents, 2);
+      assert.equal(summaryMessage.ourOutboundEvents, 1);
+      assert.equal(summaryMessage.ourInboundEvents, 1);
+      assert.equal(summaryMessage.totalDistinctEvents, 2);
+      assert.deepEqual(
+        summaryMessage.servers.map((server) => server.userEvents),
+        [2, 2],
+      );
+      assert.deepEqual(
+        summaryMessage.servers.map((server) => [server.userOurs, server.userInbound]),
+        [
+          [1, 1],
+          [1, 1],
+        ],
+      );
+      assert.equal(
+        requests.some((request) => request.url.includes("/api/v1/events/count")),
+        false,
+        "the audit inventory replaces uncached count queries",
+      );
       assert.ok(
         requests.some(
           (request) => request.method === "GET" && request.url.includes("/api/v1/events?"),
