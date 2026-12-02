@@ -2,6 +2,7 @@
 // Client-side sequential anti-entropy for the user's events across configured relays.
 
 import { RETENTION_DAYS } from "../config/retention.js";
+import { bytesMatchHash } from "../lib/rabta/blobBytes.js";
 import { RabtaClientRepair, RABTA_CLIENT_REPAIR_LIMITS } from "../lib/rabta/clientRepair.js";
 
 const STORAGE_LIMITS_TTL_MS = 60000;
@@ -588,6 +589,21 @@ async function replicateBlobSafely(sourceUrls, targetUrl, hash, state) {
       return false;
     }
 
+    if (blobSize > 0 && dlResult.sizeBytes !== blobSize) {
+      log(
+        `Blob ${hash.slice(0, 10)} from ${sourceUrl} is ${dlResult.sizeBytes} B but the relay advertises ${blobSize} B; discarding the partial copy`,
+        "warn",
+      );
+      return false;
+    }
+    if (!(await bytesMatchHash(dlResult.bytes, hash))) {
+      log(
+        `Blob ${hash.slice(0, 10)} from ${sourceUrl} does not hash to its address; discarding the corrupt copy`,
+        "error",
+      );
+      return false;
+    }
+
     if (dlResult.resumed) {
       state.blobsResumed = (state.blobsResumed || 0) + 1;
       repairMetrics.blobsResumed++;
@@ -601,11 +617,21 @@ async function replicateBlobSafely(sourceUrls, targetUrl, hash, state) {
       body: dlResult.bytes,
       signal: AbortSignal.timeout(15000),
     });
+    const putBody = await putRes.json().catch(() => ({}));
     if (!putRes.ok) {
-      const body = await putRes.json().catch(() => ({}));
       log(
-        `Failed uploading blob ${hash.slice(0, 10)} to ${targetUrl}: ${body?.code || putRes.status}`,
+        `Failed uploading blob ${hash.slice(0, 10)} to ${targetUrl}: ${putBody?.code || putRes.status}`,
         "warn",
+      );
+      return false;
+    }
+    const storedHash = String(putBody?.hash || "")
+      .trim()
+      .toLowerCase();
+    if (storedHash && storedHash !== hash) {
+      log(
+        `Relay ${targetUrl} stored blob ${hash.slice(0, 10)} as ${storedHash.slice(0, 10)}; keeping the repair queued`,
+        "error",
       );
       return false;
     }
