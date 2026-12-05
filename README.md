@@ -38,7 +38,7 @@ Messages, calls, files, passwords, notes and bookmarks are encrypted on your dev
 | Browser-native, nothing to install       | Web client          | Web client      | Desktop app | Web app             | **Yes (PWA)**                       |
 | Peer-to-peer voice & video               | No                  | No              | Partly      | No                  | **Yes (WebRTC)**                    |
 | Built-in passwords, notes, bookmarks     | No                  | No              | No          | No                  | **Yes, all encrypted**              |
-| Open source                              | Clients only        | No              | Yes         | No                  | **Yes, noncommercial**              |
+| Open source                              | Clients only        | No              | Yes         | No                  | **Yes, Apache-2.0**              |
 | Account can be banned or suspended       | Yes                 | Yes             | Rare        | Yes                 | **No account to ban**               |
 
 > Telegram encrypts only opt-in "secret chats". Signal's metadata is minimal (sealed sender) but accounts are still phone numbers. GUPT relays see ciphertext and routing metadata — never content.
@@ -360,4 +360,4 @@ No hand-rolled crypto. Ever.
 
 Vue 3 · Pinia · Vue Router · Vite · Noble crypto · IndexedDB · WebRTC · PWA
 
-[CC BY-NC 4.0](./LICENSE) — attribution required, commercial use prohibited.
+[Apache License 2.0](./LICENSE). See LICENSE and NOTICE.
