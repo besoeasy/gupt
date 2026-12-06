@@ -1,0 +1,28 @@
+# Shapes GitHub's auto-generated release notes (used by `gh release create
+# --generate-notes` and the "Generate release notes" button).
+# PRs are grouped by label; anything unlabeled lands under "Other changes".
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: 🚀 Features
+      labels:
+        - enhancement
+    - title: 🐛 Fixes
+      labels:
+        - bug
+        - usability
+    - title: 📝 Documentation
+      labels:
+        - documentation
+    - title: 🧹 Housekeeping
+      labels:
+        - chore
+        - dependencies
+        - ci
+    - title: Other changes
+      labels:
+        - "*"
