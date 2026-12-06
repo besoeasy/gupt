@@ -25,8 +25,8 @@ export const MIN_SUPPORTED_DAYS = RETENTION_DAYS + COMPAT_MIN_SLACK_DAYS;
 
 /**
  * How long a build keeps working: with any client built in the last 400 days,
- * and against any relay that old. 400 = 366 days of retention + 34 days of
- * headroom, so a client at the edge of the window still finds everything that
- * was ever going to survive.
+ * and against any relay that old. 400 days stays well above the retention
+ * floor plus slack, so a client at the edge of the window still finds
+ * everything that was ever going to survive.
  */
 export const COMPAT_WINDOW_DAYS = 400;

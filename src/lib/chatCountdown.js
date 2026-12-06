@@ -65,8 +65,8 @@ export function expiryProgress({
   if (!end) return 0;
   const remaining = end - now;
   if (remaining <= 0) return 0;
-  // The ring drains over the final day, not over a 366-day lifetime, so a long
-  // timer still reads as a full ring when its countdown appears.
+  // The ring drains over the final day, not over the whole message lifetime, so
+  // a long timer still reads as a full ring when its countdown appears.
   const lifetime = Math.max(end - (Number(startedAt) || 0), 1);
   const windowMs = Math.max(1, Math.min(lifetime, maxWindowMs));
   return Math.min(1, remaining / windowMs);

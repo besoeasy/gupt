@@ -18,6 +18,7 @@ import {
   TASK_PRIORITIES,
 } from "@/lib/tasks";
 import { toDateTimeLocalValue, normalizeTaskDueAt, formatTaskDue } from "@/lib/taskFields";
+import { RETENTION_DAYS } from "@/config/retention";
 
 const route = useRoute();
 const router = useRouter();
@@ -341,7 +342,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
 
         <p v-if="!isNew" class="task-detail__footnote">
           Tasks keep renewing on your relays while you use gupt. Relays drop anything untouched for
-          366 days, so a date far in the future survives only as long as the app is opened now and
+          {{ RETENTION_DAYS }} days, so a date far in the future survives only as long as the app is opened now and
           then.
         </p>
       </template>
