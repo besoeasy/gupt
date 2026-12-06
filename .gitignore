@@ -2,6 +2,9 @@ node_modules
 .npm-cache
 dist
 
+# oxfmt config is local-only; the npm scripts carry the file exclusions
+.oxfmtrc.json
+
 # build outputs
 build/
 bundle/

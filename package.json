@@ -20,8 +20,8 @@
     "start": "node bin/gupt.js",
     "dev": "vite --host",
     "test": "node --test test/*.test.js",
-    "format": "oxfmt",
-    "format:check": "oxfmt --list-different",
+    "format": "oxfmt . '!**/*.vue' '!**/*.css' '!**/*.md' '!**/*.yaml' '!**/*.yml'",
+    "format:check": "oxfmt --list-different . '!**/*.vue' '!**/*.css' '!**/*.md' '!**/*.yaml' '!**/*.yml'",
     "build": "vite build"
   },
   "dependencies": {
