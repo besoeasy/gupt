@@ -47,14 +47,14 @@ Messages, calls, files, passwords, notes and bookmarks are encrypted on your dev
 
 ## One year of support
 
-**GUPT never strands an old client.** Every release from now on keeps working with any GUPT build from the previous **400 days**, and with any relay from the same window. If you last opened the app a year ago, or you self-host a build that lags behind, it still connects, decrypts and syncs — nothing to export, nothing to reinstall.
+**GUPT never strands an old client.** Every release from now on keeps working with any GUPT build from the previous **130 days**, and with any relay from the same window. If you last opened the app a few months ago, or you self-host a build that lags behind, it still connects, decrypts and syncs — nothing to export, nothing to reinstall.
 
 What that means for you:
 
 - **Sign in once a year and you are current.** Come back after months away, enter your secret phrase and PIN, and the app restores everything relays still hold and silently loads the newest build.
 - **Your sign-in never goes stale.** The secret phrase and PIN that derive your key are frozen. A phrase written down a year ago opens the app today, unchanged.
-- **Nothing is silently cut off.** Newer message formats are read alongside the older ones and only retired after 400 days, so an outdated client or relay shows up as “waiting”, never as empty or corrupted history.
-- **Self-hosted relays do not have to chase the web app.** A relay or Docker image up to 400 days old is still supported, and a current relay still serves a 400-day-old client.
+- **Nothing is silently cut off.** Newer message formats are read alongside the older ones and only retired after 130 days, so an outdated client or relay shows up as “waiting”, never as empty or corrupted history.
+- **Self-hosted relays do not have to chase the web app.** A relay or Docker image up to 130 days old is still supported, and a current relay still serves a 130-day-old client.
 - **Updates stay automatic.** Every vault record and event carries the build that wrote it, so a future release knows exactly which items predate it and migrates them silently — never a manual export.
 - **Your history is bounded by relay retention, not by us.** Events expire after 100 days by design, so time away restores only the last 100 days. That expiry is a privacy feature, not a limit on the promise.
 
