@@ -30,16 +30,16 @@ const {
 } = await import("../src/lib/chatTimer.js");
 const { normalizeRoomMeta } = await import("../src/lib/idb.js");
 
-test("chat timer presets cover 1 minute to 366 days", () => {
+test("chat timer presets cover 1 minute to 100 days", () => {
   assert.equal(CHAT_TIMER_MIN_SEC, 60);
-  assert.equal(CHAT_TIMER_DEFAULT_SEC, 366 * 24 * 60 * 60);
+  assert.equal(CHAT_TIMER_DEFAULT_SEC, 100 * 24 * 60 * 60);
   assert.deepEqual(
     CHAT_TIMER_PRESETS.map((preset) => preset.sec),
-    [60, 300, 3600, 86400, 604800, 2592000, 31622400],
+    [60, 300, 3600, 86400, 604800, 2592000, 8640000],
   );
   assert.equal(chatTimerLabel(60), "1m");
   assert.equal(chatTimerLabel(3600), "1h");
-  assert.equal(chatTimerLabel(CHAT_TIMER_DEFAULT_SEC, { long: true }), "366 days");
+  assert.equal(chatTimerLabel(CHAT_TIMER_DEFAULT_SEC, { long: true }), "100 days");
 });
 
 test("custom values are clamped inside the relay TTL window", () => {

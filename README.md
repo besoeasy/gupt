@@ -56,7 +56,7 @@ What that means for you:
 - **Nothing is silently cut off.** Newer message formats are read alongside the older ones and only retired after 400 days, so an outdated client or relay shows up as “waiting”, never as empty or corrupted history.
 - **Self-hosted relays do not have to chase the web app.** A relay or Docker image up to 400 days old is still supported, and a current relay still serves a 400-day-old client.
 - **Updates stay automatic.** Every vault record and event carries the build that wrote it, so a future release knows exactly which items predate it and migrates them silently — never a manual export.
-- **Your history is bounded by relay retention, not by us.** Events expire after 366 days by design, so a year away restores the last 366 days. That expiry is a privacy feature, not a limit on the promise.
+- **Your history is bounded by relay retention, not by us.** Events expire after 100 days by design, so time away restores only the last 100 days. That expiry is a privacy feature, not a limit on the promise.
 
 Releases are dated: `2026.11.20` is the release of 20 November 2026 — one release per day, no counters. Settings shows when the build you are running was made, so you can always tell how old your copy is without digging through release notes.
 
@@ -99,7 +99,7 @@ Releases are dated: `2026.11.20` is the release of 20 November 2026 — one rele
 
 ### ⏱️ Timers, receipts & presence
 
-- **Per-DM message timer** — 1 minute, 5 minutes, 1 hour, 24 hours, 7 days, 30 days or 366 days (default), minimum 60 seconds. The newest change is shared with the other side.
+- **Per-DM message timer** — 1 minute, 5 minutes, 1 hour, 24 hours, 7 days, 30 days or 100 days (default), minimum 60 seconds. The newest change is shared with the other side.
 - Each message stamps its own deadline at send time, so changing the timer never moves messages that were already sent.
 - Relays expire events at the deadline and this device deletes its copy; a countdown ring appears in the final 24 hours, with a 10-second warning.
 - **Read receipts** — sent/delivered/read ticks, partial-read ticks for groups, and seen-by/waiting-on lists in message info.
@@ -188,7 +188,7 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 ```
 
 - A public hotlink page handles the bookmarklet tab, waits for identity, shows a 3-second countdown with Save now/Cancel, then lands on Bookmarks.
-- Delete with tombstone; 366-day live stream with automatic renewal.
+- Delete with tombstone; 100-day live stream with automatic renewal.
 
 ### 🎟️ Invites & discovery
 
@@ -264,7 +264,7 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 ### 💾 Offline storage & PWA
 
 - **Local-first** — rooms, groups, profiles, events, blobs and decrypted media live in IndexedDB, so the app opens and scrolls offline.
-- 300 MB shared LRU budget across media and blobs; cache entries expire with retention (366 days) and are purged on a timer.
+- 300 MB shared LRU budget across media and blobs; cache entries expire with retention (100 days) and are purged on a timer.
 - Long message text is gzip-compressed in the cache when it is at least 512 characters.
 - Unsent self-authored events wait in a localStorage outbox (200 entries / 1 MB) and are retried; the cache is disposable and relays remain the source of truth.
 - Installable PWA with standalone display; a new service worker resets disposable state and reloads cleanly.

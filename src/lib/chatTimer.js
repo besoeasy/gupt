@@ -22,7 +22,7 @@ export const CHAT_TIMER_PRESETS = [
   { label: "24 hours", short: "24h", sec: 24 * 60 * 60 },
   { label: "7 days", short: "7d", sec: 7 * 24 * 60 * 60 },
   { label: "30 days", short: "30d", sec: 30 * 24 * 60 * 60 },
-  { label: "366 days", short: "366d", sec: CHAT_TIMER_DEFAULT_SEC },
+  { label: `${RETENTION_DAYS} days`, short: `${RETENTION_DAYS}d`, sec: CHAT_TIMER_DEFAULT_SEC },
 ];
 
 export function normalizeChatTtlSec(value) {
