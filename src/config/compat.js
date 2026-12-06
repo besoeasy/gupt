@@ -5,7 +5,7 @@ import { RETENTION_DAYS } from "./retention.js";
  *
  * Relays — and this app's own cache — drop events after `RETENTION_DAYS`, so
  * that number is the floor a support promise can never go below. Everything
- * else here is derived from it. The README promise ("one year of support") and
+ * else here is derived from it. The README support promise and
  * the release rule in AGENTS.md both read these numbers: change them here, and
  * nowhere else.
  */
@@ -24,9 +24,9 @@ export const COMPAT_MIN_SLACK_DAYS = 30;
 export const MIN_SUPPORTED_DAYS = RETENTION_DAYS + COMPAT_MIN_SLACK_DAYS;
 
 /**
- * How long a build keeps working: with any client built in the last 400 days,
- * and against any relay that old. 400 days stays well above the retention
- * floor plus slack, so a client at the edge of the window still finds
- * everything that was ever going to survive.
+ * How long a build keeps working: with any client built in the last
+ * `COMPAT_WINDOW_DAYS` days, and against any relay that old. It sits at the
+ * policy floor, so shrinking retention shrinks the window with it and a client
+ * at the edge still finds everything that was ever going to survive.
  */
-export const COMPAT_WINDOW_DAYS = 400;
+export const COMPAT_WINDOW_DAYS = MIN_SUPPORTED_DAYS;
