@@ -23,6 +23,13 @@ function syncThemeColor(dark) {
   });
 }
 
+/** Keep the document's declared scheme in sync with the rendered palette. */
+function syncSchemeMeta(dark) {
+  document
+    .querySelector('meta[name="color-scheme"]')
+    ?.setAttribute("content", dark ? "dark" : "light");
+}
+
 function apply(dark, { animate = false } = {}) {
   const root = document.documentElement;
 
@@ -38,6 +45,7 @@ function apply(dark, { animate = false } = {}) {
 
   root.dataset.theme = dark ? "dark" : "light";
   root.style.colorScheme = dark ? "dark" : "light";
+  syncSchemeMeta(dark);
   syncThemeColor(dark);
   localStorage.setItem("gupt-theme", dark ? "dark" : "light");
 }

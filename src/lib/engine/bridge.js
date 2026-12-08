@@ -73,7 +73,7 @@ function freshIngestedIds(ids) {
 
 function signalOutboxFailures(status) {
   const ids = Array.isArray(status?.failedIds) ? status.failedIds : [];
-  const signature = [...ids].sort().join(",");
+  const signature = ids.toSorted().join(",");
   if (signature === failedSignature) return;
   failedSignature = signature;
   if (!ids.length) return;

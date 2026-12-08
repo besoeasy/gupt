@@ -35,7 +35,6 @@ import ChatMessageBody from "@/components/chatv2/ChatMessageBody.vue";
 import ChatTimerPresetGrid from "@/components/chatv2/ChatTimerPresetGrid.vue";
 
 const props = defineProps({
-  modelValue: { type: String, default: "" },
   templateMode: { type: String, default: "auto" },
   disabled: { type: Boolean, default: false },
   isRecording: { type: Boolean, default: false },
@@ -51,7 +50,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits([
-  "update:modelValue",
   "update:templateMode",
   "update:timer",
   "send",
@@ -78,10 +76,7 @@ const formatButtonRef = ref(null);
 const timerButtonRef = ref(null);
 const attachButtonRef = ref(null);
 
-const text = computed({
-  get: () => props.modelValue,
-  set: (val) => emit("update:modelValue", val),
-});
+const text = defineModel({ type: String, default: "" });
 
 const templateMode = computed({
   get: () => props.templateMode,
@@ -434,6 +429,9 @@ async function onImageChange(e) {
 }
 
 function adjustTextareaHeight() {
+  // Supporting browsers grow the field from its content in CSS; only measure
+  // in the ones that ignore field-sizing.
+  if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) return;
   const el = textareaRef.value;
   if (!el) return;
   el.style.height = "auto";
@@ -1425,7 +1423,10 @@ defineExpose({
 }
 .chat-compose-bar__field-type-a {
   box-sizing: border-box;
-  max-height: 9rem;
+  /* Grow with the message, capped; the script measures only where this is
+     unsupported. Width stays fixed so wrapping never shifts horizontally. */
+  field-sizing: content;
+  max-height: 140px;
   min-height: 40px;
   width: 100%;
   resize: none;

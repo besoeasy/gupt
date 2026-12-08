@@ -184,7 +184,7 @@ export function collapseRelayHints(events, { now = Date.now(), contactPubkeys = 
 
 /** Contact vouch beats raw author count; latency only breaks ties. */
 export function rankRelayHints(rows) {
-  return [...(rows || [])].sort((a, b) => {
+  return (rows || []).toSorted((a, b) => {
     const contacts = (b.contactCount || 0) - (a.contactCount || 0);
     if (contacts) return contacts;
     const authors = (b.authorCount || 0) - (a.authorCount || 0);

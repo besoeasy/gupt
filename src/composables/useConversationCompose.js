@@ -42,9 +42,9 @@ export function useConversationCompose({
 
   function askBatchConfirm(count) {
     batchConfirmCount.value = count;
-    return new Promise((resolve) => {
-      batchConfirmResolve = resolve;
-    });
+    const { promise, resolve } = Promise.withResolvers();
+    batchConfirmResolve = resolve;
+    return promise;
   }
 
   function resolveBatchConfirm(ok) {

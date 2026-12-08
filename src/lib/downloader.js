@@ -86,13 +86,10 @@ export async function probePartsAvailability(parts, { relays = null, timeoutMs =
       // 2. Probe remote relays in parallel
       const probePromises = targetRelays.map(async (relay) => {
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), capRelayTimeoutMs(timeoutMs));
           const res = await fetch(`${relay}/api/v1/blobs/${hash}`, {
             method: "HEAD",
-            signal: controller.signal,
+            signal: AbortSignal.timeout(capRelayTimeoutMs(timeoutMs)),
           });
-          clearTimeout(timer);
           if (res.ok) {
             const size = Number(res.headers.get("Content-Length")) || 0;
             return { ok: true, relay, size };

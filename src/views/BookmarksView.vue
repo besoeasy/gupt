@@ -339,6 +339,8 @@ function navigateToDetail(item) {
                 :src="getFaviconUrl(item.url)"
                 class="bookmarks-row__favicon"
                 alt=""
+                loading="lazy"
+                decoding="async"
                 @error="onFaviconError(item.id)"
               />
               <Globe v-else class="bookmarks-row__globe" aria-hidden="true" />

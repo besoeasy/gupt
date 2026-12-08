@@ -559,8 +559,7 @@ export async function queryEvents(
   await Promise.allSettled(
     targets.map(async (relay) => {
       const startedAt = Date.now();
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), effectiveTimeout);
+      const signal = AbortSignal.timeout(effectiveTimeout);
       const url = `${relay}/api/v1/events?${params}`;
       const cached = listEtagCache.get(url);
       const finish = (entry) => {
@@ -570,7 +569,7 @@ export async function queryEvents(
       try {
         const res = await fetch(url, {
           headers: cached?.etag ? { "If-None-Match": cached.etag } : undefined,
-          signal: controller.signal,
+          signal,
         });
         // 304 Not Modified: nothing changed since the last identical poll.
         if (res.status === 304 && cached) {
@@ -597,8 +596,6 @@ export async function queryEvents(
         finish({ ok: true, notModified: false });
       } catch (err) {
         finish({ ok: false, error: err?.message || "Network error" });
-      } finally {
-        clearTimeout(timer);
       }
     }),
   );
@@ -703,12 +700,11 @@ export async function fetchEventDetailed(id, relays, timeoutMs = 5000) {
   };
   for (const relay of targets) {
     const startedAt = Date.now();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), effectiveTimeout);
+    const signal = AbortSignal.timeout(effectiveTimeout);
     try {
       const res = await fetch(`${relay}/api/v1/events/${id}`, {
         headers: cached ? { "If-None-Match": `"${key}"` } : undefined,
-        signal: controller.signal,
+        signal,
       });
       if (res.status === 304 && cached) {
         pushOutcome(relay, { ok: true, notModified: true, startedAt });
@@ -728,8 +724,6 @@ export async function fetchEventDetailed(id, relays, timeoutMs = 5000) {
       });
     } catch (err) {
       pushOutcome(relay, { ok: false, startedAt, error: err?.message || "Network error" });
-    } finally {
-      clearTimeout(timer);
     }
   }
   return { event: null, outcomes };

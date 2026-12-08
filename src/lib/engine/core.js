@@ -139,22 +139,13 @@ async function fetchWithTimeout(
   url,
   { method = "GET", headers = null, body = null, timeoutMs = 20000, signal = null } = {},
 ) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const forwardAbort = () => controller.abort(signal?.reason);
-  if (signal?.aborted) forwardAbort();
-  else signal?.addEventListener("abort", forwardAbort, { once: true });
-  try {
-    return await fetch(url, {
-      method,
-      headers: headers || undefined,
-      body: body || undefined,
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", forwardAbort);
-  }
+  const deadline = AbortSignal.timeout(timeoutMs);
+  return fetch(url, {
+    method,
+    headers: headers || undefined,
+    body: body || undefined,
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+  });
 }
 
 function sleep(ms, signal) {

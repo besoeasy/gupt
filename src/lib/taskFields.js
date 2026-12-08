@@ -111,7 +111,7 @@ export function formatTaskDue(task, nowMs = Date.now()) {
 /** Overdue first, then today, upcoming, someday; done sinks to the bottom. */
 export function sortTasks(items, nowMs = Date.now()) {
   const list = Array.isArray(items) ? items.filter(Boolean) : [];
-  return [...list].sort((a, b) => {
+  return list.toSorted((a, b) => {
     const bucketA = taskBucket(a, nowMs);
     const bucketB = taskBucket(b, nowMs);
     if (bucketA !== bucketB) return BUCKET_RANK[bucketA] - BUCKET_RANK[bucketB];
