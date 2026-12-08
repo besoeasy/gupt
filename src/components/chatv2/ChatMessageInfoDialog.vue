@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
-import { Check, Copy, X } from "@/icons";
+import { Check, Copy, Pencil, X } from "@/icons";
 import { copyToClipboard } from "@/lib/clipboard";
 import { RABTA_EVENT_ID_RE } from "@/lib/rabta";
 import { hydrateSendReport } from "@/lib/engine/sendReport.js";
@@ -27,7 +27,7 @@ const props = defineProps({
   fullTimestamp: { type: String, default: "—" },
 });
 
-const emit = defineEmits(["close", "react", "retry-send"]);
+const emit = defineEmits(["close", "react", "retry-send", "edit"]);
 
 const idCopied = ref(false);
 const textCopied = ref(false);
@@ -92,6 +92,11 @@ async function copyMessageText() {
 
 function retrySend() {
   emit("retry-send");
+  close();
+}
+
+function editMessage() {
+  emit("edit");
   close();
 }
 </script>
@@ -239,6 +244,16 @@ function retrySend() {
           </div>
 
           <div class="chat-message-bubble__info-actions">
+            <button
+              v-if="mine && message.type === 'text' && !isGroupMessage"
+              type="button"
+              @click="editMessage"
+              class="chat-message-bubble__info-action"
+            >
+              <Pencil class="chat-message-bubble__copy-3" :stroke-width="1.8" />
+              Edit message
+            </button>
+
             <button
               v-if="mine && message.status === 'failed'"
               type="button"
