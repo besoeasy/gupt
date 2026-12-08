@@ -35,6 +35,25 @@ export function useConversationCompose({
   let uploadStatusTimer = null;
   let uploadAbortController = null;
 
+  // A batch of more than 20 files asks first. The dialog lives in the view, so
+  // the composable exposes the pending count and the resolver the dialog calls.
+  const batchConfirmCount = ref(0);
+  let batchConfirmResolve = null;
+
+  function askBatchConfirm(count) {
+    batchConfirmCount.value = count;
+    return new Promise((resolve) => {
+      batchConfirmResolve = resolve;
+    });
+  }
+
+  function resolveBatchConfirm(ok) {
+    batchConfirmCount.value = 0;
+    const resolve = batchConfirmResolve;
+    batchConfirmResolve = null;
+    resolve?.(ok);
+  }
+
   const {
     mediaBlobUrls,
     mediaProgress,
@@ -289,9 +308,7 @@ export function useConversationCompose({
     if (!files.length) return;
 
     if (files.length > 20) {
-      const ok = window.confirm(
-        `Send ${files.length} files? Each file will be sent as a separate message.`,
-      );
+      const ok = await askBatchConfirm(files.length);
       if (!ok) return;
     }
 
@@ -334,6 +351,7 @@ export function useConversationCompose({
 
   function cleanupCompose() {
     if (uploadStatusTimer) clearTimeout(uploadStatusTimer);
+    resolveBatchConfirm(false);
     cancelUpload();
     cancelVoiceRecording();
     cleanupMedia();
@@ -346,6 +364,8 @@ export function useConversationCompose({
   return {
     uploadLoading,
     uploadStatus,
+    batchConfirmCount,
+    resolveBatchConfirm,
     cancelUpload,
     isRecording,
     recordingSeconds,

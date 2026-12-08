@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
+import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
 import CallEventLine from "@/components/chat/CallEventLine.vue";
 import CallRequestCard from "@/components/chat/CallRequestCard.vue";
@@ -511,6 +512,8 @@ const isTrusted = computed(() => (!isGroup.value ? sentCount.value >= 7 : true))
 const {
   uploadLoading,
   uploadStatus,
+  batchConfirmCount,
+  resolveBatchConfirm,
   cancelUpload,
   isRecording,
   recordingSeconds,
@@ -1230,6 +1233,16 @@ onBeforeUnmount(() => {
         @update:timer="updateChatTimer"
         @add-contact="handleAddContact"
         @view-profile="openPeerProfile"
+      />
+
+      <AppConfirmDialog
+        :open="batchConfirmCount > 0"
+        title="Send many files?"
+        :message="`Send ${batchConfirmCount} files? Each file is sent as a separate message.`"
+        confirm-label="Send"
+        tone="neutral"
+        @confirm="resolveBatchConfirm(true)"
+        @cancel="resolveBatchConfirm(false)"
       />
     </div>
   </div>
