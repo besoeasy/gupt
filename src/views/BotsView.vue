@@ -157,6 +157,15 @@ onBeforeUnmount(() => {
           Long-running bots are pinned first.
         </p>
         <template #actions>
+          <a
+            href="https://github.com/t3nklabs/gupt-bots"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="bots-action"
+          >
+            <Bot class="bots-action__icon" aria-hidden="true" />
+            <span>Build a bot</span>
+          </a>
           <button
             type="button"
             :disabled="isRefreshing"
