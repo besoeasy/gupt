@@ -86,7 +86,7 @@ Releases are dated: `2026.11.20` is the release of 20 November 2026 — one rele
 
 - Enter sends; Shift+Enter adds a line; IME candidate confirmation never sends by accident.
 - Formatting menu for bold, italic, strike, inline code, lists, quotes, links and link-only `{{button "Label" url}}` buttons, plus a live preview.
-- Per-message render mode: **Auto** (format only when a strong construct appears), **Formatted** or **Plain** ([reference](https://gist.githubusercontent.com/besoeasy/098bbed1f63a57a16f208c15155fbf7c/raw/message-format.md)).
+- Per-message render mode: **Auto** (format only when a strong construct appears), **Formatted** or **Plain** ([formatting rules](src/lib/messageFormat.js)).
 - Sender text is parsed into Vue nodes with node and depth caps — never rendered as HTML.
 - 8,000-character message limit.
 - Keyboard shortcuts: Ctrl/Cmd+B bold, I italic, K link, E inline code.
@@ -226,15 +226,13 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 
 ### 🤖 Bots
 
-- **Bot directory** built from signed `gupt/bot/beacon` heartbeats; only beacons from the last 60 minutes are listed, newest per public key ([protocol](https://gist.githubusercontent.com/besoeasy/098bbed1f63a57a16f208c15155fbf7c/raw/bots.md)).
+- **Bot directory** built from signed `gupt/bot/beacon` heartbeats; only beacons from the last 60 minutes are listed, newest per public key ([reference bots](https://github.com/t3nklabs/gupt-bots)).
 - One card per bot key with name, owner, description, website, short key, beacon age and self-reported user count (`data.users`, unverified).
 - A 30-day local “known since” ledger adds a `30d+` badge that relays cannot spoof — no central registry, no server-side moderation, no bought badges.
 - Filters **All / Established / New**, search across name, description, owner and website host; established bots sort first.
 - Auto-refresh every 60 seconds while the tab is visible, plus refresh on returning to the tab.
 - Clicking a card opens a normal encrypted DM with the bot.
-- **Reference publisher** — [gupt-bot-beacon.mjs](https://gist.githubusercontent.com/besoeasy/098bbed1f63a57a16f208c15155fbf7c/raw/gupt-bot-beacon.mjs) signs, publishes and re-announces a bot on a schedule.
-- **Reference two-way bot** — [`t3nklabs/gupt-bots`](https://github.com/t3nklabs/gupt-bots) polls DMs, decrypts them, replies and publishes its own beacon.
-- **Programmatic guide** — send, receive, poll, and upload chunked attachments from any language in [programmatic-chat.md](https://gist.githubusercontent.com/besoeasy/098bbed1f63a57a16f208c15155fbf7c/raw/programmatic-chat.md).
+- **Reference bots** — [`t3nklabs/gupt-bots`](https://github.com/t3nklabs/gupt-bots) is a Docker template of two-way bots that poll and decrypt DMs, reply, and publish their own profile and beacon. Its [AGENTS.md](https://github.com/t3nklabs/gupt-bots/blob/main/AGENTS.md) covers the wire format, beacon, reply and RABTA1 attachment protocol.
 
 ### 🔔 Notifications & PING
 
@@ -248,7 +246,7 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 
 - Integrations index for gupt-mark, ntfy and a self-hosted backup node.
 - Two AI-agent starting points: the [`t3nklabs/gupt-bots`](https://github.com/t3nklabs/gupt-bots) Docker template, and a copyable notifier prompt that reads this repo and DMs your prefilled public key.
-- **Programmatic Chat API** — complete protocol guide for bots, scripts, automated alerts and two-way listeners ([reference](https://gist.githubusercontent.com/besoeasy/098bbed1f63a57a16f208c15155fbf7c/raw/programmatic-chat.md)).
+- **Programmatic Chat API** — complete protocol guide for bots, scripts, automated alerts and two-way listeners ([reference](https://github.com/t3nklabs/gupt-bots/blob/main/AGENTS.md)).
 - gupt-sdk bot framework and the published bot protocol.
 
 ### 🌐 Relays & network
