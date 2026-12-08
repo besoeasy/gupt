@@ -156,14 +156,11 @@ export async function fetchEventFromPool(id, relays, { timeoutMs = 5000 } = {}) 
   const targets = getPoolRelays(relays);
   if (!id) return null;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), capRelayTimeoutMs(timeoutMs));
+  const signal = AbortSignal.timeout(capRelayTimeoutMs(timeoutMs));
 
   try {
     const promises = targets.map(async (relay) => {
-      const res = await fetch(`${relay}/api/v1/events/${id}`, {
-        signal: controller.signal,
-      });
+      const res = await fetch(`${relay}/api/v1/events/${id}`, { signal });
       if (res.ok) {
         const ev = await res.json();
         return ev;
@@ -175,8 +172,6 @@ export async function fetchEventFromPool(id, relays, { timeoutMs = 5000 } = {}) 
     return firstSuccess;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

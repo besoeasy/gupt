@@ -383,23 +383,35 @@ function onTabKeydown(event, index) {
    rather than a swap. */
 
 .settings-pane__body > * {
+  --stagger-base: 40ms;
+  --stagger-step: 50ms;
   animation: ledger-rise 460ms var(--app-ease-emphasized) backwards;
 }
 
-.settings-pane__body > *:nth-child(1) {
-  animation-delay: 40ms;
+/* Stagger by position; the literal time in @supports keeps older browsers
+   from accepting the declaration and then discarding it at computed-value time. */
+@supports (animation-delay: calc(sibling-index() * 0.1s)) {
+  .settings-pane__body > * {
+    animation-delay: calc(var(--stagger-base) + (sibling-index() - 1) * var(--stagger-step));
+  }
 }
 
-.settings-pane__body > *:nth-child(2) {
-  animation-delay: 90ms;
-}
+@supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+  .settings-pane__body > *:nth-child(1) {
+    animation-delay: 40ms;
+  }
 
-.settings-pane__body > *:nth-child(3) {
-  animation-delay: 140ms;
-}
+  .settings-pane__body > *:nth-child(2) {
+    animation-delay: 90ms;
+  }
 
-.settings-pane__body > *:nth-child(4) {
-  animation-delay: 190ms;
+  .settings-pane__body > *:nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .settings-pane__body > *:nth-child(4) {
+    animation-delay: 190ms;
+  }
 }
 
 .settings-pane__head {

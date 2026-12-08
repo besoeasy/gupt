@@ -2,11 +2,7 @@
 import { computed } from "vue";
 import { formatVaultTtl, VAULT_TTL_MS, VAULT_TTL_STOPS_MS } from "@/lib/keyVault";
 
-const props = defineProps({
-  modelValue: { type: Number, default: VAULT_TTL_MS },
-});
-
-const emit = defineEmits(["update:modelValue"]);
+const model = defineModel({ type: Number, default: VAULT_TTL_MS });
 
 // One label per stop in VAULT_TTL_STOPS_MS, same order.
 const SHORT_LABELS = ["5m", "15m", "30m", "1h", "3h", "6h", "12h", "24h", "30h", "2d", "3d"];
@@ -14,8 +10,8 @@ const SHORT_LABELS = ["5m", "15m", "30m", "1h", "3h", "6h", "12h", "24h", "30h",
 const index = computed(() => {
   let best = 0;
   for (let i = 1; i < VAULT_TTL_STOPS_MS.length; i += 1) {
-    const distance = Math.abs(VAULT_TTL_STOPS_MS[i] - props.modelValue);
-    if (distance < Math.abs(VAULT_TTL_STOPS_MS[best] - props.modelValue)) best = i;
+    const distance = Math.abs(VAULT_TTL_STOPS_MS[i] - model.value);
+    if (distance < Math.abs(VAULT_TTL_STOPS_MS[best] - model.value)) best = i;
   }
   return best;
 });
@@ -28,7 +24,7 @@ const fillPercent = computed(() => {
 
 function onInput(event) {
   const next = VAULT_TTL_STOPS_MS[Number(event.target.value)];
-  if (next) emit("update:modelValue", next);
+  if (next) model.value = next;
 }
 </script>
 

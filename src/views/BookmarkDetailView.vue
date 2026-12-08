@@ -255,6 +255,8 @@ onMounted(() => {
                   :src="currentFaviconUrl"
                   class="bookmark-favicon__img"
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   @error="faviconFailed = true"
                 />
                 <Globe v-else class="bookmark-favicon__icon" :stroke-width="1.8" />

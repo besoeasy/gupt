@@ -1,17 +1,7 @@
 <script setup>
-import { computed } from "vue";
 import VaultTtlSlider from "@/components/VaultTtlSlider.vue";
 
-const props = defineProps({
-  modelValue: { type: Number, required: true },
-});
-
-const emit = defineEmits(["update:modelValue"]);
-
-const ttlModel = computed({
-  get: () => props.modelValue,
-  set: (value) => emit("update:modelValue", value),
-});
+const ttlModel = defineModel({ type: Number, required: true });
 </script>
 
 <template>

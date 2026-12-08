@@ -34,7 +34,7 @@ function formatBytes(bytes) {
 }
 
 const sortedStores = computed(() =>
-  [...(cache.value?.stores || [])].sort((a, b) => b.estimatedBytes - a.estimatedBytes),
+  (cache.value?.stores || []).toSorted((a, b) => b.estimatedBytes - a.estimatedBytes),
 );
 
 const quotaPercent = computed(() => {

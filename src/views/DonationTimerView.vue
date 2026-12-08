@@ -552,12 +552,23 @@ onBeforeUnmount(() => {
 }
 
 .support__signal-dots circle {
+  --stagger-step: 180ms;
   animation: support-float 2.8s var(--app-ease-standard) infinite alternate;
 }
 
-.support__signal-dots circle:nth-child(2) { animation-delay: 180ms; }
-.support__signal-dots circle:nth-child(3) { animation-delay: 360ms; }
-.support__signal-dots circle:nth-child(4) { animation-delay: 540ms; }
+/* Stagger by position; the literal time in @supports keeps older browsers
+   from accepting the declaration and then discarding it at computed-value time. */
+@supports (animation-delay: calc(sibling-index() * 0.1s)) {
+  .support__signal-dots circle {
+    animation-delay: calc((sibling-index() - 1) * var(--stagger-step));
+  }
+}
+
+@supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+  .support__signal-dots circle:nth-child(2) { animation-delay: 180ms; }
+  .support__signal-dots circle:nth-child(3) { animation-delay: 360ms; }
+  .support__signal-dots circle:nth-child(4) { animation-delay: 540ms; }
+}
 
 .support__stats {
   display: grid;
@@ -633,14 +644,24 @@ onBeforeUnmount(() => {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: color-mix(in oklab, var(--app-surface-soft) 72%, transparent);
+  --stagger-base: 200ms;
+  --stagger-step: 40ms;
   animation: support-rise 560ms var(--app-ease-emphasized) both;
 }
 
-.build-item:nth-child(1) { animation-delay: 200ms; }
-.build-item:nth-child(2) { animation-delay: 240ms; }
-.build-item:nth-child(3) { animation-delay: 280ms; }
-.build-item:nth-child(4) { animation-delay: 320ms; }
-.build-item:nth-child(5) { animation-delay: 360ms; }
+@supports (animation-delay: calc(sibling-index() * 0.1s)) {
+  .build-item {
+    animation-delay: calc(var(--stagger-base) + (sibling-index() - 1) * var(--stagger-step));
+  }
+}
+
+@supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+  .build-item:nth-child(1) { animation-delay: 200ms; }
+  .build-item:nth-child(2) { animation-delay: 240ms; }
+  .build-item:nth-child(3) { animation-delay: 280ms; }
+  .build-item:nth-child(4) { animation-delay: 320ms; }
+  .build-item:nth-child(5) { animation-delay: 360ms; }
+}
 
 .build-item__icon {
   flex-shrink: 0;
