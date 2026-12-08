@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onUnmounted, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import { RouterView, useRoute, useRouter } from "vue-router";
+import { CloudOff } from "@/icons";
 import AppNavbar from "@/components/AppNavbar.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppRouteSkeleton from "@/components/AppRouteSkeleton.vue";
@@ -36,6 +37,19 @@ onUnmounted(() => {
 });
 const route = useRoute();
 const router = useRouter();
+
+// Browser connectivity is the one outage the app can name for sure; relay
+// reachability has its own status bar. Start from the current hint, then follow
+// the online/offline events.
+const isOffline = ref(typeof navigator !== "undefined" && navigator.onLine === false);
+const onOffline = () => {
+  isOffline.value = true;
+};
+const onOnline = () => {
+  isOffline.value = false;
+};
+window.addEventListener("offline", onOffline);
+window.addEventListener("online", onOnline);
 
 const isChatViewRoute = computed(() => route.path.startsWith("/chat"));
 const isCallRoute = computed(() => route.path.startsWith("/call/"));
@@ -143,6 +157,8 @@ function armVaultWatchdog() {
 
 onUnmounted(() => {
   stopVaultWatchdog();
+  window.removeEventListener("offline", onOffline);
+  window.removeEventListener("online", onOnline);
   document.removeEventListener("visibilitychange", onVisibilityChange);
   document.removeEventListener("pointerdown", onVaultActivity);
   document.removeEventListener("keydown", onVaultActivity);
@@ -177,6 +193,12 @@ watch(
     @keydown.once="warmUpAudio"
   >
     <AppNavbar v-if="showNavbar" />
+    <Transition name="app-offline">
+      <div v-if="isOffline" class="app-offline" role="status" aria-live="polite">
+        <CloudOff class="app-offline__icon" :stroke-width="1.8" aria-hidden="true" />
+        <span>You're offline</span>
+      </div>
+    </Transition>
     <AppIncomingCallBanner v-if="showIncomingBanner" :below-nav="showNavbar" />
     <AppCallPiP v-if="showCallPiP" />
 
@@ -278,6 +300,49 @@ watch(
 @media (prefers-reduced-motion: reduce) {
   .app-shell__view {
     will-change: auto;
+  }
+}
+
+/* Connectivity strip: in flow under the navbar, so nothing is covered. */
+.app-offline {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-2);
+  padding: 6px var(--app-space-4);
+  border-bottom: 1px solid color-mix(in oklab, var(--app-warning) 30%, transparent);
+  background: var(--app-warning-soft);
+  color: var(--app-warning);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+}
+
+.app-offline__icon {
+  width: 12px;
+  height: 12px;
+}
+
+.app-offline-enter-active,
+.app-offline-leave-active {
+  transition:
+    opacity var(--app-dur-base) var(--app-ease-standard),
+    transform var(--app-dur-base) var(--app-ease-standard);
+}
+
+.app-offline-enter-from,
+.app-offline-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-offline-enter-active,
+  .app-offline-leave-active {
+    transition: none;
   }
 }
 </style>
