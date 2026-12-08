@@ -234,12 +234,12 @@ onBeforeUnmount(() => {
         </p>
         <a
           v-if="!searchQuery && filter === 'all'"
-          href="https://gist.githubusercontent.com/besoeasy/098bbed1f63a57a16f208c15155fbf7c/raw/bots.md"
+          href="https://github.com/t3nklabs/gupt-bots"
           target="_blank"
           rel="noopener noreferrer"
           class="bots-action bots-empty__action"
         >
-          Publish your own bot
+          Start from an example bot
           <ExternalLink class="bots-action__icon" aria-hidden="true" />
         </a>
         <button
