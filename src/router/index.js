@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from "vue-router";
 import { getActivePinia } from "pinia";
 import { resolveRouteTransition } from "@/composables/useRouteTransition";
+import { confirmNavigation } from "@/composables/useDirtyGuard";
 import { rememberPendingRoute, takePendingRoute } from "@/lib/entryPoint";
 import { hasStoredAccount, useIdentityStore } from "@/stores/identity";
 
@@ -238,6 +239,9 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to, from) => {
+  // A draft in progress gets one chance to stop the navigation.
+  if (!(await confirmNavigation(to))) return false;
+
   resolveRouteTransition(to, from);
 
   // The key is memory-only and the vault lives in IndexedDB, so the unlock is

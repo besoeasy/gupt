@@ -7,6 +7,7 @@ import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 import { useIdentityStore } from "@/stores/identity";
+import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getTasksCached,
@@ -46,6 +47,12 @@ const form = ref({
 });
 const tagDraft = ref("");
 
+const dirtySnapshot = computed(() => ({
+  form: form.value,
+  tagDraft: tagDraft.value,
+}));
+const { markClean } = useDirtyGuard(dirtySnapshot, { enabled: () => isEditing.value });
+
 function fillForm(item) {
   form.value = {
     title: item?.title || "",
@@ -76,6 +83,7 @@ onMounted(async () => {
     }
     taskItem.value = item;
     fillForm(item);
+    markClean();
   } catch (err) {
     error.value = err?.message || "Failed to load task.";
   } finally {
@@ -123,6 +131,7 @@ async function handleSave() {
     await saveTask(identity.privkeyHex, identity.pubkeyHex, payload, {
       id: isNew.value ? null : taskId.value,
     });
+    markClean();
     router.push("/tasks");
   } catch (err) {
     error.value = err?.message || "Failed to save task.";
@@ -154,6 +163,7 @@ async function confirmDelete() {
   if (!taskItem.value) return;
   try {
     await deleteTask(identity.privkeyHex, identity.pubkeyHex, taskItem.value);
+    markClean();
     router.push("/tasks");
   } catch (err) {
     error.value = err?.message || "Failed to delete task.";

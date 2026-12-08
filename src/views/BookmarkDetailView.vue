@@ -19,6 +19,7 @@ import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 import { useIdentityStore } from "@/stores/identity";
+import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getBookmarksCached,
@@ -54,6 +55,14 @@ const copiedUrl = ref(false);
 let copyUrlTimer = null;
 const copiedEventId = ref(false);
 let copyEventTimer = null;
+
+const dirtySnapshot = computed(() => ({
+  title: form.value.title,
+  url: form.value.url,
+  tags: form.value.tags,
+  tagDraft: tagDraft.value,
+}));
+const { markClean } = useDirtyGuard(dirtySnapshot);
 
 const faviconFailed = ref(false);
 
@@ -137,6 +146,7 @@ async function loadBookmark() {
       url: item.url || "",
       tags: [...(item.tags || [])],
     };
+    markClean();
   } catch (err) {
     error.value = err?.message || "Failed to load bookmark.";
   } finally {
@@ -160,6 +170,7 @@ async function handleSave() {
       url: form.value.url,
       tags: form.value.tags,
     });
+    markClean();
     router.push("/bookmarks");
   } catch (err) {
     error.value = err?.message || "Failed to save bookmark.";
@@ -175,6 +186,7 @@ async function confirmDelete() {
   try {
     await deleteBookmark(identity.privkeyHex, identity.pubkeyHex, bookmarkItem.value);
     showDeleteConfirm.value = false;
+    markClean();
     router.push("/bookmarks");
   } catch (err) {
     error.value = err?.message || "Failed to delete bookmark.";

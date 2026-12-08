@@ -7,6 +7,7 @@ import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 import { useIdentityStore } from "@/stores/identity";
+import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getContactsCached,
@@ -49,6 +50,14 @@ const fieldValueDraft = ref("");
 const copiedField = ref(null);
 let copyTimer = null;
 
+const dirtySnapshot = computed(() => ({
+  form: form.value,
+  tagDraft: tagDraft.value,
+  fieldKeyDraft: fieldKeyDraft.value,
+  fieldValueDraft: fieldValueDraft.value,
+}));
+const { markClean } = useDirtyGuard(dirtySnapshot, { enabled: () => isEditing.value });
+
 function fillForm(item) {
   form.value = {
     name: item?.name || "",
@@ -83,6 +92,7 @@ onMounted(async () => {
     }
     contactItem.value = item;
     fillForm(item);
+    markClean();
   } catch (err) {
     error.value = err?.message || "Failed to load contact.";
   } finally {
@@ -148,6 +158,7 @@ async function handleSave() {
       },
       { id: isNew.value ? null : contactId.value },
     );
+    markClean();
     router.push("/contacts");
   } catch (err) {
     error.value = err?.message || "Failed to save contact.";
@@ -160,6 +171,7 @@ async function confirmDelete() {
   if (!contactItem.value) return;
   try {
     await deleteContact(identity.privkeyHex, identity.pubkeyHex, contactItem.value);
+    markClean();
     router.push("/contacts");
   } catch (err) {
     error.value = err?.message || "Failed to delete contact.";
