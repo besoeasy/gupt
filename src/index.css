@@ -143,7 +143,9 @@
 
   ::placeholder {
     opacity: 1;
-    color: color-mix(in oklab, currentcolor 50%, transparent);
+    /* A dedicated tone, not half the text colour: placeholders are still text
+       and must stay above 4.5:1 on each theme's surface. */
+    color: var(--app-placeholder);
   }
 
   textarea {
@@ -372,6 +374,7 @@
   --app-text-soft: #a6a6a6;
   --app-muted: #8a8a8a;
   --app-muted-2: #5c5c5c;
+  --app-placeholder: #8f8f8f;
   --app-primary: #3b9eff;
   --app-primary-strong: #0070f3;
   --app-primary-soft: rgba(59, 158, 255, 0.14);
@@ -803,31 +806,34 @@ body {
    ===================================================== */
 [data-theme="light"] {
   color-scheme: light;
+  /* Every text tone here clears WCAG AA on white (4.5:1), including the
+     softest meta grey, because the palette is also read on bright screens. */
   --app-bg: #ffffff;
-  --app-bg-soft: #fafafa;
+  --app-bg-soft: #f7f7f7;
   --app-surface: #ffffff;
-  --app-surface-raised: #f2f2f2;
-  --app-surface-soft: rgba(0, 0, 0, 0.04);
-  --app-surface-hover: rgba(0, 0, 0, 0.06);
-  --app-border: #eaeaea;
-  --app-border-strong: #d4d4d4;
+  --app-surface-raised: #f1f1f1;
+  --app-surface-soft: rgba(0, 0, 0, 0.05);
+  --app-surface-hover: rgba(0, 0, 0, 0.08);
+  --app-border: #dcdcdc;
+  --app-border-strong: #bdbdbd;
   --app-text: #0a0a0a;
-  --app-text-soft: #404040;
-  --app-muted: #737373;
-  --app-muted-2: #a3a3a3;
-  --app-primary: #0070f3;
-  --app-primary-strong: #0059c9;
-  --app-primary-soft: rgba(0, 112, 243, 0.1);
-  --app-success: #059669;
-  --app-success-soft: rgba(5, 150, 105, 0.1);
-  --app-danger: #dc2626;
+  --app-text-soft: #333333;
+  --app-muted: #5f5f5f;
+  --app-muted-2: #767676;
+  --app-placeholder: #6f6f6f;
+  --app-primary: #0060df;
+  --app-primary-strong: #004aad;
+  --app-primary-soft: rgba(0, 96, 223, 0.12);
+  --app-success: #047857;
+  --app-success-soft: rgba(4, 120, 87, 0.12);
+  --app-danger: #c81e1e;
   --app-warning: #b45309;
   --app-info: #0369a1;
   --app-warning-strong: #92400e;
   --app-accent-share: #7c3aed;
   --app-accent-heart: #db2777;
-  --app-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.08);
-  --app-lift: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 16px 40px rgba(0, 0, 0, 0.08);
+  --app-shadow: 0 2px 8px rgba(0, 0, 0, 0.07), 0 12px 32px rgba(0, 0, 0, 0.1);
+  --app-lift: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 16px 40px rgba(0, 0, 0, 0.1);
 }
 
 /* Shared relay tier + Rabta status classes (see src/lib/relay/constants.js and
