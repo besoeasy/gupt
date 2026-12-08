@@ -99,6 +99,13 @@ function closeMessageInfo() {
   showMessageInfo.value = false;
 }
 
+// The info sheet is the only action surface on touch, so editing starts here
+// as well as from the hover bar.
+function editFromInfo() {
+  closeMessageInfo();
+  emit("edit", props.message);
+}
+
 function handleTouchStart(e) {
   touchStartX = e.touches[0].clientX;
   touchStartY = e.touches[0].clientY;
@@ -510,7 +517,7 @@ const linkifyText = computed(() => {
         <ChatReactionPicker :mine="mine" @react="react" />
         <!-- Edit (own text messages) -->
         <button
-          v-if="mine && message.type === 'text'"
+          v-if="mine && message.type === 'text' && !isGroupMessage"
           type="button"
           @click="emit('edit', message)"
           class="chat-message-bubble__button-edit-message"
@@ -834,6 +841,7 @@ const linkifyText = computed(() => {
     @close="closeMessageInfo"
     @react="react"
     @retry-send="emit('retry-send', message)"
+    @edit="editFromInfo"
   />
 
   <!-- Lightbox (extracted child component) -->
