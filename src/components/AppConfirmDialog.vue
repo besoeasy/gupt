@@ -6,6 +6,8 @@ defineProps({
   title: { type: String, default: "Delete?" },
   message: { type: String, default: "This cannot be undone." },
   confirmLabel: { type: String, default: "Delete" },
+  /** "danger" paints the confirm as a destructive action; "neutral" as a normal one. */
+  tone: { type: String, default: "danger" },
 });
 
 const emit = defineEmits(["confirm", "cancel"]);
@@ -40,8 +42,18 @@ const emit = defineEmits(["confirm", "cancel"]);
 
           <footer class="confirm__actions">
             <button type="button" class="confirm__btn" @click="emit('cancel')">Cancel</button>
-            <button type="button" class="confirm__btn confirm__btn--danger" @click="emit('confirm')">
-              <Trash2 class="confirm__btn-icon" :stroke-width="1.9" aria-hidden="true" />
+            <button
+              type="button"
+              class="confirm__btn"
+              :class="tone === 'danger' ? 'confirm__btn--danger' : 'confirm__btn--primary'"
+              @click="emit('confirm')"
+            >
+              <Trash2
+                v-if="tone === 'danger'"
+                class="confirm__btn-icon"
+                :stroke-width="1.9"
+                aria-hidden="true"
+              />
               {{ confirmLabel }}
             </button>
           </footer>
@@ -182,6 +194,12 @@ const emit = defineEmits(["confirm", "cancel"]);
   color: var(--app-danger);
 }
 
+.confirm__btn--primary {
+  border-color: color-mix(in oklab, var(--app-primary) 34%, var(--app-border));
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
 @media (min-width: 40rem) {
   .confirm {
     align-items: center;
@@ -210,6 +228,12 @@ const emit = defineEmits(["confirm", "cancel"]);
     border-color: var(--app-danger);
     background: color-mix(in oklab, var(--app-danger) 16%, var(--app-surface));
     color: var(--app-danger);
+  }
+
+  .confirm__btn--primary:hover {
+    border-color: var(--app-primary);
+    background: color-mix(in oklab, var(--app-primary) 16%, var(--app-surface));
+    color: var(--app-primary);
   }
 }
 
