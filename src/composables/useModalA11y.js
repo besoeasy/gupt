@@ -20,9 +20,7 @@ export function useModalA11y(containerRef, isOpen, { onClose, initialFocus, trap
   function focusables() {
     const root = containerRef.value;
     if (!root) return [];
-    return [...root.querySelectorAll(FOCUSABLE)].filter(
-      (el) => el.getClientRects().length > 0,
-    );
+    return [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
   }
 
   function onKeydown(event) {
