@@ -1,7 +1,9 @@
 <script setup>
+import { ref } from "vue";
 import { Trash2, X } from "@/icons";
+import { useModalA11y } from "@/composables/useModalA11y";
 
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, default: "Delete?" },
   message: { type: String, default: "This cannot be undone." },
@@ -11,6 +13,14 @@ defineProps({
 });
 
 const emit = defineEmits(["confirm", "cancel"]);
+
+const panelRef = ref(null);
+const cancelRef = ref(null);
+
+useModalA11y(panelRef, () => props.open, {
+  onClose: () => emit("cancel"),
+  initialFocus: () => cancelRef.value,
+});
 </script>
 
 <template>
@@ -25,10 +35,12 @@ const emit = defineEmits(["confirm", "cancel"]);
         <div class="confirm__backdrop" @click="emit('cancel')" />
 
         <div
+          ref="panelRef"
           class="app-modal-panel confirm__panel"
           role="dialog"
           aria-modal="true"
           :aria-label="title"
+          tabindex="-1"
         >
           <header class="confirm__head">
             <div class="confirm__body">
@@ -41,7 +53,7 @@ const emit = defineEmits(["confirm", "cancel"]);
           </header>
 
           <footer class="confirm__actions">
-            <button type="button" class="confirm__btn" @click="emit('cancel')">Cancel</button>
+            <button ref="cancelRef" type="button" class="confirm__btn" @click="emit('cancel')">Cancel</button>
             <button
               type="button"
               class="confirm__btn"

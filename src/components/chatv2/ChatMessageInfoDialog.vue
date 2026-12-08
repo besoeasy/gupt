@@ -5,6 +5,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { RABTA_EVENT_ID_RE } from "@/lib/rabta";
 import { hydrateSendReport } from "@/lib/engine/sendReport.js";
 import RelayEventLink from "@/components/RelayEventLink.vue";
+import { useModalA11y } from "@/composables/useModalA11y";
 
 const REACT_EMOJIS = ["❤️", "👍", "😂", "😮", "😢", "🔥"];
 
@@ -49,6 +50,14 @@ watch(
 function close() {
   emit("close");
 }
+
+const panelRef = ref(null);
+const closeRef = ref(null);
+
+useModalA11y(panelRef, () => props.open, {
+  onClose: close,
+  initialFocus: () => closeRef.value,
+});
 
 function onReact(emoji) {
   emit("react", emoji);
@@ -115,16 +124,22 @@ function editMessage() {
         @click.self="close"
       >
         <div
+          ref="panelRef"
           class="app-modal-panel chat-message-bubble__dialog"
           role="dialog"
+          aria-modal="true"
+          aria-label="Message info"
+          tabindex="-1"
           @click.stop
         >
           <div class="chat-message-bubble__info-head">
             <h3 class="chat-message-bubble__heading-message-info">Message Info</h3>
             <button
+              ref="closeRef"
               type="button"
               @click="close"
               class="chat-message-bubble__info-close"
+              aria-label="Close message info"
             >
               <X class="chat-message-bubble__x" :stroke-width="1.8" />
             </button>

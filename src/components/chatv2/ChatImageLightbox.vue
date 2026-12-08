@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { Download, X } from "@/icons";
 import { getFileLabel } from "@/lib/chatUtils";
+import { useModalA11y } from "@/composables/useModalA11y";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -92,6 +93,14 @@ function close() {
 function download() {
   emit("download");
 }
+
+const overlayRef = ref(null);
+const closeRef = ref(null);
+
+useModalA11y(overlayRef, () => props.open, {
+  onClose: close,
+  initialFocus: () => closeRef.value,
+});
 </script>
 
 <template>
@@ -106,7 +115,12 @@ function download() {
     >
       <div
         v-if="open"
+        ref="overlayRef"
         class="chat-message-bubble__lightbox"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Image preview"
+        tabindex="-1"
         @click.self="close"
       >
         <div class="chat-message-bubble__lightbox-actions">
@@ -119,6 +133,7 @@ function download() {
             <Download class="chat-message-bubble__download-4" :stroke-width="2" />
           </button>
           <button
+            ref="closeRef"
             type="button"
             @click="close"
             class="chat-message-bubble__button-close"
