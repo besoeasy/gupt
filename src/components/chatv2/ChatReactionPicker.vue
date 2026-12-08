@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { Smile } from "@/icons";
 
 const REACT_EMOJIS = ["❤️", "👍", "😂", "😮", "😢", "🔥"];
@@ -12,6 +12,7 @@ const props = defineProps({
 const emit = defineEmits(["react"]);
 
 const open = ref(false);
+const rootEl = ref(null);
 
 function toggle() {
   open.value = !open.value;
@@ -21,15 +22,43 @@ function react(emoji) {
   open.value = false;
   emit("react", emoji);
 }
+
+// A picker left open covers the message list: dismiss it on any outside press
+// or Escape, the same way the composer menus close.
+function onPointerDown(event) {
+  if (rootEl.value?.contains(event.target)) return;
+  open.value = false;
+}
+
+function onKeydown(event) {
+  if (event.key === "Escape") open.value = false;
+}
+
+watch(open, (isOpen) => {
+  if (isOpen) {
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeydown);
+  } else {
+    document.removeEventListener("pointerdown", onPointerDown, true);
+    document.removeEventListener("keydown", onKeydown);
+  }
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", onPointerDown, true);
+  document.removeEventListener("keydown", onKeydown);
+});
 </script>
 
 <template>
-  <div class="chat-message-bubble__reaction-trigger">
+  <div ref="rootEl" class="chat-message-bubble__reaction-trigger">
     <button
       type="button"
       @click="toggle"
       class="chat-message-bubble__button-react"
       title="React"
+      aria-label="React"
+      :aria-expanded="open"
     >
       <Smile class="chat-message-bubble__smile" :stroke-width="1.8" />
     </button>
