@@ -44,10 +44,7 @@ export function resolvePendingLeave(leave) {
  */
 export function useDirtyGuard(
   getSnapshot,
-  {
-    enabled = () => true,
-    message = "You have unsaved changes. Leave and lose them?",
-  } = {},
+  { enabled = () => true, message = "You have unsaved changes. Leave and lose them?" } = {},
 ) {
   let baseline = null;
 
