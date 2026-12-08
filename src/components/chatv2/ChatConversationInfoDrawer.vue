@@ -25,6 +25,7 @@ import {
   chatTimerLabel,
 } from "@/lib/chatTimer";
 import ChatTimerPresetGrid from "@/components/chatv2/ChatTimerPresetGrid.vue";
+import { useModalA11y } from "@/composables/useModalA11y";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -72,6 +73,17 @@ function memberActivity(pk) {
   if (!ts) return "Offline";
   return `Seen ${formatTimeAgo(Math.floor(ts / 1000))}`;
 }
+
+const drawerRef = ref(null);
+const closeRef = ref(null);
+
+// The drawer is a side panel, not a modal: keep Escape and focus restore, but
+// let Tab leave into the conversation next to it.
+useModalA11y(drawerRef, () => props.open, {
+  onClose: () => emit("close"),
+  initialFocus: () => closeRef.value,
+  trap: false,
+});
 </script>
 
 <template>
@@ -83,7 +95,14 @@ function memberActivity(pk) {
     leave-from-class="drawer-leave-from"
     leave-to-class="drawer-leave-to"
   >
-    <aside v-if="open" class="drawer">
+    <aside
+      v-if="open"
+      ref="drawerRef"
+      class="drawer"
+      role="dialog"
+      :aria-label="isGroup ? 'Group details' : 'Contact details'"
+      tabindex="-1"
+    >
       <header class="drawer__head">
         <div class="drawer__headline">
           <Activity class="drawer__head-icon" :stroke-width="1.8" aria-hidden="true" />
@@ -108,6 +127,7 @@ function memberActivity(pk) {
             />
           </button>
           <button
+            ref="closeRef"
             type="button"
             class="drawer__tool"
             title="Close details"
