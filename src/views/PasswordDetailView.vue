@@ -27,6 +27,7 @@ import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 import { useIdentityStore } from "@/stores/identity";
+import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getPasswordsCached,
@@ -78,6 +79,13 @@ const form = ref({
 });
 const tagDraft = ref("");
 const uriDraft = ref("");
+
+const dirtySnapshot = computed(() => ({
+  form: form.value,
+  tagDraft: tagDraft.value,
+  uriDraft: uriDraft.value,
+}));
+const { markClean } = useDirtyGuard(dirtySnapshot, { enabled: () => isEditing.value });
 
 const copiedField = ref(null);
 let copyTimer = null;
@@ -240,6 +248,7 @@ async function loadPassword() {
     if (item.totp) {
       startTotpTimer(item.totp);
     }
+    markClean();
   } catch (err) {
     error.value = err?.message || "Failed to load password.";
   } finally {
@@ -274,6 +283,7 @@ async function handleSave() {
       },
       { id: isNew.value ? null : passwordId.value },
     );
+    markClean();
     router.push("/passwords");
   } catch (err) {
     error.value = err?.message || "Failed to save password entry.";
@@ -289,6 +299,7 @@ async function confirmDelete() {
   try {
     await deletePassword(identity.privkeyHex, identity.pubkeyHex, passwordItem.value);
     showDeleteConfirm.value = false;
+    markClean();
     router.push("/passwords");
   } catch (err) {
     error.value = err?.message || "Failed to delete password entry.";

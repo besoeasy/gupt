@@ -9,6 +9,7 @@ import AppSkeleton from "@/components/AppSkeleton.vue";
 import FeedPostCard from "@/components/FeedPostCard.vue";
 import FeedCommentItem from "@/components/FeedCommentItem.vue";
 import { useIdentityStore } from "@/stores/identity";
+import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { useProfileStore } from "@/stores/profiles";
 import {
   publishFeedPost,
@@ -58,6 +59,14 @@ const commentText = ref("");
 const commentPosting = ref(false);
 const busyCommentId = ref("");
 const pendingCommentDelete = ref(null);
+
+const dirtySnapshot = computed(() => ({
+  text: text.value,
+  keepMedia: keepMedia.value.map((m) => m?.hash || m?.id || m?.url || ""),
+  // Files are not serializable: the identity of a picked file is enough.
+  newFiles: newFiles.value.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
+}));
+const { markClean } = useDirtyGuard(dirtySnapshot, { enabled: () => isEditing.value });
 
 const isMine = computed(() => {
   if (isNew.value || !post.value) return true;
@@ -127,6 +136,7 @@ async function loadPost() {
     post.value = found;
     text.value = found.text || "";
     keepMedia.value = [...(found.media || [])];
+    markClean();
     void loadThread();
   } catch (err) {
     error.value = err?.message || "Failed to load post.";
@@ -291,6 +301,7 @@ async function handleSave() {
         { id: post.value.id },
       );
     }
+    markClean();
     router.push("/feed");
   } catch (err) {
     error.value = err?.message || "Failed to publish post.";
@@ -306,6 +317,7 @@ async function confirmDelete() {
   try {
     await deleteFeedPost(identity.privkeyHex, identity.pubkeyHex, post.value);
     showDeleteConfirm.value = false;
+    markClean();
     router.push("/feed");
   } catch (err) {
     error.value = err?.message || "Failed to delete post.";

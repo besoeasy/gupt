@@ -8,6 +8,7 @@ import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 import { useIdentityStore } from "@/stores/identity";
+import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getNotesCached,
@@ -44,6 +45,14 @@ const copiedBody = ref(false);
 let copyBodyTimer = null;
 const copiedEventId = ref(false);
 let copyEventTimer = null;
+
+const dirtySnapshot = computed(() => ({
+  title: form.value.title,
+  body: form.value.body,
+  tags: form.value.tags,
+  tagDraft: tagDraft.value,
+}));
+const { markClean } = useDirtyGuard(dirtySnapshot, { enabled: () => isEditing.value });
 
 const bodyText = computed(() => {
   const text = isEditing.value ? form.value.body : noteItem.value?.body || form.value.body;
@@ -120,6 +129,7 @@ async function loadNote() {
       body: item.body || "",
       tags: [...(item.tags || [])],
     };
+    markClean();
   } catch (err) {
     error.value = err?.message || "Failed to load note.";
   } finally {
@@ -148,6 +158,7 @@ async function handleSave() {
       },
       { id: isNew.value ? null : noteId.value },
     );
+    markClean();
     router.push("/notes");
   } catch (err) {
     error.value = err?.message || "Failed to save note.";
@@ -163,6 +174,7 @@ async function confirmDelete() {
   try {
     await deleteNote(identity.privkeyHex, identity.pubkeyHex, noteItem.value);
     showDeleteConfirm.value = false;
+    markClean();
     router.push("/notes");
   } catch (err) {
     error.value = err?.message || "Failed to delete note.";

@@ -2,6 +2,7 @@
 import { computed, onUnmounted, watch } from "vue";
 import { RouterView, useRoute, useRouter } from "vue-router";
 import AppNavbar from "@/components/AppNavbar.vue";
+import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppRouteSkeleton from "@/components/AppRouteSkeleton.vue";
 import AppIncomingCallBanner from "@/components/AppIncomingCallBanner.vue";
 import AppCallPiP from "@/components/AppCallPiP.vue";
@@ -19,6 +20,7 @@ import { useIdentityStore } from "@/stores/identity";
 import { useCallStore } from "@/stores/calls";
 import { warmUpAudio } from "@/lib/notifications";
 import { routeTransitionName, routeTransitionMode } from "@/composables/useRouteTransition";
+import { pendingLeave, resolvePendingLeave } from "@/composables/useDirtyGuard";
 
 const identity = useIdentityStore();
 const callStore = useCallStore();
@@ -202,6 +204,17 @@ watch(
 
     <!-- Sticky bottom status bar for Rabta mesh sync -->
     <RabtaBottomStatusBar v-if="showBottomBar" />
+
+    <!-- One dialog for any view holding an unsaved draft -->
+    <AppConfirmDialog
+      :open="Boolean(pendingLeave)"
+      :message="pendingLeave?.message || ''"
+      title="Discard changes?"
+      confirm-label="Discard"
+      tone="danger"
+      @confirm="resolvePendingLeave(true)"
+      @cancel="resolvePendingLeave(false)"
+    />
   </div>
 </template>
 
