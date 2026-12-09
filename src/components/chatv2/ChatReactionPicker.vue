@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeUnmount, ref, useId, watch } from "vue";
 import { Smile } from "@/icons";
 
 const REACT_EMOJIS = ["❤️", "👍", "😂", "😮", "😢", "🔥"];
@@ -13,12 +13,23 @@ const emit = defineEmits(["react"]);
 
 const open = ref(false);
 const rootEl = ref(null);
+const pickerRef = ref(null);
+const pickerId = useId();
+// Popover + anchor positioning where available; the absolute panel and the
+// outside-press/Escape listeners remain the fallback.
+const canAnchor = typeof CSS !== "undefined" && CSS.supports("anchor-name: --a");
 
 function toggle() {
+  if (canAnchor) return; // popovertarget already toggled it
   open.value = !open.value;
 }
 
+function onToggle(event) {
+  open.value = event.newState === "open";
+}
+
 function react(emoji) {
+  if (canAnchor && pickerRef.value?.matches(":popover-open")) pickerRef.value.hidePopover();
   open.value = false;
   emit("react", emoji);
 }
@@ -26,15 +37,18 @@ function react(emoji) {
 // A picker left open covers the message list: dismiss it on any outside press
 // or Escape, the same way the composer menus close.
 function onPointerDown(event) {
+  if (canAnchor) return;
   if (rootEl.value?.contains(event.target)) return;
   open.value = false;
 }
 
 function onKeydown(event) {
+  if (canAnchor) return;
   if (event.key === "Escape") open.value = false;
 }
 
 watch(open, (isOpen) => {
+  if (canAnchor) return;
   if (isOpen) {
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeydown);
@@ -58,35 +72,34 @@ onBeforeUnmount(() => {
       class="chat-message-bubble__button-react"
       title="React"
       aria-label="React"
+      :popovertarget="canAnchor ? pickerId : undefined"
       :aria-expanded="open"
     >
       <Smile class="chat-message-bubble__smile" :stroke-width="1.8" />
     </button>
-    <Transition
-      enter-active-class="chat-message-bubble__enter-active-class"
-      enter-from-class="chat-message-bubble__enter-from-class"
-      enter-to-class="chat-message-bubble__enter-to-class"
-      leave-active-class="chat-message-bubble__leave-active-class"
-      leave-from-class="chat-message-bubble__leave-from-class"
-      leave-to-class="chat-message-bubble__leave-to-class"
+    <div
+      ref="pickerRef"
+      v-show="canAnchor || open"
+      :id="pickerId"
+      :popover="canAnchor ? 'auto' : undefined"
+      class="chat-message-bubble__reaction-picker"
+      :class="[
+        mine ? 'chat-message-bubble__reaction-picker--mine' : 'chat-message-bubble__reaction-picker--peer',
+        { 'chat-message-bubble__reaction-picker--in': open },
+      ]"
+      @toggle="onToggle"
     >
-      <div
-        v-if="open"
-        class="chat-message-bubble__reaction-picker"
-        :class="mine ? 'chat-message-bubble__reaction-picker--mine' : 'chat-message-bubble__reaction-picker--peer'"
+      <button
+        v-for="e in REACT_EMOJIS"
+        :key="e"
+        type="button"
+        @click="react(e)"
+        class="chat-message-bubble__emoji"
+        :title="e"
       >
-        <button
-          v-for="e in REACT_EMOJIS"
-          :key="e"
-          type="button"
-          @click="react(e)"
-          class="chat-message-bubble__emoji"
-          :title="e"
-        >
-          {{ e }}
-        </button>
-      </div>
-    </Transition>
+        {{ e }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -118,7 +131,6 @@ onBeforeUnmount(() => {
   bottom: 100%;
   z-index: 20;
   margin-bottom: 0.375rem;
-  display: flex;
   gap: 0.25rem;
   border-radius: var(--app-radius-lg);
   border-style: solid;
@@ -130,6 +142,15 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   background-color: color-mix(in oklab,var(--app-bg-soft) 95%,transparent);
+  color: var(--app-text);
+  overflow: visible;
+}
+
+/* Never set display on a closed popover: the UA hides it with display:none,
+   and an author rule would win. Fallback mode has no popover attribute. */
+.chat-message-bubble__reaction-picker:not([popover]),
+.chat-message-bubble__reaction-picker:popover-open {
+  display: flex;
 }
 
 .chat-message-bubble__reaction-picker--mine {
@@ -137,6 +158,26 @@ onBeforeUnmount(() => {
 }
 .chat-message-bubble__reaction-picker--peer {
   left: 0;
+}
+
+/* Popover mode: the panel is in the top layer, tethered to the trigger (the
+   popovertarget gives the implicit anchor). */
+@supports (position-area: block-start) {
+  .chat-message-bubble__reaction-picker {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0.375rem;
+    position-area: block-start span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .chat-message-bubble__reaction-picker--mine {
+    position-area: block-start span-inline-start;
+  }
+
+  .chat-message-bubble__reaction-picker--peer {
+    position-area: block-start span-inline-end;
+  }
 }
 
 .chat-message-bubble__emoji {
@@ -149,33 +190,21 @@ onBeforeUnmount(() => {
   transition-duration: .1s;
 }
 
-.chat-message-bubble__enter-active-class {
-  transition-property: all;
-  transition-duration: .15s;
-  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+.chat-message-bubble__reaction-picker--in {
+  animation: reaction-picker-in 150ms cubic-bezier(0, 0, 0.2, 1) both;
 }
-.chat-message-bubble__leave-active-class {
-  transition-property: all;
-  transition-duration: .1s;
-  transition-timing-function: var(--app-ease-in);
-}
-.chat-message-bubble__enter-from-class {
-  translate: 0 0.25rem;
-  scale: 90% 90%;
-  opacity: 0;
-}
-.chat-message-bubble__enter-to-class {
-  translate: 0 0;
-  scale: 100% 100%;
-  opacity: 1;
-}
-.chat-message-bubble__leave-from-class {
-  scale: 100% 100%;
-  opacity: 1;
-}
-.chat-message-bubble__leave-to-class {
-  scale: 90% 90%;
-  opacity: 0;
+
+@keyframes reaction-picker-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+    scale: 90% 90%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 100% 100%;
+  }
 }
 
 @media (hover: hover) {
@@ -198,17 +227,11 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .chat-message-bubble__button-react,
-  .chat-message-bubble__emoji,
-  .chat-message-bubble__enter-active-class,
-  .chat-message-bubble__leave-active-class {
+  .chat-message-bubble__emoji {
     transition: none;
   }
-  .chat-message-bubble__enter-from-class,
-  .chat-message-bubble__enter-to-class,
-  .chat-message-bubble__leave-from-class,
-  .chat-message-bubble__leave-to-class {
-    translate: none;
-    scale: none;
+  .chat-message-bubble__reaction-picker--in {
+    animation: none;
   }
 }
 </style>
