@@ -18,12 +18,8 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 </script>
 
 <template>
-  <AppDialog
-    :open="open"
-    class="unlock"
-    aria-labelledby="call-unlock-title"
-    @close="emit('close')"
-  >
+  <AppDialog :open="open" aria-labelledby="call-unlock-title" @close="emit('close')">
+    <div class="unlock" @click.self="emit('close')">
         <div class="app-modal-panel unlock__panel">
           <span class="unlock__grab" aria-hidden="true" />
 
@@ -106,6 +102,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
             </button>
           </footer>
         </div>
+    </div>
   </AppDialog>
 </template>
 
@@ -113,13 +110,14 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 /* Ledger pass: a bottom sheet on phones, a hairline panel above. */
 
 .unlock {
-  --app-dialog-backdrop-filter: blur(2px);
-}
-
-.unlock[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  background: color-mix(in oklab, #000 58%, transparent);
+  backdrop-filter: blur(2px);
 }
 
 .unlock__panel {

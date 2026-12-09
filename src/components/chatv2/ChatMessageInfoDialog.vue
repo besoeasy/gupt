@@ -103,12 +103,8 @@ function editMessage() {
 </script>
 
 <template>
-  <AppDialog
-    :open="open"
-    class="chat-message-bubble__info-overlay"
-    aria-labelledby="message-info-title"
-    @close="close"
-  >
+  <AppDialog :open="open" aria-labelledby="message-info-title" @close="close">
+    <div class="chat-message-bubble__info-overlay" @click.self="close">
         <div class="app-modal-panel chat-message-bubble__dialog">
           <div class="chat-message-bubble__info-head">
             <h1 id="message-info-title" class="chat-message-bubble__heading-message-info">Message Info</h1>
@@ -276,22 +272,22 @@ function editMessage() {
             />
           </div>
         </div>
+    </div>
   </AppDialog>
 </template>
 
 <style scoped>
 .chat-message-bubble__info-overlay {
-  --app-dialog-backdrop: transparent;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 1rem;
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   background-color: color-mix(in oklab,var(--app-bg) 80%,transparent);
-}
-
-.chat-message-bubble__info-overlay[open] {
-  display: flex;
 }
 
 .chat-message-bubble__dialog {

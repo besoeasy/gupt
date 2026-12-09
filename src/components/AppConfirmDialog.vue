@@ -15,8 +15,9 @@ const emit = defineEmits(["confirm", "cancel"]);
 </script>
 
 <template>
-  <AppDialog :open="open" class="confirm" :aria-label="title" @close="emit('cancel')">
-    <div class="app-modal-panel confirm__panel">
+  <AppDialog :open="open" :aria-label="title" @close="emit('cancel')">
+    <div class="confirm" @click.self="emit('cancel')">
+      <div class="app-modal-panel confirm__panel">
       <header class="confirm__head">
         <div class="confirm__body">
           <h1 class="confirm__title">{{ title }}</h1>
@@ -43,7 +44,8 @@ const emit = defineEmits(["confirm", "cancel"]);
           />
           {{ confirmLabel }}
         </button>
-      </footer>
+        </footer>
+      </div>
     </div>
   </AppDialog>
 </template>
@@ -52,14 +54,15 @@ const emit = defineEmits(["confirm", "cancel"]);
 /* Ledger pass: a bottom sheet on phones, a hairline panel above. */
 
 .confirm {
-  --app-dialog-backdrop-filter: blur(2px);
-}
-
-.confirm[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 0;
+  background: color-mix(in oklab, #000 58%, transparent);
+  backdrop-filter: blur(2px);
 }
 
 .confirm__panel {
@@ -180,7 +183,7 @@ const emit = defineEmits(["confirm", "cancel"]);
 }
 
 @media (min-width: 40rem) {
-  .confirm[open] {
+  .confirm {
     align-items: center;
     padding: var(--app-space-4);
   }

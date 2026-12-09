@@ -97,12 +97,8 @@ function download() {
 </script>
 
 <template>
-  <AppDialog
-    :open="open"
-    class="chat-message-bubble__lightbox"
-    aria-label="Image preview"
-    @close="close"
-  >
+  <AppDialog :open="open" aria-label="Image preview" @close="close">
+    <div class="chat-message-bubble__lightbox" @click.self="close">
         <div class="chat-message-bubble__lightbox-actions">
           <button
             type="button"
@@ -141,19 +137,19 @@ function download() {
             draggable="false"
           />
         </div>
+    </div>
   </AppDialog>
 </template>
 
 <style scoped>
 .chat-message-bubble__lightbox {
-  --app-dialog-backdrop: transparent;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
   align-items: center;
   justify-content: center;
   background-color: color-mix(in oklab,var(--app-bg) 95%,transparent);
-}
-
-.chat-message-bubble__lightbox[open] {
-  display: flex;
 }
 
 .chat-message-bubble__lightbox-actions {
