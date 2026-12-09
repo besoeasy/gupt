@@ -344,8 +344,8 @@ test("deleteIdbByName is best-effort: a blocked or failed delete never rejects",
   assert.deepEqual(await sweepAgain(CURRENT), [OLD_B]);
 });
 
-test("idb.js has no DB_VERSION or migration code left", async () => {
-  const source = await readFile(new URL("../src/lib/idb.js", import.meta.url), "utf8");
+test("idb core has no DB_VERSION or migration code left", async () => {
+  const source = await readFile(new URL("../src/lib/idb/core.js", import.meta.url), "utf8");
   assert.ok(source.includes("schemaFingerprintOf(STORE_SPECS)"));
   assert.ok(source.includes("idb.open(APP_CACHE_DB_NAME)"));
   assert.ok(source.includes("database.onversionchange"));

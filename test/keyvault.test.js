@@ -94,7 +94,7 @@ test("the vault database is outside the disposable cache namespace", async () =>
   // One-way dependency: key code must not reach the cache module, or it would
   // be bundled into the replication and Rabta sync workers.
   const vaultSource = await readFile(new URL("../src/lib/keyVault.js", import.meta.url), "utf8");
-  const idbSource = await readFile(new URL("../src/lib/idb.js", import.meta.url), "utf8");
+  const idbSource = await readFile(new URL("../src/lib/idb/core.js", import.meta.url), "utf8");
   assert.ok(!/from\s+["']\.\/idb(\.js)?["']/.test(vaultSource));
   assert.ok(!/keyVault/.test(idbSource));
 });
