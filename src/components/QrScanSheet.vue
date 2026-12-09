@@ -1,7 +1,8 @@
 <script setup>
-import { nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { ImagePlus, LoaderCircle, RefreshCw, ScanLine, X, Zap } from "@/icons";
 import { decodeQrImage, useQrScanner } from "@/composables/useQrScanner";
+import AppDialog from "@/components/AppDialog.vue";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -11,7 +12,6 @@ const emit = defineEmits(["close", "detected"]);
 
 const videoEl = ref(null);
 const fileInput = ref(null);
-const closeButton = ref(null);
 const photoError = ref("");
 const photoBusy = ref(false);
 
@@ -67,47 +67,25 @@ async function onFile(event) {
   }
 }
 
-function onKeydown(event) {
-  if (event.key === "Escape" && props.open) close();
-}
-
 watch(
   () => props.open,
-  async (open) => {
+  (open) => {
     if (open) {
       photoError.value = "";
-      await nextTick();
-      closeButton.value?.focus();
       void start();
-      window.addEventListener("keydown", onKeydown);
     } else {
       stop();
-      window.removeEventListener("keydown", onKeydown);
     }
   },
 );
 
 onBeforeUnmount(() => {
   stop();
-  window.removeEventListener("keydown", onKeydown);
 });
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition
-      enter-active-class="app-modal-enter-active"
-      enter-from-class="app-modal-enter-from"
-      leave-active-class="app-modal-leave-active"
-      leave-to-class="app-modal-leave-to"
-    >
-      <div
-        v-if="open"
-        class="qr-scan"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Scan a QR code"
-      >
+  <AppDialog :open="open" class="qr-scan" aria-label="Scan a QR code" @close="close">
         <video
           ref="videoEl"
           class="qr-scan__video"
@@ -123,10 +101,10 @@ onBeforeUnmount(() => {
             <h2 class="qr-scan__title">Scan a Gupt code</h2>
           </div>
           <button
-            ref="closeButton"
             type="button"
             class="qr-scan__icon-button"
             aria-label="Close scanner"
+            autofocus
             @click="close"
           >
             <X :stroke-width="2.2" aria-hidden="true" />
@@ -219,9 +197,7 @@ onBeforeUnmount(() => {
           class="qr-scan__file"
           @change="onFile"
         />
-      </div>
-    </Transition>
-  </Teleport>
+  </AppDialog>
 </template>
 
 <style scoped>
@@ -238,14 +214,14 @@ onBeforeUnmount(() => {
   --scan-scrim: rgba(0, 0, 0, 0.58);
   --scan-scrim-strong: rgba(0, 0, 0, 0.82);
   --scan-glow: rgba(255, 255, 255, 0.8);
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: flex;
   flex-direction: column;
   overflow: hidden;
   color: var(--app-qr-paper);
   background: var(--app-qr-ink);
+}
+
+.qr-scan[open] {
+  display: flex;
 }
 
 @supports (color: color-mix(in lab, red, red)) {

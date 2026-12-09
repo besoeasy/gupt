@@ -5,7 +5,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { RABTA_EVENT_ID_RE } from "@/lib/rabta";
 import { hydrateSendReport } from "@/lib/engine/sendReport.js";
 import RelayEventLink from "@/components/RelayEventLink.vue";
-import { useModalA11y } from "@/composables/useModalA11y";
+import AppDialog from "@/components/AppDialog.vue";
 
 const REACT_EMOJIS = ["❤️", "👍", "😂", "😮", "😢", "🔥"];
 
@@ -50,14 +50,6 @@ watch(
 function close() {
   emit("close");
 }
-
-const panelRef = ref(null);
-const closeRef = ref(null);
-
-useModalA11y(panelRef, () => props.open, {
-  onClose: close,
-  initialFocus: () => closeRef.value,
-});
 
 function onReact(emoji) {
   emit("react", emoji);
@@ -111,35 +103,21 @@ function editMessage() {
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition
-      enter-active-class="app-modal-enter-active"
-      enter-from-class="app-modal-enter-from"
-      leave-active-class="app-modal-leave-active"
-      leave-to-class="app-modal-leave-to"
-    >
-      <div
-        v-if="open"
-        class="chat-message-bubble__info-overlay"
-        @click.self="close"
-      >
-        <div
-          ref="panelRef"
-          class="app-modal-panel chat-message-bubble__dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Message info"
-          tabindex="-1"
-          @click.stop
-        >
+  <AppDialog
+    :open="open"
+    class="chat-message-bubble__info-overlay"
+    aria-labelledby="message-info-title"
+    @close="close"
+  >
+        <div class="app-modal-panel chat-message-bubble__dialog">
           <div class="chat-message-bubble__info-head">
-            <h3 class="chat-message-bubble__heading-message-info">Message Info</h3>
+            <h1 id="message-info-title" class="chat-message-bubble__heading-message-info">Message Info</h1>
             <button
-              ref="closeRef"
               type="button"
               @click="close"
               class="chat-message-bubble__info-close"
               aria-label="Close message info"
+              autofocus
             >
               <X class="chat-message-bubble__x" :stroke-width="1.8" />
             </button>
@@ -298,23 +276,22 @@ function editMessage() {
             />
           </div>
         </div>
-      </div>
-    </Transition>
-  </Teleport>
+  </AppDialog>
 </template>
 
 <style scoped>
 .chat-message-bubble__info-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
+  --app-dialog-backdrop: transparent;
   align-items: flex-end;
   justify-content: center;
   padding: 1rem;
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   background-color: color-mix(in oklab,var(--app-bg) 80%,transparent);
+}
+
+.chat-message-bubble__info-overlay[open] {
+  display: flex;
 }
 
 .chat-message-bubble__dialog {
