@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
       :state-label="stateLabel"
       :call-error="callStore.callError"
       :peer-avatar-src="peerAvatarSrc"
-      :local-video-el="localVideoEl"
+      :set-local-video-el="(el) => (localVideoEl.value = el)"
       :local-has-video="callStore.localHasVideo"
       :camera-off="callStore.cameraOff"
       :is-screen-sharing="callStore.isScreenSharing"
