@@ -1,6 +1,7 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed } from "vue";
 import { Lock, MessageSquare, Phone, X } from "@/icons";
+import AppDialog from "@/components/AppDialog.vue";
 
 const CALL_TARGET = 7;
 
@@ -14,49 +15,16 @@ const emit = defineEmits(["close"]);
 
 const sent = computed(() => Math.min(Math.max(Number(props.sentCount) || 0, 0), CALL_TARGET));
 const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
-const panelRef = ref(null);
-
-function onKeydown(event) {
-  if (event.key === "Escape") emit("close");
-}
-
-watch(
-  () => props.open,
-  async (open) => {
-    if (open) {
-      window.addEventListener("keydown", onKeydown);
-      await nextTick();
-      // Focus the sheet itself, not a button, so the close control does not
-      // render as a pre-selected action.
-      panelRef.value?.focus();
-    } else {
-      window.removeEventListener("keydown", onKeydown);
-    }
-  },
-);
-
-onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition
-      enter-active-class="app-modal-enter-active"
-      enter-from-class="app-modal-enter-from"
-      leave-active-class="app-modal-leave-active"
-      leave-to-class="app-modal-leave-to"
-    >
-      <div v-if="open" class="unlock">
-        <div class="unlock__backdrop" @click="emit('close')" />
-
-        <div
-          ref="panelRef"
-          tabindex="-1"
-          class="app-modal-panel unlock__panel"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="call-unlock-title"
-        >
+  <AppDialog
+    :open="open"
+    class="unlock"
+    aria-labelledby="call-unlock-title"
+    @close="emit('close')"
+  >
+        <div class="app-modal-panel unlock__panel">
           <span class="unlock__grab" aria-hidden="true" />
 
           <header class="unlock__head">
@@ -65,7 +33,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
             </span>
 
             <div class="unlock__body">
-              <h2 id="call-unlock-title" class="unlock__title">Calls unlock at 7 messages</h2>
+              <h1 id="call-unlock-title" class="unlock__title">Calls unlock at 7 messages</h1>
               <p class="unlock__lede">
                 {{
                   sent === 0
@@ -127,7 +95,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
           </p>
 
           <footer class="unlock__foot">
-            <button type="button" class="unlock__btn" @click="emit('close')">
+            <button type="button" class="unlock__btn" autofocus @click="emit('close')">
               <Phone
                 v-if="remaining === 0"
                 class="unlock__btn-icon"
@@ -138,28 +106,20 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
             </button>
           </footer>
         </div>
-      </div>
-    </Transition>
-  </Teleport>
+  </AppDialog>
 </template>
 
 <style scoped>
 /* Ledger pass: a bottom sheet on phones, a hairline panel above. */
 
 .unlock {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
+  --app-dialog-backdrop-filter: blur(2px);
+}
+
+.unlock[open] {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-}
-
-.unlock__backdrop {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in oklab, #000 58%, transparent);
-  backdrop-filter: blur(2px);
 }
 
 .unlock__panel {

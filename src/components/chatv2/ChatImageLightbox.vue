@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { Download, X } from "@/icons";
 import { getFileLabel } from "@/lib/chatUtils";
-import { useModalA11y } from "@/composables/useModalA11y";
+import AppDialog from "@/components/AppDialog.vue";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -94,35 +94,15 @@ function download() {
   emit("download");
 }
 
-const overlayRef = ref(null);
-const closeRef = ref(null);
-
-useModalA11y(overlayRef, () => props.open, {
-  onClose: close,
-  initialFocus: () => closeRef.value,
-});
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition
-      enter-active-class="chat-message-bubble__enter-active-class-2"
-      enter-from-class="chat-message-bubble__enter-from-class-2"
-      enter-to-class="chat-message-bubble__enter-to-class-2"
-      leave-active-class="chat-message-bubble__leave-active-class-2"
-      leave-from-class="chat-message-bubble__leave-from-class-2"
-      leave-to-class="chat-message-bubble__leave-to-class-2"
-    >
-      <div
-        v-if="open"
-        ref="overlayRef"
-        class="chat-message-bubble__lightbox"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Image preview"
-        tabindex="-1"
-        @click.self="close"
-      >
+  <AppDialog
+    :open="open"
+    class="chat-message-bubble__lightbox"
+    aria-label="Image preview"
+    @close="close"
+  >
         <div class="chat-message-bubble__lightbox-actions">
           <button
             type="button"
@@ -133,11 +113,11 @@ useModalA11y(overlayRef, () => props.open, {
             <Download class="chat-message-bubble__download-4" :stroke-width="2" />
           </button>
           <button
-            ref="closeRef"
             type="button"
             @click="close"
             class="chat-message-bubble__button-close"
             aria-label="Close"
+            autofocus
           >
             <X class="chat-message-bubble__x-2" :stroke-width="2" />
           </button>
@@ -161,20 +141,19 @@ useModalA11y(overlayRef, () => props.open, {
             draggable="false"
           />
         </div>
-      </div>
-    </Transition>
-  </Teleport>
+  </AppDialog>
 </template>
 
 <style scoped>
 .chat-message-bubble__lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
+  --app-dialog-backdrop: transparent;
   align-items: center;
   justify-content: center;
   background-color: color-mix(in oklab,var(--app-bg) 95%,transparent);
+}
+
+.chat-message-bubble__lightbox[open] {
+  display: flex;
 }
 
 .chat-message-bubble__lightbox-actions {

@@ -613,6 +613,12 @@ body {
   animation: app-modal-panel-in 320ms var(--app-ease-spring) both;
 }
 
+/* Native dialogs (AppDialog) skip Vue's Transition, so the panel springs on
+   the dialog's own [open] state instead. */
+dialog[open] .app-modal-panel {
+  animation: app-modal-panel-in 320ms var(--app-ease-spring) both;
+}
+
 .app-modal-leave-active .app-modal-panel {
   animation: app-modal-panel-out 160ms var(--app-ease-in) both;
 }

@@ -1,9 +1,8 @@
 <script setup>
-import { ref } from "vue";
 import { Trash2, X } from "@/icons";
-import { useModalA11y } from "@/composables/useModalA11y";
+import AppDialog from "@/components/AppDialog.vue";
 
-const props = defineProps({
+defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, default: "Delete?" },
   message: { type: String, default: "This cannot be undone." },
@@ -13,86 +12,54 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["confirm", "cancel"]);
-
-const panelRef = ref(null);
-const cancelRef = ref(null);
-
-useModalA11y(panelRef, () => props.open, {
-  onClose: () => emit("cancel"),
-  initialFocus: () => cancelRef.value,
-});
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition
-      enter-active-class="app-modal-enter-active"
-      enter-from-class="app-modal-enter-from"
-      leave-active-class="app-modal-leave-active"
-      leave-to-class="app-modal-leave-to"
-    >
-      <div v-if="open" class="confirm">
-        <div class="confirm__backdrop" @click="emit('cancel')" />
-
-        <div
-          ref="panelRef"
-          class="app-modal-panel confirm__panel"
-          role="dialog"
-          aria-modal="true"
-          :aria-label="title"
-          tabindex="-1"
-        >
-          <header class="confirm__head">
-            <div class="confirm__body">
-              <h2 class="confirm__title">{{ title }}</h2>
-              <p class="confirm__message">{{ message }}</p>
-            </div>
-            <button type="button" class="confirm__close" title="Cancel" @click="emit('cancel')">
-              <X class="confirm__close-icon" :stroke-width="2" aria-hidden="true" />
-            </button>
-          </header>
-
-          <footer class="confirm__actions">
-            <button ref="cancelRef" type="button" class="confirm__btn" @click="emit('cancel')">Cancel</button>
-            <button
-              type="button"
-              class="confirm__btn"
-              :class="tone === 'danger' ? 'confirm__btn--danger' : 'confirm__btn--primary'"
-              @click="emit('confirm')"
-            >
-              <Trash2
-                v-if="tone === 'danger'"
-                class="confirm__btn-icon"
-                :stroke-width="1.9"
-                aria-hidden="true"
-              />
-              {{ confirmLabel }}
-            </button>
-          </footer>
+  <AppDialog :open="open" class="confirm" :aria-label="title" @close="emit('cancel')">
+    <div class="app-modal-panel confirm__panel">
+      <header class="confirm__head">
+        <div class="confirm__body">
+          <h1 class="confirm__title">{{ title }}</h1>
+          <p class="confirm__message">{{ message }}</p>
         </div>
-      </div>
-    </Transition>
-  </Teleport>
+        <button type="button" class="confirm__close" title="Cancel" @click="emit('cancel')">
+          <X class="confirm__close-icon" :stroke-width="2" aria-hidden="true" />
+        </button>
+      </header>
+
+      <footer class="confirm__actions">
+        <button type="button" class="confirm__btn" autofocus @click="emit('cancel')">Cancel</button>
+        <button
+          type="button"
+          class="confirm__btn"
+          :class="tone === 'danger' ? 'confirm__btn--danger' : 'confirm__btn--primary'"
+          @click="emit('confirm')"
+        >
+          <Trash2
+            v-if="tone === 'danger'"
+            class="confirm__btn-icon"
+            :stroke-width="1.9"
+            aria-hidden="true"
+          />
+          {{ confirmLabel }}
+        </button>
+      </footer>
+    </div>
+  </AppDialog>
 </template>
 
 <style scoped>
 /* Ledger pass: a bottom sheet on phones, a hairline panel above. */
 
 .confirm {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
+  --app-dialog-backdrop-filter: blur(2px);
+}
+
+.confirm[open] {
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 0;
-}
-
-.confirm__backdrop {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in oklab, #000 58%, transparent);
-  backdrop-filter: blur(2px);
 }
 
 .confirm__panel {
@@ -213,7 +180,7 @@ useModalA11y(panelRef, () => props.open, {
 }
 
 @media (min-width: 40rem) {
-  .confirm {
+  .confirm[open] {
     align-items: center;
     padding: var(--app-space-4);
   }
