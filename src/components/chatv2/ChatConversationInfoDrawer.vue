@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import {
   X,
   ShieldCheck,
@@ -25,7 +25,6 @@ import {
   chatTimerLabel,
 } from "@/lib/chatTimer";
 import ChatTimerPresetGrid from "@/components/chatv2/ChatTimerPresetGrid.vue";
-import { useModalA11y } from "@/composables/useModalA11y";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -76,33 +75,47 @@ function memberActivity(pk) {
 
 const drawerRef = ref(null);
 const closeRef = ref(null);
+let restoreTo = null;
 
-// The drawer is a side panel, not a modal: keep Escape and focus restore, but
-// let Tab leave into the conversation next to it.
-useModalA11y(drawerRef, () => props.open, {
-  onClose: () => emit("close"),
-  initialFocus: () => closeRef.value,
-  trap: false,
-});
+function onKeydown(event) {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  emit("close");
+}
+
+// The drawer is a side panel, not a modal: show() keeps the page interactive
+// (unlike showModal), while the native dialog supplies the semantics. Escape
+// and focus restore stay here because a non-modal dialog gets neither.
+watch(
+  () => props.open,
+  async (open) => {
+    if (open) {
+      restoreTo = document.activeElement;
+      await nextTick();
+      const drawer = drawerRef.value;
+      if (drawer && !drawer.open) drawer.show();
+      closeRef.value?.focus();
+      document.addEventListener("keydown", onKeydown, true);
+    } else {
+      document.removeEventListener("keydown", onKeydown, true);
+      drawerRef.value?.close?.();
+      if (restoreTo && document.contains(restoreTo)) restoreTo.focus?.();
+      restoreTo = null;
+    }
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 </script>
 
 <template>
-  <Transition
-    enter-active-class="drawer-enter-active"
-    enter-from-class="drawer-enter-from"
-    enter-to-class="drawer-enter-to"
-    leave-active-class="drawer-leave-active"
-    leave-from-class="drawer-leave-from"
-    leave-to-class="drawer-leave-to"
+  <dialog
+    ref="drawerRef"
+    class="drawer"
+    :aria-label="isGroup ? 'Group details' : 'Contact details'"
+    tabindex="-1"
   >
-    <aside
-      v-if="open"
-      ref="drawerRef"
-      class="drawer"
-      role="dialog"
-      :aria-label="isGroup ? 'Group details' : 'Contact details'"
-      tabindex="-1"
-    >
       <header class="drawer__head">
         <div class="drawer__headline">
           <Activity class="drawer__head-icon" :stroke-width="1.8" aria-hidden="true" />
@@ -302,22 +315,48 @@ useModalA11y(drawerRef, () => props.open, {
           </div>
         </div>
       </section>
-    </aside>
-  </Transition>
+  </dialog>
 </template>
 
 <style scoped>
 /* Ledger pass: the details panel is a ruled column, not a card stack. */
 
+/* A non-modal native dialog: it stays a column in the page layout, so reset
+   every UA dialog box and only show it while open. */
 .drawer {
-  display: flex;
+  position: static;
+  inset: auto;
   flex-direction: column;
   width: 100%;
+  max-width: none;
   max-height: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
   overflow-y: auto;
+  border: 0;
   border-left: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity 200ms var(--app-ease-standard),
+    transform 280ms var(--app-ease-emphasized),
+    display 200ms allow-discrete;
+}
+
+.drawer[open] {
+  display: flex;
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .drawer[open] {
+    opacity: 0;
+    transform: translateX(24px);
+  }
 }
 
 /* ---- Head ---- */
@@ -696,32 +735,6 @@ useModalA11y(drawerRef, () => props.open, {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted-2);
-}
-
-/* ---- Movement ---- */
-
-.drawer-enter-active {
-  transition:
-    opacity 200ms var(--app-ease-standard),
-    transform 280ms var(--app-ease-emphasized);
-}
-
-.drawer-leave-active {
-  transition:
-    opacity 160ms var(--app-ease-standard),
-    transform 180ms var(--app-ease-in);
-}
-
-.drawer-enter-from,
-.drawer-leave-to {
-  opacity: 0;
-  transform: translateX(24px);
-}
-
-.drawer-enter-to,
-.drawer-leave-from {
-  opacity: 1;
-  transform: translateX(0);
 }
 
 @media (min-width: 40rem) {
