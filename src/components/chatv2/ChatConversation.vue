@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
@@ -22,30 +22,23 @@ import { useConversationCompose } from "@/composables/useConversationCompose";
 import { useProfileStore } from "@/stores/profiles";
 import { useLastSeen } from "@/composables/useLastSeen";
 import { useEnrichedConversation } from "@/composables/useEnrichedConversation";
+import { useConversationActions } from "@/composables/useConversationActions";
+import { useConversationMessages } from "@/composables/useConversationMessages";
+import { useConversationReceipts } from "@/composables/useConversationReceipts";
+import { useConversationSend } from "@/composables/useConversationSend";
+import { usePeerContact } from "@/composables/usePeerContact";
 import { useCallStore } from "@/stores/calls";
 import { useCallNavigation } from "@/composables/useCallNavigation";
 import { useIdentityStore } from "@/stores/identity";
 
-import {
-  withDateSeparators,
-  collectMemberReadWatermarks,
-  collectMemberSeenAt,
-  groupReadReceiptState,
-  latestVisibleChatTs,
-} from "@/lib/chatListUtils";
+import { collectMemberSeenAt } from "@/lib/chatListUtils";
 import { buildReplyMeta } from "@/lib/chatUtils";
 import { CHAT_TIMER_DEFAULT_SEC, chatTimerLabel as formatChatTimer } from "@/lib/chatTimer";
 import { formatTimeAgo } from "@/lib/lastSeen";
 import { normalizePubkey } from "@/lib/crypto";
 import { avatarUrl, groupAvatarUrl } from "@/lib/avatar";
 import { groupDisplayName } from "@/lib/groupIdentity";
-import { groupsApi } from "@/lib/groups";
-import { addPeerContact, getContactForPeer } from "@/lib/contacts";
 import { putDecCached } from "@/lib/idb";
-import { api } from "@/lib/api";
-import { requestEngineSync } from "@/lib/engine";
-import { triggerHaptic, HAPTIC } from "@/lib/haptics";
-import { getUnhealthyConfiguredRelays } from "@/lib/relay";
 import { sendNtfyPing } from "@/lib/ping";
 import { messenger } from "@/stores/messenger";
 import { startAppSync } from "@/lib/sync";
@@ -65,10 +58,7 @@ const initPromise = identity.init().then(() => void startAppSync(identity));
 
 const inputText = ref("");
 const templateMode = ref("auto");
-const sending = ref(false);
 const error = ref("");
-const loadingOlder = ref(false);
-const hasMoreOlder = ref(true);
 const replyingTo = ref(null);
 const editingMessage = ref(null);
 const drawerOpen = ref(false);
@@ -90,14 +80,6 @@ const {
 const callStore = useCallStore();
 const { openCallSurface } = useCallNavigation();
 
-function handleAcceptCallRequest(message) {
-  callStore.acceptCallRequest(message);
-  void openCallSurface(message.sender);
-}
-
-function handleDeclineCallRequest(message) {
-  callStore.declineCallRequest(message);
-}
 
 // DM vs Group Computation
 const isGroup = computed(() => props.conversationType === "group");
@@ -219,73 +201,19 @@ watch(
   { immediate: true },
 );
 
-// ─── Add to contacts ────────────────────────────────────────────────────────
-// A DM is often the first place a key becomes a person. The header offers a
-// one-tap save to the encrypted address book and disappears once a contact
-// carrying the same public key exists.
-const peerContact = ref(null);
-const contactSaving = ref(false);
-const contactSaved = ref(false);
-let contactSavedTimer = null;
-
-async function loadPeerContact() {
-  if (isGroup.value || !peerPubkey.value || !identity.pubkeyHex || !identity.privkeyHex) {
-    peerContact.value = null;
-    return;
-  }
-  try {
-    peerContact.value = await getContactForPeer(
-      identity.privkeyHex,
-      identity.pubkeyHex,
-      peerPubkey.value,
-    );
-  } catch {
-    peerContact.value = null;
-  }
-}
-
-watch(
-  [peerPubkey, () => identity.pubkeyHex, isGroup],
-  () => {
-    contactSaved.value = false;
-    void loadPeerContact();
-  },
-  { immediate: true },
-);
-
-const isPeerContact = computed(() => Boolean(peerContact.value) || contactSaved.value);
-
-async function handleAddContact() {
-  if (isPeerContact.value || contactSaving.value) return;
-  await initPromise;
-  const peer = peerPubkey.value;
-  if (!peer) return;
-  contactSaving.value = true;
-  error.value = "";
-  try {
-    const saved = await addPeerContact(identity.privkeyHex, identity.pubkeyHex, {
-      pubkey: peer,
-      name: displayName(peer),
-    });
-    peerContact.value = saved || null;
-    contactSaved.value = true;
-    triggerHaptic(HAPTIC.success);
-    clearTimeout(contactSavedTimer);
-    contactSavedTimer = setTimeout(() => {
-      contactSaved.value = false;
-    }, 2200);
-  } catch (err) {
-    error.value = err?.message || "Could not add this contact.";
-  } finally {
-    contactSaving.value = false;
-  }
-}
-
-function openPeerProfile() {
-  if (!peerPubkey.value) return;
-  drawerOpen.value = false;
-  router.push(`/profile/${peerPubkey.value}`);
-}
+const { contactSaving, contactSaved, isPeerContact, handleAddContact, openPeerProfile } =
+  usePeerContact({
+    identity,
+    peerPubkey,
+    isGroup,
+    displayName,
+    initPromise,
+    drawerOpen,
+    router,
+    onError: (msg) => {
+      error.value = msg;
+    },
+  });
 
 watch(
   () => group.value?.members,
@@ -316,197 +244,35 @@ function memberSeenLabel(pubkey) {
   return `Seen ${formatTimeAgo(Math.floor(ts / 1000))}`;
 }
 
-// Message processing (cached reaction mapping & edits)
-const _msgObjCache = new Map();
-function _sameReactions(a, b) {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i].emoji !== b[i].emoji || a[i].count !== b[i].count) return false;
-  }
-  return true;
-}
-
-function _sameStringList(a, b) {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
-}
-
-function _cachedMsg(newData) {
-  const prev = _msgObjCache.get(newData.id);
-  if (
-    prev &&
-    prev.id === newData.id &&
-    prev.type === newData.type &&
-    prev.text === newData.text &&
-    prev.expiresAt === newData.expiresAt &&
-    prev.status === newData.status &&
-    prev.readByPeer === newData.readByPeer &&
-    prev.readByAll === newData.readByAll &&
-    prev.editedAt === newData.editedAt &&
-    prev.template === newData.template &&
-    prev.ts === newData.ts &&
-    prev.mine === newData.mine &&
-    prev.sender === newData.sender &&
-    prev.replyTo === newData.replyTo &&
-    prev.replyExcerpt === newData.replyExcerpt &&
-    prev.error === newData.error &&
-    _sameReactions(prev.reactions, newData.reactions) &&
-    _sameStringList(prev.readBy, newData.readBy) &&
-    _sameStringList(prev.readByNames, newData.readByNames) &&
-    _sameStringList(prev.unreadByNames, newData.unreadByNames) &&
-    _sameStringList(prev.unknownByNames, newData.unknownByNames)
-  ) {
-    return prev;
-  }
-  _msgObjCache.set(newData.id, newData);
-  return newData;
-}
-
-const messages = computed(() => {
-  const rows = isGroup.value ? rawGroupMessages.value : rawDmMessages.value;
-  const active = [];
-  const reactMap = new Map();
-  const editMap = new Map();
-  const readSet = new Set();
-  const memberReadTs = isGroup.value ? collectMemberReadWatermarks(rows, selfPubkey.value) : null;
-  const groupMembers = group.value?.members || [];
-  // Fallback only: every message is stamped with its own deadline when it is
-  // sent, but a row cached before that stamp existed can still be repaired from
-  // the timer that was in force when it was written.
-  const timer = isGroup.value ? null : messenger.chatTimers[targetId.value];
-  const timerFrom = Number(timer?.updatedAt || 0);
-  const timerTtlMs = Number(timer?.ttlSec || 0) * 1000;
-
-  for (const row of rows) {
-    const kindNum = Number(row.kind ?? row.created_at_kind ?? 0);
-    if (kindNum >= 20000 && kindNum <= 29999) continue;
-    if (
-      row.isEphemeral ||
-      row.type === "signal" ||
-      row.type === "ping" ||
-      row.type === "chat-timer" ||
-      row.type === "group-invite"
-    )
-      continue;
-    if (Number(row.expiresAt || 0) > 0 && Number(row.expiresAt) <= Date.now()) continue;
-
-    const emoji = row.type === "like" ? "❤️" : row.type === "react" ? row.emoji || "❤️" : null;
-    if (emoji !== null) {
-      if (row.replyTo) {
-        if (!reactMap.has(row.replyTo)) reactMap.set(row.replyTo, new Map());
-        const emojiMap = reactMap.get(row.replyTo);
-        const senders = emojiMap.get(emoji) || [];
-        if (!senders.includes(row.sender)) emojiMap.set(emoji, [...senders, row.sender]);
-      }
-    } else if (row.type === "read") {
-      if (row.replyTo && !row.mine) readSet.add(row.replyTo);
-    } else if (row.type === "edit" && row.replaces) {
-      const prev = editMap.get(row.replaces);
-      if (!prev || Number(row.ts) > Number(prev.editedAt)) {
-        editMap.set(row.replaces, {
-          text: row.text,
-          editedAt: Number(row.ts),
-          ...(row.template !== undefined ? { template: row.template } : {}),
-        });
-      }
-    } else {
-      active.push(row);
-    }
-  }
-
-  let hasSeenRead = false;
-  const mapped = [];
-
-  for (let i = active.length - 1; i >= 0; i--) {
-    const msg = active[i];
-    const edit = editMap.get(msg.id);
-    const emojiMap = reactMap.get(msg.id);
-    const reactions = emojiMap
-      ? [...emojiMap.entries()].map(([em, senders]) => ({ emoji: em, count: senders.length }))
-      : undefined;
-
-    if (!isGroup.value && msg.mine && readSet.has(msg.id)) {
-      hasSeenRead = true;
-    }
-
-    const stampedExpiry = Number(msg.expiresAt || 0);
-    const derivedExpiry =
-      !stampedExpiry && timerTtlMs > 0 && Number(msg.ts || 0) >= timerFrom
-        ? Number(msg.ts) + timerTtlMs
-        : 0;
-
-    const groupRead =
-      isGroup.value && memberReadTs
-        ? groupReadReceiptState(
-            msg,
-            memberReadTs,
-            groupMembers,
-            selfPubkey.value,
-            displayName,
-            true,
-          )
-        : null;
-
-    mapped.push(
-      _cachedMsg({
-        ...msg,
-        ...(derivedExpiry ? { expiresAt: derivedExpiry } : {}),
-        ...(edit ? { text: edit.text, editedAt: edit.editedAt } : {}),
-        ...(edit && edit.template !== undefined ? { template: edit.template } : {}),
-        ...(reactions ? { reactions } : {}),
-        ...(!isGroup.value && msg.mine && hasSeenRead ? { readByPeer: true } : {}),
-        ...(groupRead || {}),
-      }),
-    );
-  }
-
-  mapped.reverse();
-  return mapped;
+const {
+  messages,
+  visibleMessages,
+  visibleMessagesWithSeparators,
+  hasMoreToLoad,
+  hasMoreOlder,
+  loadingOlder,
+  messagesLoading,
+  oldestTs,
+  sentCount,
+  isTrusted,
+  loadOlderMessages,
+} = useConversationMessages({
+  isGroup,
+  targetId,
+  rawDmMessages,
+  rawGroupMessages,
+  group,
+  selfPubkey,
+  peerPubkey,
+  identity,
+  initPromise,
+  displayName,
+  onError: (msg) => {
+    error.value = msg;
+  },
+  captureScrollHeight,
+  restoreScrollAfterPrepend,
 });
-
-const PAGE_SIZE = 25;
-const displayCount = ref(PAGE_SIZE);
-
-watch(targetId, () => {
-  displayCount.value = PAGE_SIZE;
-  hasMoreOlder.value = true;
-});
-
-const hasMoreLocalOlder = computed(() => messages.value.length > displayCount.value);
-
-const visibleMessages = computed(() => {
-  if (messages.value.length <= displayCount.value) {
-    return messages.value;
-  }
-  return messages.value.slice(-displayCount.value);
-});
-
-const visibleMessagesWithSeparators = computed(() => withDateSeparators(visibleMessages.value));
-const hasMoreToLoad = computed(() => hasMoreLocalOlder.value || hasMoreOlder.value);
-
-const messagesLoading = computed(() => {
-  const id = targetId.value;
-  if (!id) return false;
-  if (isGroup.value) {
-    return messenger.hydratingGroups.has(id) && rawGroupMessages.value.length === 0;
-  }
-  return messenger.hydratingRooms.has(id) && rawDmMessages.value.length === 0;
-});
-const oldestTs = computed(() =>
-  Number(visibleMessages.value[0]?.ts || visibleMessages.value[0]?.created_at || 0),
-);
-
-const sentCount = computed(() =>
-  !isGroup.value ? messages.value.filter((m) => m.mine).length : 7,
-);
-const isTrusted = computed(() => (!isGroup.value ? sentCount.value >= 7 : true));
 
 // Compose hook
 const {
@@ -653,271 +419,50 @@ async function handlePing() {
   }
 }
 
-/** A bubble reports when its attachment enters or leaves the viewport, which
- *  drives the quiet 8 s retry for attachments that failed to load. */
-function handleMediaVisibility(payload) {
-  if (!payload?.message) return;
-  setMediaVisible(payload.message, Boolean(payload.visible));
-}
+const {
+  handleAcceptCallRequest,
+  handleDeclineCallRequest,
+  handleMediaVisibility,
+  isConsecutive,
+  handleMessageExpired,
+  handleRetrySend,
+  handleMediaError,
+  startAudioCall,
+  startVideoCall,
+} = useConversationActions({
+  identity,
+  initPromise,
+  isGroup,
+  targetId,
+  peerPubkey,
+  selfPubkey,
+  callStore,
+  openCallSurface,
+  setMediaVisible,
+  handleMediaDecodeError,
+  onError: (msg) => {
+    error.value = msg;
+  },
+});
 
-/** A visible countdown reached zero. Drop the message now instead of leaving
- *  an expired copy on screen until the ten-second sweep gets to it. */
-function isConsecutive(item, prev) {
-  if (!item || !prev) return false;
-  if (item.__dateSeparator || prev.__dateSeparator) return false;
-  if (item.type === "call-event" || item.type === "call-request") return false;
-  if (prev.type === "call-event" || prev.type === "call-request") return false;
-  if ((item.mine || item.sender === selfPubkey.value) !== (prev.mine || prev.sender === selfPubkey.value)) return false;
-  if ((item.sender || "") !== (prev.sender || "")) return false;
-  const dt = Number(item.ts || 0) - Number(prev.ts || 0);
-  return dt >= 0 && dt < 5 * 60 * 1000;
-}
-
-function handleMessageExpired(message) {
-  if (isGroup.value || !message?.id) return;
-  void messenger.expireMessagesNow(targetId.value, message.id, Number(message.expiresAt || 0));
-}
-
-/** Manual resend from Message Info after the queue marked a message failed. */
-async function handleRetrySend(message) {
-  if (!message?.id) return;
-  const ok = await messenger.retryMessage(message.id);
-  if (!ok) error.value = "This message is no longer in the send queue.";
-}
-
-/** The browser could not decode an attachment it was given: repair the cached
- *  copy once, then fall back to the retry card. */
-function handleMediaError(message) {
-  if (!message?.id) return;
-  void handleMediaDecodeError(message);
-}
-
-async function startAudioCall() {
-  if (!peerPubkey.value) return;
-  await initPromise;
-  try {
-    await Promise.all([
-      callStore.startAudioCall(peerPubkey.value),
-      openCallSurface(peerPubkey.value, { requesting: "audio" }),
-    ]);
-  } catch (e) {
-    error.value = e.message || "Unable to start call.";
-  }
-}
-
-async function startVideoCall() {
-  if (!peerPubkey.value) return;
-  await initPromise;
-  try {
-    await Promise.all([
-      callStore.startVideoCall(peerPubkey.value),
-      openCallSurface(peerPubkey.value, { requesting: "video" }),
-    ]);
-  } catch (e) {
-    error.value = e.message || "Unable to start video call.";
-  }
-}
-
-// Handlers
-function handleReply(msg) {
-  replyingTo.value = msg;
-}
-
-function handleEdit(msg) {
-  editingMessage.value = msg;
-  replyingTo.value = null;
-  inputText.value = msg.text || "";
-  templateMode.value =
-    msg.template === true ? "formatted" : msg.template === false ? "plain" : "auto";
-  nextTick(() => composeRef.value?.focus?.());
-}
-
-function cancelReply() {
-  replyingTo.value = null;
-}
-
-async function handleReact({ message, emoji }) {
-  await initPromise;
-  if (sending.value || uploadLoading.value || isRecording.value) return;
-  try {
-    if (isGroup.value) {
-      await messenger.sendGroupMessage(identity, targetId.value, {
-        type: "react",
-        emoji,
-        replyTo: message.id,
-      });
-    } else {
-      if (!peerPubkey.value) return;
-      await messenger.sendDirectMessage(identity, peerPubkey.value, {
-        type: "react",
-        emoji,
-        replyTo: message.id,
-        ts: Date.now(),
-      });
-    }
-  } catch (e) {
-    error.value = e.message || "Unable to send reaction.";
-  }
-}
-
-/**
- * A failed send usually means the relays refused the event. Relay health never
- * removes a relay from the send path, so tell the user when observed traffic
- * already grades a configured relay poor; otherwise the error looks random.
- */
-async function withRelayHint(message) {
-  try {
-    const poor = await getUnhealthyConfiguredRelays();
-    if (!poor.length) return message;
-    return `${message} ${poor.length} configured ${poor.length === 1 ? "relay is" : "relays are"} failing — check Settings › Relays.`;
-  } catch {
-    return message;
-  }
-}
-
-async function sendMessage() {
-  await initPromise;
-  const text = inputText.value.trim();
-  if (!text || sending.value || uploadLoading.value || isRecording.value) return;
-
-  const templateValue =
-    templateMode.value === "formatted" ? true : templateMode.value === "plain" ? false : undefined;
-
-  if (!isGroup.value && editingMessage.value) {
-    const payload = {
-      type: "edit",
-      replaces: editingMessage.value.id,
-      text,
-      template: templateValue === undefined ? null : templateValue,
-      ts: Date.now(),
-    };
-    inputText.value = "";
-    const prevEditing = editingMessage.value;
-    const prevMode = templateMode.value;
-    editingMessage.value = null;
-    try {
-      await messenger.sendDirectMessage(identity, peerPubkey.value, payload);
-      templateMode.value = "auto";
-    } catch (e) {
-      editingMessage.value = prevEditing;
-      inputText.value = text;
-      templateMode.value = prevMode;
-      error.value = await withRelayHint(e.message || "Unable to edit message.");
-    }
-    return;
-  }
-
-  error.value = "";
-  sending.value = true;
-  triggerHaptic(HAPTIC.send);
-  const replyMeta = buildReplyMeta(replyingTo.value);
-  inputText.value = "";
-  replyingTo.value = null;
-
-  try {
-    // The composer unlocks the moment the optimistic row renders — the
-    // IndexedDB write and relay push continue in the background, so a busy
-    // store or a slow relay never holds the input. Rapid sends run
-    // concurrently; rows carry distinct ids and order by timestamp.
-    const unlock = () => {
-      sending.value = false;
-    };
-    if (isGroup.value) {
-      await messenger.sendGroupMessage(
-        identity,
-        targetId.value,
-        {
-          type: "text",
-          text,
-          ...(templateValue !== undefined ? { template: templateValue } : {}),
-          ...replyMeta,
-        },
-        { onOptimistic: unlock },
-      );
-    } else {
-      await messenger.sendDirectMessage(
-        identity,
-        peerPubkey.value,
-        {
-          type: "text",
-          text,
-          ...(templateValue !== undefined ? { template: templateValue } : {}),
-          ts: Date.now(),
-          ...replyMeta,
-        },
-        { onOptimistic: unlock },
-      );
-    }
-    templateMode.value = "auto";
-  } catch (e) {
-    error.value = await withRelayHint(e.message || "Unable to send message.");
-    // The user may already be typing the next message; only restore when the
-    // input is still empty.
-    if (!inputText.value) inputText.value = text;
-  } finally {
-    sending.value = false;
-  }
-}
-
-async function loadOlderMessages() {
-  if (loadingOlder.value) return;
-  const prevScrollHeight = captureScrollHeight();
-
-  // 1. If more messages are already cached locally, expand the windowed view
-  if (hasMoreLocalOlder.value) {
-    displayCount.value = Math.min(messages.value.length, displayCount.value + PAGE_SIZE);
-    nextTick(() => restoreScrollAfterPrepend(prevScrollHeight));
-    return;
-  }
-
-  // 2. Otherwise query older messages from local database / Rabta relay
-  await initPromise;
-  if (!oldestTs.value) return;
-  loadingOlder.value = true;
-
-  const readOlderFromCache = async () => {
-    if (isGroup.value) {
-      const result = await groupsApi.loadOlderGroupMessages(
-        identity,
-        targetId.value,
-        oldestTs.value,
-      );
-      const rows = result.messages || [];
-      if (rows.length) await messenger.refreshGroupFromDexie(targetId.value);
-      return { rows, hasMore: result.hasMore };
-    }
-    if (!peerPubkey.value) return { rows: [], hasMore: false };
-    const { messages: rows } = (await api.getOlderDirectMessages?.(
-      identity.privkeyHex,
-      identity.pubkeyHex,
-      peerPubkey.value,
-      oldestTs.value,
-    )) || { messages: [] };
-    if (rows.length) {
-      for (const row of rows) {
-        await messenger.ingestRoomRow(targetId.value, peerPubkey.value, row);
-      }
-      await messenger.refreshRoomFromDexie(targetId.value);
-    }
-    return { rows, hasMore: rows.length > 0 };
-  };
-
-  try {
-    let result = await readOlderFromCache();
-    if (!result.rows.length) {
-      // Nothing older is cached yet: ask the engine for one deep-backfill cycle,
-      // then read Dexie again.
-      await requestEngineSync({ timeoutMs: 8000 });
-      result = await readOlderFromCache();
-    }
-    if (!result.rows.length || !result.hasMore) hasMoreOlder.value = false;
-  } catch (e) {
-    error.value = e.message || "Unable to load older messages.";
-  } finally {
-    loadingOlder.value = false;
-    nextTick(() => restoreScrollAfterPrepend(prevScrollHeight));
-  }
-}
+const { sending, handleReply, handleEdit, cancelReply, handleReact, sendMessage } =
+  useConversationSend({
+    identity,
+    initPromise,
+    isGroup,
+    targetId,
+    peerPubkey,
+    inputText,
+    templateMode,
+    replyingTo,
+    editingMessage,
+    composeRef,
+    uploadLoading,
+    isRecording,
+    onError: (msg) => {
+      error.value = msg;
+    },
+  });
 
 // Watchers
 watch(
@@ -930,105 +475,22 @@ watch(
   { immediate: true },
 );
 
-// Read receipt watcher for DM
-const processedReceiptIds = new Set();
-const ONE_HOUR_MS = 60 * 60 * 1000;
-const GROUP_RECEIPT_DEBOUNCE_MS = 1500;
-
-watch(
-  () => messages.value.length,
-  (newLen, oldLen) => {
-    if (isGroup.value || !peerPubkey.value || !identity.pubkeyHex) return;
-    const msgs = messages.value;
-    if (!msgs || msgs.length === 0) return;
-
-    const peerMsgs = msgs.filter(
-      (m) =>
-        !m.mine &&
-        (m.type === "text" || m.type === "media" || m.type === "voice" || m.type === "call-event"),
-    );
-
-    if (oldLen === undefined) {
-      for (let i = 0; i < peerMsgs.length - 1; i++) {
-        processedReceiptIds.add(peerMsgs[i].id);
-      }
-    }
-
-    const peer = peerPubkey.value;
-    const now = Date.now();
-    const sender = { privkeyHex: identity.privkeyHex, pubkeyHex: identity.pubkeyHex };
-
-    for (const m of peerMsgs) {
-      if (!processedReceiptIds.has(m.id)) {
-        processedReceiptIds.add(m.id);
-        const msgTs = Number(m.ts || m.created_at || 0);
-        if (msgTs && now - msgTs > ONE_HOUR_MS) {
-          continue;
-        }
-        void messenger
-          .sendDirectMessage(sender, peer, {
-            type: "read",
-            replyTo: m.id,
-            ts: Date.now(),
-          })
-          .catch(() => {});
-      }
-    }
-  },
-  { immediate: true },
-);
-
-const lastVisibleMsgTs = computed(() => latestVisibleChatTs(messages.value));
-
-let groupReceiptTimer = null;
-let pendingGroupReceipt = null;
-
-function clearGroupReceiptTimer() {
-  if (groupReceiptTimer) {
-    clearTimeout(groupReceiptTimer);
-    groupReceiptTimer = null;
-  }
-}
-
-function flushGroupReadReceipt() {
-  const pending = pendingGroupReceipt;
-  pendingGroupReceipt = null;
-  clearGroupReceiptTimer();
-  if (!pending?.groupId || !pending.lastReadTs || !identity.pubkeyHex) return;
-  messenger.sendGroupReadReceipt(identity, pending.groupId, pending.lastReadTs);
-}
-
-function scheduleGroupReadReceipt(groupId, lastReadTs) {
-  const now = Date.now();
-  if (!groupId || !lastReadTs || now - lastReadTs > ONE_HOUR_MS) return;
-  pendingGroupReceipt = { groupId, lastReadTs };
-  if (groupReceiptTimer) return;
-  groupReceiptTimer = setTimeout(() => {
-    groupReceiptTimer = null;
-    flushGroupReadReceipt();
-  }, GROUP_RECEIPT_DEBOUNCE_MS);
-}
-
-watch(
-  [isGroup, targetId, lastVisibleMsgTs, () => identity.pubkeyHex, isActiveMember],
-  ([grp, id, lastReadTs, pk, active], previous) => {
-    const prevId = previous?.[1];
-    if (prevId && prevId !== id) flushGroupReadReceipt();
-    if (!grp || !id || !pk || !active) return;
-    const others = (group.value?.members || []).filter((m) => m && m !== selfPubkey.value);
-    if (!others.length) return;
-    scheduleGroupReadReceipt(id, lastReadTs);
-  },
-  { immediate: true },
-);
+useConversationReceipts({
+  messages,
+  isGroup,
+  targetId,
+  peerPubkey,
+  identity,
+  group,
+  selfPubkey,
+  isActiveMember,
+});
 
 onBeforeUnmount(() => {
-  flushGroupReadReceipt();
   messenger.setActiveConversation("");
   cleanupCompose();
   clearTimeout(pingSentTimer);
   clearTimeout(pingCooldownTimer);
-  clearTimeout(contactSavedTimer);
 });
 </script>
 
