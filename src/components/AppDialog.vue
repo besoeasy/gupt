@@ -109,10 +109,10 @@ watch(
   }
 }
 
-/* The backdrop is its own box outside the dialog; callers can recolour it
-   through the two custom properties. */
+/* Most callers paint their own scrim inside the dialog, so the native
+   backdrop stays transparent unless a caller asks for one. */
 .app-dialog::backdrop {
-  background: var(--app-dialog-backdrop, color-mix(in oklab, #000 58%, transparent));
+  background: var(--app-dialog-backdrop, transparent);
   -webkit-backdrop-filter: var(--app-dialog-backdrop-filter, none);
   backdrop-filter: var(--app-dialog-backdrop-filter, none);
   overflow: hidden;

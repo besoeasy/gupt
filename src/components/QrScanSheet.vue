@@ -85,7 +85,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AppDialog :open="open" class="qr-scan" aria-label="Scan a QR code" @close="close">
+  <AppDialog :open="open" aria-label="Scan a QR code" @close="close">
+    <div class="qr-scan">
         <video
           ref="videoEl"
           class="qr-scan__video"
@@ -197,6 +198,7 @@ onBeforeUnmount(() => {
           class="qr-scan__file"
           @change="onFile"
         />
+    </div>
   </AppDialog>
 </template>
 
@@ -214,14 +216,14 @@ onBeforeUnmount(() => {
   --scan-scrim: rgba(0, 0, 0, 0.58);
   --scan-scrim-strong: rgba(0, 0, 0, 0.82);
   --scan-glow: rgba(255, 255, 255, 0.8);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
   flex-direction: column;
   overflow: hidden;
   color: var(--app-qr-paper);
   background: var(--app-qr-ink);
-}
-
-.qr-scan[open] {
-  display: flex;
 }
 
 @supports (color: color-mix(in lab, red, red)) {
