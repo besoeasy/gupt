@@ -105,15 +105,38 @@ const modeOptions = [
 const showFormatMenu = ref(false);
 const showPreview = ref(false);
 const showTimerMenu = ref(false);
+// With Popover + anchor positioning the browser handles dismissal and
+// placement; without it the old absolute menus and document listeners remain.
+const canAnchor = typeof CSS !== "undefined" && CSS.supports("anchor-name: --a");
+
+function hidePopover(el) {
+  if (el?.matches(":popover-open")) el.hidePopover();
+}
+
+function onFormatToggle(event) {
+  showFormatMenu.value = event.newState === "open";
+  if (showFormatMenu.value) showPreview.value = false;
+}
+
+function onTimerToggle(event) {
+  showTimerMenu.value = event.newState === "open";
+  if (showTimerMenu.value) showPreview.value = false;
+}
+
+function onAttachToggle(event) {
+  showAttachMenu.value = event.newState === "open";
+}
 
 const timerLabel = computed(() => chatTimerLabel(props.timerSec));
 const timerIsDefault = computed(() => props.timerSec === CHAT_TIMER_DEFAULT_SEC);
 
 function closeTimerMenu() {
+  if (canAnchor) hidePopover(timerMenuRef.value);
   showTimerMenu.value = false;
 }
 
 function toggleTimerMenu() {
+  if (canAnchor) return; // popovertarget already toggled it
   showTimerMenu.value = !showTimerMenu.value;
   if (showTimerMenu.value) {
     closeAttachMenu();
@@ -128,10 +151,12 @@ function selectTimer(sec) {
 }
 
 function closeFormatMenu() {
+  if (canAnchor) hidePopover(formatMenuRef.value);
   showFormatMenu.value = false;
 }
 
 function toggleFormatMenu() {
+  if (canAnchor) return; // popovertarget already toggled it
   showFormatMenu.value = !showFormatMenu.value;
   if (showFormatMenu.value) closeAttachMenu();
   closeTimerMenu();
@@ -258,6 +283,7 @@ const ATTACH_MENU_TIMEOUT_MS = 10_000;
 let attachMenuTimer = null;
 
 function closeAttachMenu() {
+  if (canAnchor) hidePopover(attachMenuRef.value);
   showAttachMenu.value = false;
   if (attachMenuTimer) {
     clearTimeout(attachMenuTimer);
@@ -266,19 +292,23 @@ function closeAttachMenu() {
 }
 
 function toggleAttachMenu() {
+  if (canAnchor) return; // popovertarget already toggled it
   showAttachMenu.value = !showAttachMenu.value;
   if (showAttachMenu.value) {
     closeFormatMenu();
     closeTimerMenu();
-    if (attachMenuTimer) clearTimeout(attachMenuTimer);
-    attachMenuTimer = setTimeout(() => {
-      showAttachMenu.value = false;
-      attachMenuTimer = null;
-    }, ATTACH_MENU_TIMEOUT_MS);
-  } else {
-    closeAttachMenu();
   }
 }
+
+// The attach menu still times out on its own, whichever way it was opened.
+watch(showAttachMenu, (open) => {
+  if (attachMenuTimer) clearTimeout(attachMenuTimer);
+  attachMenuTimer = open
+    ? setTimeout(() => {
+        closeAttachMenu();
+      }, ATTACH_MENU_TIMEOUT_MS)
+    : null;
+});
 
 function triggerFileInput() {
   closeAttachMenu();
@@ -361,7 +391,7 @@ function onComposeEscape(e) {
 }
 
 onMounted(() => {
-  if (menusBound) return;
+  if (menusBound || canAnchor) return;
   menusBound = true;
   document.addEventListener("pointerdown", onComposePointerDown, true);
   document.addEventListener("keydown", onComposeEscape);
@@ -769,17 +799,14 @@ defineExpose({
       class="chat-compose-bar__input-card"
     >
       <!-- Formatting menu -->
-      <Transition
-        enter-active-class="chat-compose-bar__enter-active-class"
-        enter-from-class="chat-compose-bar__enter-from-class"
-        leave-active-class="chat-compose-bar__leave-active-class"
-        leave-from-class="chat-compose-bar__leave-from-class"
+      <div
+        ref="formatMenuRef"
+        id="compose-format-menu"
+        :popover="canAnchor ? 'auto' : undefined"
+        v-show="canAnchor || showFormatMenu"
+        class="chat-compose-bar__format-menu"
+        @toggle="onFormatToggle"
       >
-        <div
-          v-if="showFormatMenu"
-          ref="formatMenuRef"
-          class="chat-compose-bar__format-menu"
-        >
           <div class="chat-compose-bar__format-head">
             <span class="chat-compose-bar__format-title">
               Format
@@ -842,21 +869,17 @@ defineExpose({
           >
             {{ formatHint }}
           </p>
-        </div>
-      </Transition>
+      </div>
 
       <!-- Message timer picker (opens from the timer chip in the footer) -->
-      <Transition
-        enter-active-class="chat-compose-bar__enter-active-class-2"
-        enter-from-class="chat-compose-bar__enter-from-class-2"
-        leave-active-class="chat-compose-bar__leave-active-class-2"
-        leave-from-class="chat-compose-bar__leave-from-class-2"
+      <div
+        ref="timerMenuRef"
+        id="compose-timer-menu"
+        :popover="canAnchor ? 'auto' : undefined"
+        v-show="canAnchor || showTimerMenu"
+        class="chat-compose-bar__timer-menu"
+        @toggle="onTimerToggle"
       >
-        <div
-          v-if="showTimerMenu"
-          ref="timerMenuRef"
-          class="chat-compose-bar__timer-menu"
-        >
           <div class="chat-compose-bar__timer-head">
             <span class="chat-compose-bar__timer-title">
               Message Timer
@@ -877,8 +900,7 @@ defineExpose({
           <p class="chat-compose-bar__timer-hint">
             New messages disappear after the chosen time. Both sides share the latest change.
           </p>
-        </div>
-      </Transition>
+      </div>
 
       <!-- Formatting preview -->
       <div
@@ -933,52 +955,48 @@ defineExpose({
             class="chat-compose-bar__button-attach-image"
             title="Attach image or file"
             aria-label="Attach image or file"
-            aria-haspopup="menu"
+            :popovertarget="canAnchor ? 'compose-attach-menu' : undefined"
             :aria-expanded="showAttachMenu"
           >
             <Plus class="chat-compose-bar__plus" :stroke-width="1.8" />
           </button>
 
-          <Transition
-            enter-active-class="chat-compose-bar__enter-active-class-3"
-            enter-from-class="chat-compose-bar__enter-from-class-3"
-            leave-active-class="chat-compose-bar__leave-active-class-3"
-            leave-from-class="chat-compose-bar__leave-from-class-3"
+          <div
+            ref="attachMenuRef"
+            id="compose-attach-menu"
+            :popover="canAnchor ? 'auto' : undefined"
+            v-show="canAnchor || showAttachMenu"
+            class="chat-compose-bar__attach-menu"
+            @toggle="onAttachToggle"
           >
-            <div
-              v-if="showAttachMenu"
-              ref="attachMenuRef"
-              class="chat-compose-bar__attach-menu"
+            <button
+              type="button"
+              @click="triggerImageInput"
+              class="chat-compose-bar__button-send-images"
+              title="Send images"
             >
-              <button
-                type="button"
-                @click="triggerImageInput"
-                class="chat-compose-bar__button-send-images"
-                title="Send images"
-              >
-                <ImagePlus class="chat-compose-bar__image-plus" :stroke-width="1.8" />
-                Image
-              </button>
-              <button
-                type="button"
-                @click="triggerFileInput"
-                class="chat-compose-bar__button-attach-files"
-                title="Attach files"
-              >
-                <Paperclip class="chat-compose-bar__paperclip" :stroke-width="1.8" />
-                File
-              </button>
-              <button
-                type="button"
-                @click="triggerLocationShare"
-                class="chat-compose-bar__button-share-your"
-                title="Share your location"
-              >
-                <MapPin class="chat-compose-bar__map-pin-2" :stroke-width="1.8" />
-                Location
-              </button>
-            </div>
-          </Transition>
+              <ImagePlus class="chat-compose-bar__image-plus" :stroke-width="1.8" />
+              Image
+            </button>
+            <button
+              type="button"
+              @click="triggerFileInput"
+              class="chat-compose-bar__button-attach-files"
+              title="Attach files"
+            >
+              <Paperclip class="chat-compose-bar__paperclip" :stroke-width="1.8" />
+              File
+            </button>
+            <button
+              type="button"
+              @click="triggerLocationShare"
+              class="chat-compose-bar__button-share-your"
+              title="Share your location"
+            >
+              <MapPin class="chat-compose-bar__map-pin-2" :stroke-width="1.8" />
+              Location
+            </button>
+          </div>
 
           <button
             type="button"
@@ -993,7 +1011,7 @@ defineExpose({
             class="chat-compose-bar__button-format-message"
             title="Format message"
             aria-label="Format message"
-            aria-haspopup="menu"
+            :popovertarget="canAnchor ? 'compose-format-menu' : undefined"
             :aria-expanded="showFormatMenu"
           >
             <Type class="chat-compose-bar__type" :stroke-width="1.8" />
@@ -1037,7 +1055,7 @@ defineExpose({
             class="chat-compose-bar__button-message-timer"
             title="Message timer"
             aria-label="Message timer"
-            aria-haspopup="menu"
+            :popovertarget="canAnchor ? 'compose-timer-menu' : undefined"
             :aria-expanded="showTimerMenu"
           >
             <Timer class="chat-compose-bar__timer" :stroke-width="1.8" />
@@ -1263,6 +1281,45 @@ defineExpose({
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
+/* Popover mode: menus live in the top layer, tethered to their trigger with
+   anchor positioning where the browser supports it. Without it they keep the
+   absolute placement above. */
+.chat-compose-bar__button-attach-image {
+  anchor-name: --compose-attach;
+}
+.chat-compose-bar__button-format-message {
+  anchor-name: --compose-format;
+}
+.chat-compose-bar__button-message-timer {
+  anchor-name: --compose-timer;
+}
+
+@supports (position-area: block-start) {
+  .chat-compose-bar__format-menu,
+  .chat-compose-bar__timer-menu,
+  .chat-compose-bar__attach-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0.5rem;
+    color: var(--app-text);
+    overflow: visible;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .chat-compose-bar__format-menu {
+    position-anchor: --compose-format;
+  }
+
+  .chat-compose-bar__timer-menu {
+    position-anchor: --compose-timer;
+  }
+
+  .chat-compose-bar__attach-menu {
+    position-anchor: --compose-attach;
+  }
+}
+
 .chat-compose-bar__format-badge {
   position: absolute;
   top: -0.125rem;
