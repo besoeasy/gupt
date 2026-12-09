@@ -1,37 +1,32 @@
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
+import { ref, computed, watch, nextTick } from "vue";
 import {
   Mic,
   Paperclip,
   ImagePlus,
   Plus,
   SendHorizontal,
-  Square,
   X,
   MapPin,
-  Bold,
-  Italic,
-  Strikethrough,
-  Code,
-  List,
-  Quote,
-  Link as LinkIcon,
-  MousePointerClick,
   Type,
   Eye,
   Timer,
 } from "@/icons";
-import { formatDuration } from "@/lib/chatUtils";
-import { formatCoords, formatAccuracy, LOCATION_PRECISION } from "@/lib/location";
-import { applyFormatAction } from "@/lib/formatInsert";
 import { isComposingKeydown } from "@/lib/composeInput";
-import { messagePlainText, resolveMessageFormat } from "@/lib/messageFormat";
 import {
   CHAT_TIMER_DEFAULT_SEC,
   chatTimerLabel,
 } from "@/lib/chatTimer";
-import RoboAvatar from "@/components/RoboAvatar.vue";
-import ChatMessageBody from "@/components/chatv2/ChatMessageBody.vue";
+import { useComposeBarMenus } from "@/composables/useComposeBarMenus";
+import { useComposeBarMentions } from "@/composables/useComposeBarMentions";
+import { useComposeBarFiles } from "@/composables/useComposeBarFiles";
+import { useComposeBarFormat } from "@/composables/useComposeBarFormat";
+import ChatComposeReplyBanner from "@/components/chatv2/ChatComposeReplyBanner.vue";
+import ChatComposeMentionMenu from "@/components/chatv2/ChatComposeMentionMenu.vue";
+import ChatComposeUploadStatus from "@/components/chatv2/ChatComposeUploadStatus.vue";
+import ChatComposeRecordingBar from "@/components/chatv2/ChatComposeRecordingBar.vue";
+import ChatComposeLocationDraft from "@/components/chatv2/ChatComposeLocationDraft.vue";
+import ChatComposePreview from "@/components/chatv2/ChatComposePreview.vue";
 import ChatTimerPresetGrid from "@/components/chatv2/ChatTimerPresetGrid.vue";
 
 const props = defineProps({
@@ -64,17 +59,7 @@ const emit = defineEmits([
   "cancel-location",
 ]);
 
-const fileInputRef = ref(null);
-const imageInputRef = ref(null);
 const textareaRef = ref(null);
-// Menu panels and their triggers: a pointer outside both closes them, but a
-// click on the trigger must fall through to its own toggle.
-const formatMenuRef = ref(null);
-const timerMenuRef = ref(null);
-const attachMenuRef = ref(null);
-const formatButtonRef = ref(null);
-const timerButtonRef = ref(null);
-const attachButtonRef = ref(null);
 
 const text = defineModel({ type: String, default: "" });
 
@@ -83,118 +68,99 @@ const templateMode = computed({
   set: (val) => emit("update:templateMode", val),
 });
 
-const formatActions = [
-  { id: "bold", label: "Bold", hint: "**bold**", icon: Bold },
-  { id: "italic", label: "Italic", hint: "*italic*", icon: Italic },
-  { id: "strike", label: "Strikethrough", hint: "~~strike~~", icon: Strikethrough },
-  { id: "code", label: "Inline code", hint: "`code`", icon: Code },
-  { id: "list", label: "List", hint: "- item", icon: List },
-  { id: "quote", label: "Quote", hint: "> quote", icon: Quote },
-  { id: "link", label: "Link", hint: "[label](https://…)", icon: LinkIcon },
-  { id: "button", label: "Button", hint: '{{button "Label" https://…}}', icon: MousePointerClick },
-];
+// Popover menus, their triggers and the formatting preview panel. The menu
+// element/button refs stay bound from this template; the composable owns the
+// open/close state, popover dismissal and the outside-pointer fallback.
+const {
+  canAnchor,
+  formatMenuRef,
+  timerMenuRef,
+  attachMenuRef,
+  formatButtonRef,
+  timerButtonRef,
+  attachButtonRef,
+  showFormatMenu,
+  showTimerMenu,
+  showAttachMenu,
+  showPreview,
+  onFormatToggle,
+  onTimerToggle,
+  onAttachToggle,
+  closeFormatMenu,
+  closeTimerMenu,
+  closeAttachMenu,
+  toggleFormatMenu,
+  toggleTimerMenu,
+  toggleAttachMenu,
+  togglePreview,
+} = useComposeBarMenus({
+  textareaRef,
+  isRecording: () => props.isRecording,
+});
 
-const formatHint = '**bold** · *italic* · `code` · - list · > quote · {{button "Label" https://…}}';
+const {
+  showMentions,
+  filteredMentions,
+  selectedMentionIdx,
+  checkMentions,
+  insertMention,
+  handleMentionKeydown,
+} = useComposeBarMentions({
+  text,
+  textareaRef,
+  mentionableUsers: () => props.mentionableUsers,
+});
 
-const modeOptions = [
-  { id: "auto", label: "Auto" },
-  { id: "formatted", label: "Formatted" },
-  { id: "plain", label: "Plain" },
-];
+const {
+  fileInputRef,
+  imageInputRef,
+  triggerFileInput,
+  triggerImageInput,
+  onFileChange,
+  onImageChange,
+  onPaste,
+} = useComposeBarFiles({
+  closeAttachMenu,
+  onFilesSelected: (files) =>
+    emit("file-selected", files.length === 1 ? files[0] : files),
+});
 
-const showFormatMenu = ref(false);
-const showPreview = ref(false);
-const showTimerMenu = ref(false);
-// With Popover + anchor positioning the browser handles dismissal and
-// placement; without it the old absolute menus and document listeners remain.
-const canAnchor = typeof CSS !== "undefined" && CSS.supports("anchor-name: --a");
-
-function hidePopover(el) {
-  if (el?.matches(":popover-open")) el.hidePopover();
-}
-
-function onFormatToggle(event) {
-  showFormatMenu.value = event.newState === "open";
-  if (showFormatMenu.value) showPreview.value = false;
-}
-
-function onTimerToggle(event) {
-  showTimerMenu.value = event.newState === "open";
-  if (showTimerMenu.value) showPreview.value = false;
-}
-
-function onAttachToggle(event) {
-  showAttachMenu.value = event.newState === "open";
-}
+const { formatActions, formatHint, modeOptions, applyFormat, previewInfo } =
+  useComposeBarFormat({
+    text,
+    textareaRef,
+    templateMode,
+    showPreview,
+    closeFormatMenu,
+    adjustTextareaHeight,
+  });
 
 const timerLabel = computed(() => chatTimerLabel(props.timerSec));
 const timerIsDefault = computed(() => props.timerSec === CHAT_TIMER_DEFAULT_SEC);
-
-function closeTimerMenu() {
-  if (canAnchor) hidePopover(timerMenuRef.value);
-  showTimerMenu.value = false;
-}
-
-function toggleTimerMenu() {
-  if (canAnchor) return; // popovertarget already toggled it
-  showTimerMenu.value = !showTimerMenu.value;
-  if (showTimerMenu.value) {
-    closeAttachMenu();
-    closeFormatMenu();
-    showPreview.value = false;
-  }
-}
 
 function selectTimer(sec) {
   closeTimerMenu();
   emit("update:timer", sec);
 }
 
-function closeFormatMenu() {
-  if (canAnchor) hidePopover(formatMenuRef.value);
-  showFormatMenu.value = false;
+function triggerLocationShare() {
+  closeAttachMenu();
+  emit("request-location");
 }
 
-function toggleFormatMenu() {
-  if (canAnchor) return; // popovertarget already toggled it
-  showFormatMenu.value = !showFormatMenu.value;
-  if (showFormatMenu.value) closeAttachMenu();
-  closeTimerMenu();
-}
-
-function togglePreview() {
-  showPreview.value = !showPreview.value;
-}
-
-function applyFormat(action) {
+function adjustTextareaHeight() {
+  // Supporting browsers grow the field from its content in CSS; only measure
+  // in the ones that ignore field-sizing.
+  if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) return;
   const el = textareaRef.value;
-  const start = el?.selectionStart ?? text.value.length;
-  const end = el?.selectionEnd ?? start;
-  const result = applyFormatAction(text.value, start, end, action);
-  text.value = result.text;
-  closeFormatMenu();
-  nextTick(() => {
-    const node = textareaRef.value;
-    if (!node) return;
-    node.focus();
-    node.setSelectionRange(result.selectionStart, result.selectionEnd);
-    adjustTextareaHeight();
-  });
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${Math.min(Math.max(el.scrollHeight, 40), 140)}px`;
 }
 
-const previewInfo = computed(() => {
-  if (!showPreview.value || !text.value.trim()) return null;
-  return resolveMessageFormat({
-    text: text.value,
-    template:
-      templateMode.value === "formatted" ? true : templateMode.value === "plain" ? false : null,
-  });
-});
-
-const replyPreview = computed(() => {
-  const message = props.replyingTo;
-  if (!message) return "";
-  return messagePlainText(message).trim() || message.replyExcerpt || "Attachment";
+watch(text, () => {
+  nextTick(() => adjustTextareaHeight());
+  checkMentions();
 });
 
 function handleKeydown(e) {
@@ -220,31 +186,7 @@ function handleKeydown(e) {
     }
   }
 
-  if (showMentions.value) {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      selectedMentionIdx.value = (selectedMentionIdx.value + 1) % filteredMentions.value.length;
-      return;
-    }
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      selectedMentionIdx.value =
-        (selectedMentionIdx.value - 1 + filteredMentions.value.length) %
-        filteredMentions.value.length;
-      return;
-    }
-    if (e.key === "Enter" || e.key === "Tab") {
-      e.preventDefault();
-      if (filteredMentions.value[selectedMentionIdx.value]) {
-        insertMention(filteredMentions.value[selectedMentionIdx.value]);
-      }
-      return;
-    }
-    if (e.key === "Escape") {
-      showMentions.value = false;
-      return;
-    }
-  }
+  if (handleMentionKeydown(e)) return;
 
   if (e.key === "Escape") {
     if (showTimerMenu.value) {
@@ -277,268 +219,6 @@ function handleSend() {
   nextTick(() => adjustTextareaHeight());
 }
 
-// Attach menu: single toggle button revealing Image / File options
-const showAttachMenu = ref(false);
-const ATTACH_MENU_TIMEOUT_MS = 10_000;
-let attachMenuTimer = null;
-
-function closeAttachMenu() {
-  if (canAnchor) hidePopover(attachMenuRef.value);
-  showAttachMenu.value = false;
-  if (attachMenuTimer) {
-    clearTimeout(attachMenuTimer);
-    attachMenuTimer = null;
-  }
-}
-
-function toggleAttachMenu() {
-  if (canAnchor) return; // popovertarget already toggled it
-  showAttachMenu.value = !showAttachMenu.value;
-  if (showAttachMenu.value) {
-    closeFormatMenu();
-    closeTimerMenu();
-  }
-}
-
-// The attach menu still times out on its own, whichever way it was opened.
-watch(showAttachMenu, (open) => {
-  if (attachMenuTimer) clearTimeout(attachMenuTimer);
-  attachMenuTimer = open
-    ? setTimeout(() => {
-        closeAttachMenu();
-      }, ATTACH_MENU_TIMEOUT_MS)
-    : null;
-});
-
-function triggerFileInput() {
-  closeAttachMenu();
-  fileInputRef.value?.click();
-}
-
-function triggerImageInput() {
-  closeAttachMenu();
-  imageInputRef.value?.click();
-}
-
-function triggerLocationShare() {
-  closeAttachMenu();
-  emit("request-location");
-}
-
-const locationLabel = computed(() => props.locationDraft?.label || "");
-const locationCoordsText = computed(() => {
-  const draft = props.locationDraft;
-  if (!draft?.lat || !draft?.lon) return "";
-  const shown =
-    draft.precision === LOCATION_PRECISION.APPROXIMATE
-      ? draft.snapped
-      : { lat: draft.lat, lon: draft.lon };
-  const base = formatCoords(shown.lat, shown.lon);
-  const accuracy =
-    draft.precision === LOCATION_PRECISION.APPROXIMATE
-      ? "~1km grid"
-      : formatAccuracy(draft.accuracy);
-  return accuracy ? `${base} · ${accuracy}` : base;
-});
-
-watch(
-  () => props.isRecording,
-  (rec) => {
-    if (rec) {
-      closeAttachMenu();
-      closeFormatMenu();
-      closeTimerMenu();
-    }
-  },
-);
-
-// A menu is dismissed by the same gestures that dismiss a native popover:
-// a pointer anywhere outside it, or Escape. Both listen on the document,
-// because once a trigger has focus the textarea no longer sees the key.
-let menusBound = false;
-
-function anyComposeMenuOpen() {
-  return showFormatMenu.value || showTimerMenu.value || showAttachMenu.value;
-}
-
-function isWithinMenuOrTrigger(target) {
-  if (!target) return false;
-  return [
-    formatMenuRef.value,
-    timerMenuRef.value,
-    attachMenuRef.value,
-    formatButtonRef.value,
-    timerButtonRef.value,
-    attachButtonRef.value,
-  ].some((el) => el && typeof el.contains === "function" && el.contains(target));
-}
-
-function onComposePointerDown(e) {
-  if (!anyComposeMenuOpen()) return;
-  if (isWithinMenuOrTrigger(e.target)) return;
-  closeAttachMenu();
-  closeFormatMenu();
-  closeTimerMenu();
-}
-
-function onComposeEscape(e) {
-  if (e.key !== "Escape" || !anyComposeMenuOpen()) return;
-  e.preventDefault();
-  closeAttachMenu();
-  closeFormatMenu();
-  closeTimerMenu();
-  textareaRef.value?.focus?.();
-}
-
-onMounted(() => {
-  if (menusBound || canAnchor) return;
-  menusBound = true;
-  document.addEventListener("pointerdown", onComposePointerDown, true);
-  document.addEventListener("keydown", onComposeEscape);
-});
-
-onUnmounted(() => {
-  if (menusBound) {
-    menusBound = false;
-    document.removeEventListener("pointerdown", onComposePointerDown, true);
-    document.removeEventListener("keydown", onComposeEscape);
-  }
-  closeAttachMenu();
-  closeFormatMenu();
-  closeTimerMenu();
-});
-
-const ANIMATED_TYPES = new Set(["image/gif", "image/webp", "image/avif"]);
-
-function filesFromInput(e) {
-  return Array.from(e.target?.files || []);
-}
-
-async function prepareImageFile(file) {
-  if (ANIMATED_TYPES.has(file.type)) return file;
-  try {
-    const bitmap = await createImageBitmap(file);
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext("2d").drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const blob = await new Promise((resolve) => {
-      canvas.toBlob(resolve, "image/jpeg", 0.92);
-    });
-    if (!blob) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), {
-      type: "image/jpeg",
-      lastModified: Date.now(),
-    });
-  } catch {
-    return file;
-  }
-}
-
-function emitFiles(files) {
-  if (!files.length) return;
-  emit("file-selected", files.length === 1 ? files[0] : files);
-}
-
-function onFileChange(e) {
-  const files = filesFromInput(e);
-  e.target.value = "";
-  emitFiles(files);
-}
-
-async function onImageChange(e) {
-  const picked = filesFromInput(e);
-  e.target.value = "";
-  if (!picked.length) return;
-  const prepared = [];
-  for (const file of picked) {
-    prepared.push(await prepareImageFile(file));
-  }
-  emitFiles(prepared);
-}
-
-function adjustTextareaHeight() {
-  // Supporting browsers grow the field from its content in CSS; only measure
-  // in the ones that ignore field-sizing.
-  if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) return;
-  const el = textareaRef.value;
-  if (!el) return;
-  el.style.height = "auto";
-  el.style.height = `${Math.min(Math.max(el.scrollHeight, 40), 140)}px`;
-}
-
-watch(text, () => {
-  nextTick(() => adjustTextareaHeight());
-  checkMentions();
-});
-
-// Mention Logic
-const showMentions = ref(false);
-const mentionQuery = ref("");
-const selectedMentionIdx = ref(0);
-
-const filteredMentions = computed(() => {
-  if (!mentionQuery.value) return props.mentionableUsers.slice(0, 5);
-  const q = mentionQuery.value.toLowerCase();
-  return props.mentionableUsers.filter((u) => u.name.toLowerCase().includes(q)).slice(0, 5);
-});
-
-function checkMentions() {
-  if (!props.mentionableUsers.length) {
-    showMentions.value = false;
-    return;
-  }
-  const el = textareaRef.value;
-  if (!el) return;
-  const val = text.value;
-  const pos = el.selectionStart || val.length;
-  const left = val.slice(0, pos);
-  const lastAt = left.lastIndexOf("@");
-  if (lastAt !== -1 && (lastAt === 0 || /\s/.test(left[lastAt - 1]))) {
-    const query = left.slice(lastAt + 1);
-    if (!/\s/.test(query)) {
-      mentionQuery.value = query;
-      showMentions.value = true;
-      selectedMentionIdx.value = 0;
-      return;
-    }
-  }
-  showMentions.value = false;
-}
-
-function insertMention(user) {
-  const el = textareaRef.value;
-  const val = text.value;
-  const pos = el?.selectionStart || val.length;
-  const left = val.slice(0, pos);
-  const lastAt = left.lastIndexOf("@");
-  const mentionText = `@${user.name.replace(/\s+/g, "")} `;
-  text.value = val.slice(0, lastAt) + mentionText + val.slice(pos);
-  showMentions.value = false;
-  nextTick(() => {
-    if (el) {
-      const nextPos = lastAt + mentionText.length;
-      el.setSelectionRange(nextPos, nextPos);
-      el.focus();
-    }
-  });
-}
-
-function onPaste(e) {
-  const items = e.clipboardData?.items;
-  if (!items) return;
-  const files = [];
-  for (const item of items) {
-    if (item.kind !== "file") continue;
-    const file = item.getAsFile();
-    if (file) files.push(file);
-  }
-  if (!files.length) return;
-  emitFiles(files);
-  e.preventDefault();
-}
-
 defineExpose({
   focus: () => textareaRef.value?.focus?.(),
   onPaste,
@@ -548,250 +228,44 @@ defineExpose({
 <template>
   <div class="chat-compose-bar">
     <!-- Replying Banner -->
-    <div
+    <ChatComposeReplyBanner
       v-if="replyingTo"
-      class="chat-compose-bar__reply-banner"
-    >
-      <div class="chat-compose-bar__reply-text">
-        <p class="chat-compose-bar__text-replying-to">
-          Replying to message
-        </p>
-        <p class="chat-compose-bar__reply-preview">
-          {{ replyPreview }}
-        </p>
-      </div>
-      <button
-        type="button"
-        @click="emit('cancel-reply')"
-        class="chat-compose-bar__reply-close"
-      >
-        <X class="chat-compose-bar__x" :stroke-width="1.8" />
-      </button>
-    </div>
+      :replying-to="replyingTo"
+      @cancel-reply="emit('cancel-reply')"
+    />
 
     <!-- Mentions Dropdown -->
-    <div
+    <ChatComposeMentionMenu
       v-if="showMentions && filteredMentions.length"
-      class="chat-compose-bar__mentions"
-    >
-      <div class="chat-compose-bar__mentions-heading">
-        Mention Member
-      </div>
-      <button
-        v-for="(user, idx) in filteredMentions"
-        :key="user.pubkey"
-        type="button"
-        @click="insertMention(user)"
-        class="chat-compose-bar__mention-option"
-        :class="
-          idx === selectedMentionIdx
-            ? 'chat-compose-bar__mention-option--selected'
-            : 'chat-compose-bar__mention-option--muted'
-        "
-      >
-        <RoboAvatar :pubkey="user.pubkey" size="xs" />
-        <span class="chat-compose-bar__mention-name">{{ user.name }}</span>
-      </button>
-    </div>
+      :users="filteredMentions"
+      :selected-index="selectedMentionIdx"
+      @select="insertMention"
+    />
 
     <!-- Upload Status Banner -->
-    <div
+    <ChatComposeUploadStatus
       v-if="uploadStatus"
-      class="chat-compose-bar__upload"
-    >
-      <div class="chat-compose-bar__upload-row">
-        <div class="chat-compose-bar__upload-label">
-          <span
-            class="chat-compose-bar__upload-dot"
-            :class="
-              uploadStatus.phase === 'done'
-                ? 'chat-compose-bar__upload-dot--done'
-                : 'chat-compose-bar__upload-dot--busy'
-            "
-          />
-          <span class="chat-compose-bar__upload-status">
-            <span v-if="uploadStatus.phase === 'encrypting'">
-              Encrypting attachment<span v-if="uploadStatus.batchTotal > 1">
-                {{ uploadStatus.batchIndex }} of {{ uploadStatus.batchTotal }}</span
-              >…
-            </span>
-            <span v-else-if="uploadStatus.phase === 'uploading'">
-              <span v-if="uploadStatus.retryCount" class="chat-compose-bar__upload-retry">
-                Stalled · Retrying ({{ uploadStatus.retryCount }}/{{ uploadStatus.maxRetries }}) to
-                {{ uploadStatus.server }}…
-              </span>
-              <span v-else>
-                Uploading<span v-if="uploadStatus.batchTotal > 1">
-                  {{ uploadStatus.batchIndex }} of {{ uploadStatus.batchTotal }}</span
-                >
-                to {{ uploadStatus.server || "relays" }}
-              </span>
-            </span>
-            <span v-else>Upload complete</span>
-          </span>
-        </div>
-        <div class="chat-compose-bar__upload-meta">
-          <span
-            v-if="uploadStatus.phase === 'uploading'"
-            class="chat-compose-bar__upload-percent"
-          >
-            {{
-              uploadStatus.percent != null
-                ? `${uploadStatus.percent}%`
-                : uploadStatus.totalCount
-                  ? `${uploadStatus.doneCount}/${uploadStatus.totalCount}`
-                  : ""
-            }}
-          </span>
-          <button
-            v-if="uploadStatus.phase !== 'done'"
-            type="button"
-            class="chat-compose-bar__button-cancel-upload"
-            title="Cancel upload"
-            @click="emit('cancel-upload')"
-          >
-            <X class="chat-compose-bar__x-2" />
-          </button>
-        </div>
-      </div>
-
-      <!-- Flat Progress Bar -->
-      <div class="chat-compose-bar__upload-track">
-        <div
-          class="chat-compose-bar__upload-progress"
-          :class="uploadStatus.phase === 'done' ? 'chat-compose-bar__upload-progress--done' : 'chat-compose-bar__upload-progress--busy'"
-          :style="{
-            width:
-              uploadStatus.phase === 'done'
-                ? '100%'
-                : uploadStatus.phase === 'encrypting'
-                  ? '30%'
-                  : uploadStatus.percent != null
-                    ? `${uploadStatus.percent}%`
-                    : `${(uploadStatus.doneCount / (uploadStatus.totalCount || 1)) * 100}%`,
-          }"
-        />
-      </div>
-    </div>
+      :status="uploadStatus"
+      @cancel-upload="emit('cancel-upload')"
+    />
 
     <!-- Voice Recording Mode -->
-    <div
+    <ChatComposeRecordingBar
       v-if="isRecording"
-      class="chat-compose-bar__recording"
-    >
-      <div class="chat-compose-bar__recording-meter">
-        <!-- Live Real-Time Equalizer Waveform -->
-        <div class="chat-compose-bar__waveform">
-          <span
-            v-for="(lvl, i) in audioLevels.length ? audioLevels : new Array(24).fill(0.15)"
-            :key="i"
-            class="chat-compose-bar__waveform-bar"
-            :style="{ height: `${Math.max(4, Math.round(lvl * 24))}px` }"
-          />
-        </div>
-
-        <span class="chat-compose-bar__recording-time">
-          {{ formatDuration(recordingSeconds) }}
-        </span>
-      </div>
-
-      <div class="chat-compose-bar__recording-actions">
-        <button
-          type="button"
-          @click="emit('cancel-recording')"
-          class="chat-compose-bar__record-cancel"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          @click="emit('toggle-recording')"
-          class="chat-compose-bar__record-send"
-        >
-          <Square class="chat-compose-bar__square" />
-          Send
-        </button>
-      </div>
-    </div>
+      :audio-levels="audioLevels"
+      :recording-seconds="recordingSeconds"
+      @cancel-recording="emit('cancel-recording')"
+      @toggle-recording="emit('toggle-recording')"
+    />
 
     <!-- Location Draft -->
-    <div
+    <ChatComposeLocationDraft
       v-else-if="locationDraft"
-      class="chat-compose-bar__location"
-    >
-      <div class="chat-compose-bar__location-row">
-        <div class="chat-compose-bar__location-main">
-          <MapPin
-            class="chat-compose-bar__map-pin"
-            :stroke-width="1.8"
-            :class="locationDraft.status === 'ready' ? 'chat-compose-bar__map-pin--success' : 'chat-compose-bar__map-pin--muted'"
-          />
-          <div class="chat-compose-bar__location-text">
-            <p class="chat-compose-bar__location-title">
-              <span v-if="locationDraft.status === 'locating'">Finding your position…</span>
-              <span v-else-if="locationDraft.status === 'error'">Location unavailable</span>
-              <span v-else>Share this location</span>
-            </p>
-            <p
-              v-if="locationDraft.status === 'error'"
-              class="chat-compose-bar__location-error"
-              :title="locationDraft.error"
-            >
-              {{ locationDraft.error }}
-            </p>
-            <p
-              v-else-if="locationDraft.status === 'ready'"
-              class="chat-compose-bar__location-value"
-            >
-              {{ locationLabel || locationCoordsText }}
-            </p>
-          </div>
-        </div>
-        <div class="chat-compose-bar__location-actions">
-          <button
-            type="button"
-            @click="emit('cancel-location')"
-            class="chat-compose-bar__location-cancel"
-          >
-            Cancel
-          </button>
-          <button
-            v-if="locationDraft.status === 'ready'"
-            type="button"
-            @click="emit('send-location')"
-            class="chat-compose-bar__location-send"
-          >
-            Send
-            <SendHorizontal class="chat-compose-bar__send-horizontal" :stroke-width="2.2" />
-          </button>
-        </div>
-      </div>
-
-      <!-- Precision choice. Defaulted to approximate: a precise fix is a real
-           disclosure, so asking for it has to be a deliberate act. -->
-      <div
-        v-if="locationDraft.status === 'ready'"
-        class="chat-compose-bar__location-precision"
-      >
-        <button
-          v-for="option in [
-            { value: LOCATION_PRECISION.EXACT, title: 'Exact position' },
-            { value: LOCATION_PRECISION.APPROXIMATE, title: 'Approximate (~1km)' },
-          ]"
-          :key="option.value"
-          type="button"
-          @click="emit('set-location-precision', option.value)"
-          class="chat-compose-bar__precision-option"
-          :class="
-            locationDraft.precision === option.value
-              ? 'chat-compose-bar__precision-option--selected'
-              : 'chat-compose-bar__precision-option--muted'
-          "
-        >
-          {{ option.title }}
-        </button>
-      </div>
-    </div>
+      :location-draft="locationDraft"
+      @cancel-location="emit('cancel-location')"
+      @send-location="emit('send-location')"
+      @set-location-precision="(precision) => emit('set-location-precision', precision)"
+    />
 
     <!-- Normal Input Card Container (Geist command-style input) -->
     <div
@@ -903,28 +377,12 @@ defineExpose({
       </div>
 
       <!-- Formatting preview -->
-      <div
+      <ChatComposePreview
         v-if="showPreview && text.trim()"
-        class="chat-compose-bar__preview"
-      >
-        <div class="chat-compose-bar__preview-head">
-          <span class="chat-compose-bar__preview-label">Preview</span>
-          <span v-if="templateMode === 'auto' && !previewInfo" class="chat-compose-bar__text-no-formatting">
-            No formatting detected
-          </span>
-          <span v-else-if="templateMode === 'plain'" class="chat-compose-bar__text-sent-as">
-            Sent as plain text
-          </span>
-        </div>
-        <ChatMessageBody
-          v-if="previewInfo"
-          :nodes="previewInfo.nodes"
-          class="chat-compose-bar__chat-message-body"
-        />
-        <p v-else class="chat-compose-bar__preview-plain">
-          {{ text }}
-        </p>
-      </div>
+        :text="text"
+        :template-mode="templateMode"
+        :preview-info="previewInfo"
+      />
 
       <!-- Textarea input -->
       <textarea
@@ -1112,14 +570,6 @@ defineExpose({
   .chat-compose-bar__button-message-timer--success:hover {
     border-color: color-mix(in oklab,var(--app-success) 60%,transparent);
   }
-  .chat-compose-bar__record-cancel:hover {
-    border-color: var(--app-border-strong);
-    color: var(--app-text);
-  }
-  .chat-compose-bar__location-cancel:hover {
-    border-color: var(--app-border-strong);
-    color: var(--app-text);
-  }
   .chat-compose-bar__format-action:hover {
     border-color: var(--app-border-strong);
     background-color: var(--app-surface-raised);
@@ -1150,18 +600,8 @@ defineExpose({
     background-color: var(--app-surface-raised);
     color: var(--app-text);
   }
-  .chat-compose-bar__record-send:hover {
-    background-color: var(--app-danger);
-  }
-  .chat-compose-bar__location-send:hover {
-    background-color: var(--app-text);
-  }
   .chat-compose-bar__button-send-message:hover {
     background-color: var(--app-text);
-  }
-  .chat-compose-bar__reply-close:hover {
-    background-color: var(--app-surface-raised);
-    color: var(--app-text);
   }
   .chat-compose-bar__button-close-formatting:hover {
     background-color: var(--app-surface-raised);
@@ -1183,17 +623,6 @@ defineExpose({
     background-color: var(--app-surface-raised);
     color: var(--app-text);
   }
-  .chat-compose-bar__precision-option--muted:hover {
-    background-color: var(--app-surface-raised-tint-soft);
-    color: var(--app-text);
-  }
-  .chat-compose-bar__mention-option--muted:hover {
-    background-color: var(--app-surface);
-    color: var(--app-text);
-  }
-  .chat-compose-bar__button-cancel-upload:hover {
-    color: var(--app-text);
-  }
   .chat-compose-bar__render-option--muted:hover {
     color: var(--app-text);
   }
@@ -1202,33 +631,9 @@ defineExpose({
   .chat-compose-bar__footer-hint {
     display: inline-block;
   }
-  .chat-compose-bar__waveform-bar {
-    width: 0.25rem;
-  }
-  .chat-compose-bar__waveform {
-    gap: 0.25rem;
-  }
-  .chat-compose-bar__recording-meter {
-    gap: 0.75rem;
-  }
   .chat-compose-bar {
     padding-inline: 1rem;
   }
-}
-.chat-compose-bar__mentions {
-  position: absolute;
-  bottom: 100%;
-  left: 1rem;
-  z-index: 30;
-  margin-bottom: 0.5rem;
-  width: 16rem;
-  border-radius: 18px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-surface-raised);
-  background-color: var(--app-bg-soft);
-  padding: 0.375rem;
-  box-shadow: var(--app-shadow);
 }
 .chat-compose-bar__format-menu {
   position: absolute;
@@ -1293,10 +698,25 @@ defineExpose({
 .chat-compose-bar__button-message-timer {
   anchor-name: --compose-timer;
 }
-
 @supports (position-area: block-start) {
-  .chat-compose-bar__format-menu,
-  .chat-compose-bar__timer-menu,
+  .chat-compose-bar__format-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0.5rem;
+    color: var(--app-text);
+    overflow: visible;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+  .chat-compose-bar__timer-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0.5rem;
+    color: var(--app-text);
+    overflow: visible;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
   .chat-compose-bar__attach-menu {
     position: fixed;
     inset: auto;
@@ -1306,20 +726,16 @@ defineExpose({
     position-area: block-start span-inline-start;
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   }
-
   .chat-compose-bar__format-menu {
     position-anchor: --compose-format;
   }
-
   .chat-compose-bar__timer-menu {
     position-anchor: --compose-timer;
   }
-
   .chat-compose-bar__attach-menu {
     position-anchor: --compose-attach;
   }
 }
-
 .chat-compose-bar__format-badge {
   position: absolute;
   top: -0.125rem;
@@ -1417,25 +833,6 @@ defineExpose({
   color: var(--app-muted);
   text-transform: uppercase;
 }
-.chat-compose-bar__preview {
-  margin-bottom: 0.25rem;
-  max-height: 10rem;
-  overflow-y: auto;
-  border-radius: var(--app-radius-lg);
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-border-quiet);
-  background-color: var(--app-surface-tint-soft);
-  padding-inline: 0.75rem;
-  padding-block: 0.5rem;
-}
-.chat-compose-bar__preview-head {
-  margin-bottom: 0.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
 .chat-compose-bar__format-head {
   margin-bottom: 0.375rem;
   display: flex;
@@ -1449,34 +846,6 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   padding-inline: 0.25rem;
-}
-.chat-compose-bar__reply-banner {
-  margin-bottom: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  border-radius: var(--app-radius-sm);
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-border);
-  background-color: var(--app-surface-soft);
-  padding-inline: 0.75rem;
-  padding-block: 0.375rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-.chat-compose-bar__upload {
-  margin-bottom: 0.625rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  border-radius: 18px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-surface-raised);
-  padding: 0.75rem;
-  background-color: color-mix(in oklab,var(--app-bg-soft) 80%,transparent);
 }
 .chat-compose-bar__field-type-a {
   box-sizing: border-box;
@@ -1493,114 +862,6 @@ defineExpose({
   font-size: var(--app-text-body);
   line-height: 1.55;
   color: var(--app-text);
-}
-.chat-compose-bar__mention-option {
-  display: flex;
-  width: 100%;
-  cursor: pointer;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: var(--app-radius-lg);
-  padding-inline: 0.625rem;
-  padding-block: 0.375rem;
-  text-align: left;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: var(--app-dur-fast);
-}
-.chat-compose-bar__upload-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-.chat-compose-bar__upload-label {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-.chat-compose-bar__upload-meta {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-.chat-compose-bar__recording {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-radius: 18px;
-  border-style: solid;
-  border-width: 1px;
-  padding: 0.625rem;
-  border-color: color-mix(in oklab,var(--app-danger) 30%,transparent);
-  background-color: color-mix(in oklab,var(--app-bg-soft) 80%,transparent);
-}
-.chat-compose-bar__recording-meter {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 0.625rem;
-}
-.chat-compose-bar__waveform {
-  display: flex;
-  height: 1.5rem;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.125rem;
-}
-.chat-compose-bar__recording-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-.chat-compose-bar__location {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  border-radius: 18px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-surface-raised);
-  padding: 0.75rem;
-  background-color: color-mix(in oklab,var(--app-bg-soft) 80%,transparent);
-}
-.chat-compose-bar__location-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.chat-compose-bar__location-main {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 0.625rem;
-}
-.chat-compose-bar__location-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-.chat-compose-bar__location-precision {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-radius: var(--app-radius-lg);
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-surface-raised);
-  padding: 0.25rem;
-  background-color: color-mix(in oklab,var(--app-surface) 50%,transparent);
 }
 .chat-compose-bar__footer {
   display: flex;
@@ -1647,53 +908,6 @@ defineExpose({
 }
 .chat-compose-bar__field-file-2 {
   display: none;
-}
-.chat-compose-bar__reply-close {
-  display: inline-flex;
-  height: 1.25rem;
-  width: 1.25rem;
-  flex-shrink: 0;
-  cursor: pointer;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--app-radius-md);
-  color: var(--app-muted);
-}
-.chat-compose-bar__record-send {
-  display: inline-flex;
-  cursor: pointer;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: var(--app-radius-lg);
-  background-color: var(--app-danger);
-  padding-inline: 0.875rem;
-  padding-block: 0.375rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--color-white);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--app-text) 8%, transparent);
-  transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: var(--app-dur-fast);
-}
-.chat-compose-bar__location-send {
-  display: inline-flex;
-  cursor: pointer;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: var(--app-radius-lg);
-  background-color: var(--app-text);
-  padding-inline: 0.875rem;
-  padding-block: 0.375rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--app-bg);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--app-text) 8%, transparent);
-  transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: var(--app-dur-fast);
 }
 .chat-compose-bar__button-close-formatting {
   display: inline-flex;
@@ -1873,32 +1087,6 @@ defineExpose({
   transition-timing-function: var(--app-ease-standard);
   transition-duration: var(--app-dur-fast);
 }
-.chat-compose-bar__upload-track {
-  height: 0.25rem;
-  width: 100%;
-  overflow: hidden;
-  border-radius: 9999px;
-  background-color: var(--app-surface-raised);
-}
-.chat-compose-bar__upload-dot {
-  height: 0.5rem;
-  width: 0.5rem;
-  flex-shrink: 0;
-  border-radius: 9999px;
-}
-.chat-compose-bar__x {
-  height: 0.75rem;
-  width: 0.75rem;
-}
-.chat-compose-bar__square {
-  height: 0.75rem;
-  width: 0.75rem;
-  fill: currentColor;
-}
-.chat-compose-bar__send-horizontal {
-  height: 0.75rem;
-  width: 0.75rem;
-}
 .chat-compose-bar__x-3 {
   height: 0.75rem;
   width: 0.75rem;
@@ -1910,10 +1098,6 @@ defineExpose({
 .chat-compose-bar__send-horizontal-2 {
   height: 14px;
   width: 14px;
-}
-.chat-compose-bar__x-2 {
-  height: 0.875rem;
-  width: 0.875rem;
 }
 .chat-compose-bar__format-icon {
   height: 0.875rem;
@@ -1952,56 +1136,6 @@ defineExpose({
   height: 0.875rem;
   width: 0.875rem;
 }
-.chat-compose-bar__map-pin {
-  height: 1rem;
-  width: 1rem;
-  flex-shrink: 0;
-}
-.chat-compose-bar__upload-progress {
-  height: 100%;
-  border-radius: 9999px;
-  transition-property: all;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: .3s;
-}
-.chat-compose-bar__waveform-bar {
-  width: 0.1875rem;
-  border-radius: 9999px;
-  background-color: var(--app-danger);
-  transition-property: all;
-  transition-duration: 75ms;
-  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-}
-.chat-compose-bar__reply-text {
-  min-width: 0;
-  flex: 1;
-}
-.chat-compose-bar__location-text {
-  min-width: 0;
-  flex: 1;
-}
-.chat-compose-bar__precision-option {
-  flex: 1;
-  cursor: pointer;
-  border-radius: var(--app-radius-md);
-  padding-inline: 0.5rem;
-  padding-block: 0.375rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 500;
-  transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: var(--app-dur-fast);
-}
-.chat-compose-bar__recording-time {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--app-danger);
-  font-variant-numeric: tabular-nums;
-}
 .chat-compose-bar__enter-from-class {
   translate: 0 -0.25rem;
   opacity: 0;
@@ -2026,57 +1160,6 @@ defineExpose({
   translate: 0 -0.25rem;
   opacity: 0;
 }
-.chat-compose-bar__upload-dot--busy {
-  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
-  background-color: var(--app-text);
-}
-.chat-compose-bar__upload-dot--done {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  background-color: var(--app-success);
-}
-.chat-compose-bar__button-cancel-upload {
-  cursor: pointer;
-  border-radius: .25rem;
-  padding: 0.125rem;
-  color: var(--app-muted);
-  transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: var(--app-dur-fast);
-}
-.chat-compose-bar__record-cancel {
-  cursor: pointer;
-  border-radius: var(--app-radius-lg);
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-surface-raised);
-  background-color: var(--app-surface);
-  padding-inline: 0.75rem;
-  padding-block: 0.375rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--app-text-soft);
-  transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: var(--app-dur-fast);
-}
-.chat-compose-bar__location-cancel {
-  cursor: pointer;
-  border-radius: var(--app-radius-lg);
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-surface-raised);
-  background-color: var(--app-surface);
-  padding-inline: 0.75rem;
-  padding-block: 0.375rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--app-text-soft);
-  transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
-  transition-timing-function: var(--app-ease-standard);
-  transition-duration: var(--app-dur-fast);
-}
 .chat-compose-bar__render-option {
   cursor: pointer;
   border-radius: var(--app-radius-md);
@@ -2087,41 +1170,6 @@ defineExpose({
   transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
   transition-timing-function: var(--app-ease-standard);
   transition-duration: var(--app-dur-fast);
-}
-.chat-compose-bar__reply-preview {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  color: var(--app-text-soft);
-}
-.chat-compose-bar__mention-name {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  font-weight: 500;
-}
-.chat-compose-bar__upload-status {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  font-weight: 500;
-  color: var(--app-text);
-}
-.chat-compose-bar__location-error {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--app-muted);
-}
-.chat-compose-bar__location-value {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--app-text-soft);
 }
 .chat-compose-bar__button-message-timer--success {
   color: var(--app-success);
@@ -2148,44 +1196,9 @@ defineExpose({
   background-color: var(--app-surface-raised);
   color: var(--app-text);
 }
-.chat-compose-bar__upload-progress--done {
-  background-color: var(--app-success);
-}
-.chat-compose-bar__upload-progress--busy {
-  background-color: var(--app-text);
-}
-.chat-compose-bar__mention-option--selected {
-  background-color: var(--app-surface-raised);
-  color: var(--app-text);
-}
-.chat-compose-bar__precision-option--selected {
-  background-color: var(--app-surface-raised);
-  color: var(--app-text);
-}
 .chat-compose-bar__render-option--selected {
   background-color: var(--app-surface-raised);
   color: var(--app-text);
-}
-.chat-compose-bar__mentions-heading {
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  color: var(--app-muted);
-  text-transform: uppercase;
-}
-.chat-compose-bar__text-replying-to {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  color: var(--app-text-soft);
-  text-transform: uppercase;
-}
-.chat-compose-bar__upload-percent {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--app-text-soft);
 }
 .chat-compose-bar__format-title {
   font-family: var(--font-mono);
@@ -2201,51 +1214,6 @@ defineExpose({
   color: var(--app-muted);
   text-transform: uppercase;
 }
-.chat-compose-bar__preview-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.05em;
-  color: var(--app-muted);
-  text-transform: uppercase;
-}
-.chat-compose-bar__chat-message-body {
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--app-text);
-}
-.chat-compose-bar__preview-plain {
-  font-size: 0.8125rem;
-  line-height: 1.625;
-  overflow-wrap: break-word;
-  white-space: pre-wrap;
-  color: var(--app-text-soft);
-}
-.chat-compose-bar__location-title {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--app-text);
-}
-.chat-compose-bar__text-no-formatting {
-  font-size: 10px;
-  color: var(--app-muted-2);
-}
-.chat-compose-bar__text-sent-as {
-  font-size: 10px;
-  color: var(--app-muted-2);
-}
-.chat-compose-bar__upload-retry {
-  color: var(--app-warning);
-}
-.chat-compose-bar__map-pin--success {
-  color: var(--app-success);
-}
-.chat-compose-bar__mention-option--muted {
-  color: var(--app-text-soft);
-}
-.chat-compose-bar__precision-option--muted {
-  color: var(--app-text-soft);
-}
 .chat-compose-bar__render-option--muted {
   color: var(--app-text-soft);
 }
@@ -2260,9 +1228,6 @@ defineExpose({
 }
 .chat-compose-bar__button-message-timer--muted {
   color: var(--app-text-soft);
-}
-.chat-compose-bar__map-pin--muted {
-  color: var(--app-muted);
 }
 .chat-compose-bar__field-type-a::placeholder {
   color: var(--app-muted);
@@ -2324,28 +1289,10 @@ defineExpose({
 .chat-compose-bar__field-type-a:disabled {
   opacity: .5;
 }
-[data-theme="light"] .chat-compose-bar__text-replying-to {
-  color: var(--app-muted);
-}
-[data-theme="light"] .chat-compose-bar__mention-option--muted {
-  color: var(--app-muted);
-}
-[data-theme="light"] .chat-compose-bar__upload-percent {
-  color: var(--app-muted);
-}
-[data-theme="light"] .chat-compose-bar__location-value {
-  color: var(--app-muted);
-}
-[data-theme="light"] .chat-compose-bar__precision-option--muted {
-  color: var(--app-muted);
-}
 [data-theme="light"] .chat-compose-bar__format-action {
   color: var(--app-muted);
 }
 [data-theme="light"] .chat-compose-bar__render-option--muted {
-  color: var(--app-muted);
-}
-[data-theme="light"] .chat-compose-bar__preview-plain {
   color: var(--app-muted);
 }
 [data-theme="light"] .chat-compose-bar__button-attach-image--muted {
@@ -2360,41 +1307,102 @@ defineExpose({
 [data-theme="light"] .chat-compose-bar__button-message-timer--muted {
   color: var(--app-muted);
 }
-[data-theme="light"] .chat-compose-bar__text-no-formatting {
-  color: var(--app-text-soft);
-}
-[data-theme="light"] .chat-compose-bar__text-sent-as {
-  color: var(--app-text-soft);
-}
 [data-theme="light"] .chat-compose-bar__footer-hint {
   color: var(--app-text-soft);
 }
-.chat-compose-bar__input-card, .chat-compose-bar__button-send-message {
+.chat-compose-bar__input-card {
   box-shadow: none;
 }
-.chat-compose-bar__button-attach-image:focus-visible, .chat-compose-bar__button-format-message:focus-visible, .chat-compose-bar__button-preview-formatting:focus-visible, .chat-compose-bar__button-message-timer:focus-visible, .chat-compose-bar__button-voice-note:focus-visible, .chat-compose-bar__button-send-message:focus-visible, .chat-compose-bar__button-cancel-upload:focus-visible {
+.chat-compose-bar__button-send-message {
+  box-shadow: none;
+}
+.chat-compose-bar__button-attach-image:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
   outline-offset: 2px;
 }
-.chat-compose-bar__button-send-message, .chat-compose-bar__button-voice-note {
+.chat-compose-bar__button-format-message:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+.chat-compose-bar__button-preview-formatting:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+.chat-compose-bar__button-message-timer:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+.chat-compose-bar__button-voice-note:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+.chat-compose-bar__button-send-message:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+.chat-compose-bar__button-send-message {
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+}
+.chat-compose-bar__button-voice-note {
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
 }
 @media (hover: hover) {
-  .chat-compose-bar__button-send-message:hover, .chat-compose-bar__button-voice-note:hover {
+  .chat-compose-bar__button-send-message:hover {
     background-color: color-mix(in oklab, var(--app-text) 86%, transparent);
     color: var(--app-bg);
   }
-  .chat-compose-bar__button-attach-image:hover, .chat-compose-bar__button-format-message:hover, .chat-compose-bar__button-preview-formatting:hover, .chat-compose-bar__button-message-timer:hover {
+  .chat-compose-bar__button-voice-note:hover {
+    background-color: color-mix(in oklab, var(--app-text) 86%, transparent);
+    color: var(--app-bg);
+  }
+  .chat-compose-bar__button-attach-image:hover {
+    border-color: var(--app-border-strong);
+    color: var(--app-text);
+  }
+  .chat-compose-bar__button-format-message:hover {
+    border-color: var(--app-border-strong);
+    color: var(--app-text);
+  }
+  .chat-compose-bar__button-preview-formatting:hover {
+    border-color: var(--app-border-strong);
+    color: var(--app-text);
+  }
+  .chat-compose-bar__button-message-timer:hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
   }
 }
 @media (pointer: coarse) {
-  .chat-compose-bar__button-attach-image, .chat-compose-bar__button-format-message, .chat-compose-bar__button-preview-formatting, .chat-compose-bar__button-message-timer, .chat-compose-bar__button-voice-note, .chat-compose-bar__button-send-message {
+  .chat-compose-bar__button-attach-image {
     min-height: var(--app-touch-h);
   }
-  .chat-compose-bar__button-attach-image, .chat-compose-bar__button-format-message, .chat-compose-bar__button-preview-formatting, .chat-compose-bar__button-voice-note {
+  .chat-compose-bar__button-format-message {
+    min-height: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-preview-formatting {
+    min-height: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-message-timer {
+    min-height: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-voice-note {
+    min-height: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-send-message {
+    min-height: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-attach-image {
+    min-width: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-format-message {
+    min-width: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-preview-formatting {
+    min-width: var(--app-touch-h);
+  }
+  .chat-compose-bar__button-voice-note {
     min-width: var(--app-touch-h);
   }
 }
