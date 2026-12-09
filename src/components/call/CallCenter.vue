@@ -11,7 +11,7 @@ defineProps({
   stateLabel: { type: String, default: "" },
   callError: { type: String, default: "" },
   peerAvatarSrc: { type: String, default: "" },
-  localVideoEl: { type: Object, default: null },
+  setLocalVideoEl: { type: Function, default: () => () => {} },
   localHasVideo: { type: Boolean, default: false },
   cameraOff: { type: Boolean, default: false },
   isScreenSharing: { type: Boolean, default: false },
@@ -67,7 +67,7 @@ defineProps({
     <div v-if="isActive && (isVideoCall || isScreenSharing)" class="call__pip">
       <video
         v-show="localHasVideo && (!cameraOff || isScreenSharing)"
-        :ref="(el) => (localVideoEl.value = el)"
+        :ref="setLocalVideoEl"
         autoplay
         playsinline
         muted
