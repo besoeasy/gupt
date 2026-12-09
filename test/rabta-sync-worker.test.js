@@ -647,10 +647,10 @@ test("calculateWorkerBackoffDelay computes exponential backoff up to 60s cap", a
   assert.equal(calculateWorkerBackoffDelay(10), 60000);
 });
 
-test("RabtaSyncView renders worker exception and auto-restart recovery banner", async () => {
+test("RabtaErrorBanner renders worker exception and auto-restart recovery banner", async () => {
   const fs = await import("node:fs/promises");
   const content = await fs.readFile(
-    new URL("../src/views/RabtaSyncView.vue", import.meta.url),
+    new URL("../src/components/rabta/RabtaErrorBanner.vue", import.meta.url),
     "utf8",
   );
   assert.ok(content.includes("Worker Exception"), "Must display Worker Exception header");
