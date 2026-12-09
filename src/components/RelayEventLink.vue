@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useId } from "vue";
 import { ChevronDown, ExternalLink } from "@/icons";
 import { DEFAULT_RELAYS, readConfiguredRelays } from "@/config/servers";
 import { RABTA_EVENT_ID_RE } from "@/lib/rabta";
@@ -22,6 +22,11 @@ const relays = computed(() => {
 
 const open = ref(false);
 const root = ref(null);
+const popRef = ref(null);
+const popId = useId();
+// Popover + anchor positioning where available; the existing absolute panel
+// and outside-click listener remain the fallback.
+const canAnchor = typeof CSS !== "undefined" && CSS.supports("anchor-name: --a");
 
 function relayHost(relay) {
   try {
@@ -39,20 +44,34 @@ function eventUrl(relay) {
 }
 
 function toggle() {
-  if (!hasEvent.value) return;
+  if (!hasEvent.value || canAnchor) return;
   open.value = !open.value;
+}
+
+function onToggle(event) {
+  open.value = event.newState === "open";
+}
+
+function closePopover() {
+  if (!canAnchor) {
+    open.value = false;
+    return;
+  }
+  if (popRef.value?.matches(":popover-open")) popRef.value.hidePopover();
 }
 
 function openOnRelay(relay) {
   window.open(eventUrl(relay), "_blank", "noopener,noreferrer");
-  open.value = false;
+  closePopover();
 }
 
 function onDocClick(event) {
+  if (canAnchor) return;
   if (open.value && root.value && !root.value.contains(event.target)) open.value = false;
 }
 
 function onKeydown(event) {
+  if (canAnchor) return;
   if (event.key === "Escape") open.value = false;
 }
 
@@ -73,6 +92,7 @@ onBeforeUnmount(() => {
       v-if="variant === 'button'"
       type="button"
       class="relay-link__wide"
+      :popovertarget="canAnchor ? popId : undefined"
       :aria-expanded="open"
       @click="toggle"
     >
@@ -84,6 +104,7 @@ onBeforeUnmount(() => {
       v-else
       type="button"
       class="relay-link__inline"
+      :popovertarget="canAnchor ? popId : undefined"
       :aria-expanded="open"
       @click="toggle"
     >
@@ -92,9 +113,16 @@ onBeforeUnmount(() => {
     </button>
 
     <div
-      v-if="open"
+      ref="popRef"
+      v-show="canAnchor || open"
+      :id="popId"
+      :popover="canAnchor ? 'auto' : undefined"
       class="relay-link__pop"
-      :class="placement === 'top' ? 'relay-link__pop--top' : 'relay-link__pop--bottom'"
+      :class="[
+        placement === 'top' ? 'relay-link__pop--top' : 'relay-link__pop--bottom',
+        { 'relay-link__pop--in': open },
+      ]"
+      @toggle="onToggle"
     >
       <p class="relay-link__pop-label">Open event on relay</p>
       <button
@@ -118,6 +146,7 @@ onBeforeUnmount(() => {
   position: relative;
   display: inline-flex;
   max-width: 100%;
+  anchor-name: --relay-link;
 }
 
 .relay-link__inline {
@@ -188,8 +217,28 @@ onBeforeUnmount(() => {
   border: 1px solid var(--app-border-strong);
   border-radius: var(--app-radius-sm);
   background: var(--app-surface);
+  color: var(--app-text);
+  overflow: visible;
   box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.55);
+}
+
+.relay-link__pop--in {
   animation: ledger-fade 160ms var(--app-ease-standard) both;
+}
+
+@supports (position-area: block-end) {
+  .relay-link__pop {
+    position: fixed;
+    inset: auto;
+    margin: 6px;
+    position-anchor: --relay-link;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .relay-link__pop--top {
+    position-area: block-start span-inline-start;
+  }
 }
 
 .relay-link__pop--bottom {
@@ -198,6 +247,14 @@ onBeforeUnmount(() => {
 
 .relay-link__pop--top {
   bottom: calc(100% + 6px);
+}
+
+@supports (position-area: block-end) {
+  /* position-area owns placement in popover mode. */
+  .relay-link__pop--bottom,
+  .relay-link__pop--top {
+    inset: auto;
+  }
 }
 
 .relay-link__pop-label {
