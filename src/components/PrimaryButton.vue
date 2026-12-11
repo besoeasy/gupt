@@ -12,7 +12,6 @@ defineProps({
     :disabled="disabled || loading"
     class="primary-button__button"
   >
-    <!-- spinner overlay -->
     <span
       v-if="loading"
       class="primary-button__text"

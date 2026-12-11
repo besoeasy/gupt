@@ -93,7 +93,6 @@ const emit = defineEmits(["save", "retry", "download"]);
 </template>
 
 <style scoped>
-/* ---- Head ---- */
 .downloader__head {
   display: flex;
   align-items: flex-start;

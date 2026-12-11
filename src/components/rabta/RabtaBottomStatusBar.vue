@@ -37,7 +37,6 @@ function openRabtaDashboard() {
       @click="openRabtaDashboard"
       :title="`Rabta Mesh: ${rabtaSyncStore.onlineServers}/${rabtaSyncStore.totalServers} online · ${rabtaSyncStore.ourTotalEvents} events · Tap to open sync dashboard`"
     >
-      <!-- Left: Status Indicator & Node Count -->
       <div class="rabta-bottom-status-bar__nodes">
         <span class="rabta-bottom-status-bar__status">
           <span v-if="rabtaSyncStore.isSyncing" class="rabta-bottom-status-bar__status-pulse" />
@@ -54,7 +53,6 @@ function openRabtaDashboard() {
         </span>
       </div>
 
-      <!-- Center: Events & Consistency (hidden on very small viewports, visible on md+) -->
       <div class="rabta-bottom-status-bar__telemetry">
         <span class="rabta-bottom-status-bar__sep">·</span>
         <span class="rabta-bottom-status-bar__events">
@@ -72,7 +70,6 @@ function openRabtaDashboard() {
         </span>
       </div>
 
-      <!-- Right: Sync status & Chevron link -->
       <div class="rabta-bottom-status-bar__sync">
         <RefreshCw
           v-if="rabtaSyncStore.isSyncing"

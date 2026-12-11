@@ -133,8 +133,6 @@ export function clearPin(domain) {
   writePins(pins);
 }
 
-// --- Cache & lookup ----------------------------------------------------------
-
 function readCache(domain) {
   try {
     const cached = JSON.parse(localStorage.getItem(DNS_CACHE_PREFIX + domain));

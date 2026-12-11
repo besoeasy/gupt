@@ -275,7 +275,6 @@ onMounted(() => {
 
       <AppAlertBanner v-if="error" :message="error" />
 
-      <!-- Loading State -->
       <div v-if="isLoading" class="vault-loading" role="status">
         <span class="vault-sr">Fetching encrypted password…</span>
         <AppSkeleton class="vault-loading__line" />
@@ -284,7 +283,6 @@ onMounted(() => {
       </div>
 
       <template v-else>
-        <!-- View / Read Mode -->
         <PasswordDetailRead
           v-if="!isEditing && passwordItem"
           :form="form"
@@ -298,7 +296,6 @@ onMounted(() => {
           @copy="copyValue"
         />
 
-        <!-- Edit / Create Form -->
         <PasswordDetailForm
           v-else
           v-model:form="form"
@@ -315,7 +312,6 @@ onMounted(() => {
           @remove-uri="removeUri"
         />
 
-        <!-- Metadata -->
         <PasswordDetailMeta
           v-if="!isNew && passwordItem"
           :password-item="passwordItem"
@@ -325,7 +321,6 @@ onMounted(() => {
       </template>
     </div>
 
-    <!-- Confirm Delete Modal -->
     <AppConfirmDialog
       :open="showDeleteConfirm"
       title="Delete Password Entry?"

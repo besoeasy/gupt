@@ -1,5 +1,4 @@
 <script setup>
-// Circular SVG Progress Math (Radius 42, Circumference = 2 * PI * 42 ~= 263.89)
 const CIRCUMFERENCE = 263.89;
 
 defineProps({
@@ -17,7 +16,6 @@ defineProps({
 <template>
   <div class="downloader__stage">
     <div class="downloader__ring">
-      <!-- Circular Progress Ring SVG -->
       <svg
         class="downloader__ring-svg"
         viewBox="0 0 100 100"
@@ -33,7 +31,6 @@ defineProps({
           </linearGradient>
         </defs>
 
-        <!-- Background Track -->
         <circle
           cx="50"
           cy="50"
@@ -43,7 +40,6 @@ defineProps({
           fill="none"
         />
 
-        <!-- Live Progress Stroke -->
         <circle
           v-if="isBusy || isReady"
           cx="50"
@@ -58,7 +54,6 @@ defineProps({
           :stroke-dashoffset="strokeDashoffset"
         />
 
-        <!-- Warning Ring for Missing Chunks -->
         <circle
           v-else-if="isMissingParts"
           cx="50"
@@ -72,9 +67,7 @@ defineProps({
         />
       </svg>
 
-      <!-- Center Icon Graphic -->
       <div class="downloader__core">
-        <!-- State: Missing Parts / Incomplete Upload -->
         <template v-if="isMissingParts">
           <svg class="downloader__core-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
@@ -84,7 +77,6 @@ defineProps({
           <span class="downloader__code">404</span>
         </template>
 
-        <!-- State: Probing -->
         <template v-else-if="isProbing">
           <div class="downloader__spinner">
             <span class="downloader__spinner-track" />
@@ -95,7 +87,6 @@ defineProps({
           <span class="downloader__label">PROBING</span>
         </template>
 
-        <!-- State: Downloading -->
         <template v-else-if="isDownloading">
           <svg class="downloader__core-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v12" />
@@ -107,7 +98,6 @@ defineProps({
           </span>
         </template>
 
-        <!-- State: Decrypting -->
         <template v-else-if="isDecrypting">
           <svg class="downloader__core-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -116,7 +106,6 @@ defineProps({
           <span class="downloader__label">DECRYPT</span>
         </template>
 
-        <!-- State: Ready -->
         <template v-else-if="isReady">
           <svg class="downloader__core-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
@@ -125,7 +114,6 @@ defineProps({
           <span class="downloader__label">READY</span>
         </template>
 
-        <!-- State: Idle / Fallback -->
         <template v-else>
           <svg class="downloader__core-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -139,7 +127,6 @@ defineProps({
 </template>
 
 <style scoped>
-/* ---- Ring stage ---- */
 .downloader__stage {
   display: flex;
   justify-content: center;

@@ -568,7 +568,6 @@ function editMessage() {
   color: var(--app-success);
 }
 
-/* Status tones (statusColorClass) */
 .chat-message-bubble__success {
   color: var(--app-success);
 }
@@ -585,7 +584,6 @@ function editMessage() {
   color: var(--app-text-soft);
 }
 
-/* Spacing parity with the previous in-parent rules */
 :where(.chat-message-bubble__info-body>:not(:last-child)) {
   margin-block-start: 0;
   margin-block-end: 0.75rem;

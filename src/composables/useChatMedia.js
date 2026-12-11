@@ -120,7 +120,6 @@ export function useChatMedia() {
     if (!message) return null;
     if (mediaBlobUrls[message.id]) return mediaBlobUrls[message.id];
 
-    // Fast check: is this message already decrypted and cached in IndexedDB?
     if (message.id) {
       const cached = await getDecCached(message.id).catch(() => null);
       if (cached?.buf) {

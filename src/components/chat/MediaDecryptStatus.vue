@@ -19,7 +19,6 @@ const normalizedProgress = computed(() => {
   const raw = props.progress;
   let phase = raw.phase;
 
-  // Map legacy phases if present
   if (phase === "fetch") phase = DOWNLOAD_PHASE.DOWNLOADING;
   if (phase === "decrypt") phase = DOWNLOAD_PHASE.DECRYPTING;
   if (phase === "done" || phase === "cached") phase = DOWNLOAD_PHASE.READY;

@@ -153,7 +153,6 @@ export function useAudioPlayback({ src, durationMs, seed }) {
     });
   });
 
-  // Source changes reset playback, matching previous in-parent watch.
   watch(
     () => src?.(),
     (url) => {

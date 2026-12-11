@@ -135,7 +135,6 @@ onMounted(() => {
       <section class="integrations-section">
         <h2 class="integrations-section__label">For AI agents</h2>
         <div class="integrations-list">
-          <!-- 1. Bot template -->
           <a
             :href="BOT_TEMPLATE_URL"
             target="_blank"
@@ -170,7 +169,6 @@ onMounted(() => {
             </span>
           </a>
 
-          <!-- 2. DM notifier prompt -->
           <div
             class="integration-row integration-row--stack"
             style="--accent: var(--app-warning); --app-item-delay: 280ms"

@@ -189,7 +189,6 @@ export async function pullMonotonicStream({
             if (seenIds.has(ev.id)) continue;
             seenIds.add(ev.id);
 
-            // Fast IndexedDB existence check
             const have = await store.hasEventIds([ev.id]);
             if (have.has(ev.id)) continue;
 
@@ -205,7 +204,6 @@ export async function pullMonotonicStream({
           cursor = page.nextCursor;
         }
 
-        // Monotonically advance watermark
         if (highestTs > currentWatermark) {
           await store.setWatermark?.(wmKey, highestTs);
         }
@@ -306,10 +304,8 @@ export async function reconcileRangeBisection({
       label: !spec.isOwner ? self : null,
     });
 
-    // Range is completely in sync!
     if (relayCount === localCount) return;
 
-    // Leaf condition: window is <= 24 hours or has <= 100 events. Fetch directly!
     const span = e - s;
     if (span <= 86400 || relayCount <= ENGINE_PULL_PAGE * 2) {
       try {
@@ -335,7 +331,6 @@ export async function reconcileRangeBisection({
       return;
     }
 
-    // Otherwise, bisect in half
     const mid = Math.floor((s + e) / 2);
     await bisect(s, mid);
     await bisect(mid, e);

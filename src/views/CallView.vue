@@ -191,7 +191,6 @@ onBeforeUnmount(() => {
   <div class="call">
     <audio v-if="isActive" ref="remoteAudioEl" autoplay playsinline class="call__audio" />
 
-    <!-- Remote video -->
     <div v-if="isActive && isVideoCall" class="call__stage call__stage--video">
       <video
         v-show="callStore.remoteHasVideo"
@@ -205,10 +204,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Audio / idle backdrop -->
     <div v-else class="call__stage call__stage--audio" />
 
-    <!-- Top bar -->
     <CallHeader
       :peer-label="peerLabel"
       :state-label="stateLabel"
@@ -221,7 +218,6 @@ onBeforeUnmount(() => {
       @open-sas="showSasModal = true"
     />
 
-    <!-- Center content -->
     <CallCenter
       :is-active="isActive"
       :is-incoming="isIncoming"
@@ -246,7 +242,6 @@ onBeforeUnmount(() => {
       <AppAlertBanner :message="callStore.callError" />
     </div>
 
-    <!-- Controls -->
     <CallControls
       :is-incoming="isIncoming"
       :show-call-controls="showCallControls"
@@ -258,7 +253,6 @@ onBeforeUnmount(() => {
       @hangup="hangup"
     />
 
-    <!-- SAS Verification Modal -->
     <CallSasModal
       :open="showSasModal && !!callStore.callSas"
       :peer-label="peerLabel"
@@ -282,7 +276,6 @@ onBeforeUnmount(() => {
 .call__audio {
   display: none;
 }
-/* ---- Stage ---- */
 .call__stage {
   position: absolute;
   inset: 0;
@@ -318,7 +311,6 @@ onBeforeUnmount(() => {
   text-align: center;
   color: color-mix(in oklab, var(--app-text) 60%, transparent);
 }
-/* ---- Alerts ---- */
 .call__alert {
   position: relative;
   z-index: 20;

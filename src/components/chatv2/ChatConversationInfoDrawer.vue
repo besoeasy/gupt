@@ -152,7 +152,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
         </div>
       </header>
 
-      <!-- Identity sheet -->
       <section class="drawer__identity">
         <RoboAvatar :src="isGroup ? groupAvatar : peerAvatar" size="lg" :alt="title" />
 
@@ -229,7 +228,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
         </div>
       </section>
 
-      <!-- Message timer (DMs only) -->
       <section v-if="!isGroup" class="drawer__section">
         <h4 class="drawer__label">Message timer</h4>
 
@@ -254,7 +252,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
         </p>
       </section>
 
-      <!-- Live Relay Telemetry -->
       <section class="drawer__section">
         <h4 class="drawer__label">Live Relay Telemetry</h4>
 
@@ -300,7 +297,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
         </div>
       </section>
 
-      <!-- Group members -->
       <section v-if="isGroup" class="drawer__section">
         <h4 class="drawer__label">Members ({{ group?.members?.length || 0 }})</h4>
 
@@ -358,8 +354,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
     transform: translateX(24px);
   }
 }
-
-/* ---- Head ---- */
 
 .drawer__head {
   display: flex;
@@ -429,8 +423,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 .drawer__tool-icon--spin {
   animation: spin 1s linear infinite;
 }
-
-/* ---- Identity ---- */
 
 .drawer__identity {
   display: flex;
@@ -569,8 +561,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   animation: ledger-dot-pulse 1.2s var(--app-ease-standard) infinite;
 }
 
-/* ---- Sections ---- */
-
 .drawer__section {
   display: flex;
   flex-direction: column;
@@ -623,8 +613,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   line-height: 1.6;
   color: var(--app-muted-2);
 }
-
-/* ---- Facts ---- */
 
 .drawer__facts {
   border: 1px solid var(--app-border);
@@ -679,8 +667,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 .drawer__fact-value--warn {
   color: var(--app-warning);
 }
-
-/* ---- Members ---- */
 
 .drawer__members {
   border: 1px solid var(--app-border);

@@ -31,7 +31,6 @@ const emit = defineEmits(["expired"]);
       {{ formatTime(message.ts) }}
     </p>
 
-    <!-- Glowing dot in send queue -->
     <span
       v-if="mine && message.status === 'pending'"
       class="chat-message-bubble__text-in-send"
@@ -43,7 +42,6 @@ const emit = defineEmits(["expired"]);
       <span class="chat-message-bubble__send-dot-core" />
     </span>
 
-    <!-- Double tick when everyone has seen, or delivered -->
     <span
       v-else-if="mine && (hasFullRead || message.status === 'delivered')"
       class="chat-message-bubble__tick-read"
@@ -52,12 +50,10 @@ const emit = defineEmits(["expired"]);
       <CheckCheck class="chat-message-bubble__check-check" :stroke-width="2.2" />
     </span>
 
-    <!-- Grey double tick when some group members have seen -->
     <span v-else-if="mine && hasPartialRead" class="chat-message-bubble__tick-partial" :title="seenTickTitle">
       <CheckCheck class="chat-message-bubble__check-check-2" :stroke-width="2.2" />
     </span>
 
-    <!-- Single tick when sent to relays -->
     <span
       v-else-if="mine && message.status === 'sent'"
       class="chat-message-bubble__text-sent-to"
@@ -66,7 +62,6 @@ const emit = defineEmits(["expired"]);
       <Check class="chat-message-bubble__check-2" :stroke-width="2.2" />
     </span>
 
-    <!-- Alert icon when failed -->
     <span
       v-else-if="mine && message.status === 'failed'"
       class="chat-message-bubble__text-failed-to"

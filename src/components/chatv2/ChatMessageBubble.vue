@@ -206,7 +206,7 @@ function setupMediaObserver() {
       }
     },
     {
-      rootMargin: "500px", // Preload attachments when within 500px of screen
+      rootMargin: "500px",
     },
   );
 
@@ -322,7 +322,6 @@ const fileBaseName = computed(() => {
     @touchmove="handleTouchMove"
     @touchend.passive="handleTouchEnd"
   >
-    <!-- Peer avatar: only on first message of a group -->
     <img
       v-if="!mine && senderAvatar && !isConsecutive"
       :src="avatarDisplaySrc"
@@ -365,7 +364,6 @@ const fileBaseName = computed(() => {
         @open-lightbox="lightboxOpen = true"
       />
 
-      <!-- Bubble (Geist sharp card style) -->
       <div
         class="chat-message-bubble__bubble"
         :class="
@@ -379,7 +377,6 @@ const fileBaseName = computed(() => {
         "
         @contextmenu.prevent="openMessageInfo"
       >
-        <!-- Replied-to Snippet -->
         <div
           v-if="message.replyTo"
           class="chat-message-bubble__reply-snippet"
@@ -393,7 +390,6 @@ const fileBaseName = computed(() => {
           </p>
         </div>
 
-        <!-- Sender name (groups) -->
         <p
           v-if="showSenderName && !mine"
           class="chat-message-bubble__sender-name"
@@ -445,7 +441,6 @@ const fileBaseName = computed(() => {
     </div>
   </div>
 
-  <!-- Message Info (extracted child component) -->
   <ChatMessageInfoDialog
     :open="showMessageInfo"
     :message="message"
@@ -468,7 +463,6 @@ const fileBaseName = computed(() => {
     @edit="editFromInfo"
   />
 
-  <!-- Lightbox (extracted child component) -->
   <ChatImageLightbox
     :open="lightboxOpen"
     :src="blobUrl"

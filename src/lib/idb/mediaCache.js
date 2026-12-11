@@ -117,7 +117,6 @@ export async function getEngineBlob(hash) {
     return null;
   }
 
-  // Update LRU accessed timestamp on hit
   await db.engineBlobs.update(key, { lastAccessedAt: now() }).catch(() => {});
   if (!row.buf) return null;
   return row.buf instanceof Uint8Array ? row.buf : new Uint8Array(row.buf);
@@ -144,8 +143,6 @@ export async function engineBlobCacheBytes() {
 export async function evictEngineBlobs() {
   return evictCacheLru();
 }
-
-// ─── Raw Events & Cache Operations ──────────────────────────────────────────
 
 export async function getRawEventsByIds(ids) {
   if (!ids?.length) return [];
@@ -199,8 +196,6 @@ export function startCacheMaintenance() {
     void purgeExpiredCache();
   }, PURGE_INTERVAL_MS);
 }
-
-// ─── Media Cache Helpers ────────────────────────────────────────────────────
 
 export async function getEncCached(key) {
   const row = await getFresh(db.mediaCache, String(key));

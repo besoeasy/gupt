@@ -19,7 +19,6 @@ import { cacheControlFor } from "./httpCache.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(__dirname, "..", "dist");
 
-// ── Ensure a build exists ──────────────────────────────────────────────────────
 // dist/ is gitignored and not shipped in the repo, so `npx github:...` clones
 // lack it. Build on the fly when the pre-built bundle is missing.
 if (!fs.existsSync(path.join(distDir, "index.html"))) {
@@ -28,10 +27,8 @@ if (!fs.existsSync(path.join(distDir, "index.html"))) {
   console.log();
 }
 
-// ── Port resolution ────────────────────────────────────────────────────────────
 const requestedPort = Number(process.argv[2] || process.env.PORT || 0); // 0 = OS picks free port
 
-// ── MIME types ─────────────────────────────────────────────────────────────────
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
@@ -51,7 +48,6 @@ const MIME = {
   ".mp4": "video/mp4",
 };
 
-// ── Security headers ───────────────────────────────────────────────────────────
 // Mirrors the Caddyfile (Docker) policy, not the <meta> one: this server sends
 // the CSP as a real header, so it can carry frame-ancestors, which browsers
 // silently ignore when CSP arrives via <meta>. This binds to 127.0.0.1 by
@@ -78,9 +74,7 @@ const BASE_HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 
-// ── Request handler ────────────────────────────────────────────────────────────
 const server = http.createServer((req, res) => {
-  // Strip query strings / hashes
   const urlPath = req.url.split("?")[0].split("#")[0];
 
   let filePath = path.join(distDir, urlPath === "/" ? "index.html" : urlPath);
@@ -112,7 +106,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// ── Start ──────────────────────────────────────────────────────────────────────
 server.listen(requestedPort, "127.0.0.1", () => {
   const { port } = server.address();
   const url = `http://localhost:${port}`;

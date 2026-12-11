@@ -24,8 +24,6 @@ export function normalizeRelay(relay) {
   return normalizeRelayUrl(relay);
 }
 
-// ─── Native IndexedDB Core (Zero Dexie Dependency) ──────────────────────────
-
 const getIdbFactory = () => {
   if (typeof indexedDB !== "undefined") return indexedDB;
   if (typeof window !== "undefined" && window.indexedDB) return window.indexedDB;
@@ -155,8 +153,6 @@ export const STORE_SPECS = {
     indexes: [],
   },
 };
-
-// ─── Schema name: the layout IS the database name ───────────────────────────
 
 /**
  * IndexedDB only creates stores and indexes inside `onupgradeneeded`, which
@@ -759,8 +755,6 @@ export let dbOwnerPubkey = null;
 export function setDbOwnerPubkey(value) {
   dbOwnerPubkey = value;
 }
-
-// ─── Cache Database Lifecycle (schema = name, never migrate) ─────────────────
 
 function getLocalStorage() {
   try {

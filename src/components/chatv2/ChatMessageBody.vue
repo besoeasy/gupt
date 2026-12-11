@@ -205,8 +205,6 @@ export default defineComponent({
   box-shadow: none;
 }
 
-/* ---- Link card ---- */
-
 .msg-body__card {
   display: inline-flex;
   flex-direction: column;
@@ -253,8 +251,6 @@ export default defineComponent({
   white-space: nowrap;
 }
 
-/* ---- Lists ---- */
-
 .msg-body__list {
   margin: 0;
   padding-left: 18px;
@@ -273,8 +269,6 @@ export default defineComponent({
 .msg-body__item + .msg-body__item {
   margin-top: 2px;
 }
-
-/* ---- Quote & code block ---- */
 
 .msg-body__quote {
   margin: 0;

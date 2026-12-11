@@ -99,7 +99,6 @@ async function runSearch(value) {
     const group = hits.filter((h) => Boolean(h.groupId));
     results.value = { dm, group };
 
-    // If searching limited window, probe if older matches exist
     if (!searchAllHistory.value) {
       const allHits = await searchMessages(trimmed, { sinceTs: null });
       if (token === searchToken) {
@@ -180,7 +179,6 @@ function openGroup(groupId) {
 
 <template>
   <section class="search-panel">
-    <!-- Search field -->
     <div class="search-panel__field">
       <Search class="search-panel__search-icon" :stroke-width="2" aria-hidden="true" />
       <input
@@ -204,7 +202,6 @@ function openGroup(groupId) {
       </button>
     </div>
 
-    <!-- Scope bar -->
     <div v-if="isActive" class="search-panel__scope">
       <div class="search-panel__scope-info">
         <Clock v-if="!searchAllHistory" class="search-panel__scope-icon" :stroke-width="1.9" aria-hidden="true" />
@@ -223,7 +220,6 @@ function openGroup(groupId) {
       </button>
     </div>
 
-    <!-- Loading -->
     <div v-if="searching" class="search-panel__loading" role="status">
       <span class="search-panel__sr">Searching messages…</span>
       <div v-for="n in 3" :key="n" class="search-panel__skeleton" aria-hidden="true">
@@ -239,7 +235,6 @@ function openGroup(groupId) {
       </div>
     </div>
 
-    <!-- No results -->
     <div v-else-if="isActive && !hasResults" class="search-panel__empty">
       <p class="search-panel__empty-title">
         No results for "<span class="search-panel__empty-query">{{ query }}</span
@@ -258,7 +253,6 @@ function openGroup(groupId) {
       </button>
     </div>
 
-    <!-- Results -->
     <template v-else-if="isActive && hasResults">
       <p class="search-panel__count">
         {{ totalCount }} result{{ totalCount !== 1 ? "s" : "" }}
@@ -359,8 +353,6 @@ function openGroup(groupId) {
   border: 0;
 }
 
-/* ---- Field ---- */
-
 .search-panel__field {
   position: relative;
   display: flex;
@@ -439,8 +431,6 @@ function openGroup(groupId) {
   height: 12px;
 }
 
-/* ---- Scope ---- */
-
 .search-panel__scope {
   display: flex;
   flex-wrap: wrap;
@@ -501,8 +491,6 @@ function openGroup(groupId) {
   text-decoration: none;
 }
 
-/* ---- Loading ---- */
-
 .search-panel__loading {
   display: flex;
   flex-direction: column;
@@ -554,8 +542,6 @@ function openGroup(groupId) {
 .search-panel__skeleton-line--short {
   width: 58%;
 }
-
-/* ---- Empty ---- */
 
 .search-panel__empty {
   display: flex;
@@ -614,8 +600,6 @@ function openGroup(groupId) {
   width: 11px;
   height: 11px;
 }
-
-/* ---- Results ---- */
 
 .search-panel__count {
   margin: 0;

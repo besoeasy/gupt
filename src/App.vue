@@ -224,10 +224,8 @@ watch(
       </main>
     </div>
 
-    <!-- Sticky bottom status bar for Rabta mesh sync -->
     <RabtaBottomStatusBar v-if="showBottomBar" />
 
-    <!-- One dialog for any view holding an unsaved draft -->
     <AppConfirmDialog
       :open="Boolean(pendingLeave)"
       :message="pendingLeave?.message || ''"

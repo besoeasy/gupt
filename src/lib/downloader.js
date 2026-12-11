@@ -71,7 +71,6 @@ export async function probePartsAvailability(parts, { relays = null, timeoutMs =
 
   const results = await Promise.all(
     partList.map(async (hash, index) => {
-      // 1. Check local engine IndexedDB first
       const cached = await getEngineBlob(hash).catch(() => null);
       if (cached && cached.byteLength > 0) {
         return {
@@ -83,7 +82,6 @@ export async function probePartsAvailability(parts, { relays = null, timeoutMs =
         };
       }
 
-      // 2. Probe remote relays in parallel
       const probePromises = targetRelays.map(async (relay) => {
         try {
           const res = await fetch(`${relay}/api/v1/blobs/${hash}`, {
@@ -149,7 +147,6 @@ export async function fetchBlobChunk(
     .toLowerCase();
   if (!key) throw new DownloaderError("Empty blob hash");
 
-  // Check local engine cache
   const cached = await getEngineBlob(key).catch(() => null);
   if (cached && cached.byteLength > 0) {
     const actual = await sha256HexOfBytes(cached);
@@ -203,13 +200,11 @@ export async function fetchBlobChunk(
         onProgress?.({ receivedBytes: bodyBytes.byteLength, totalBytes: bodyBytes.byteLength });
       }
 
-      // Verify SHA-256 integrity
       const actualSha = await sha256HexOfBytes(bodyBytes);
       if (actualSha !== key) {
         throw new Error(`Integrity check failed: expected ${key}, got ${actualSha}`);
       }
 
-      // Store in engine IndexedDB for subsequent reads
       await putEngineBlob(key, bodyBytes).catch(() => {});
       return bodyBytes;
     } catch (err) {
@@ -367,7 +362,6 @@ export async function runDownloader(messageOrMedia, { onProgress = null, priorit
     throw err;
   }
 
-  // 1. Fast IDB Cache Check
   const cachedDec = await getDecCached(desc.id).catch(() => null);
   // A cached copy that does not match the declared size is a failed download
   // from an older build; drop it and fetch the file again.
@@ -397,7 +391,6 @@ export async function runDownloader(messageOrMedia, { onProgress = null, priorit
     return state;
   }
 
-  // 2. Preflight Probe
   onProgress?.({
     phase: DOWNLOAD_PHASE.PROBING,
     percent: 5,
@@ -449,7 +442,6 @@ export async function runDownloader(messageOrMedia, { onProgress = null, priorit
     throw err;
   }
 
-  // 3. Enqueue in Global Download Queue (Max 3 concurrent)
   return globalMediaDownloadQueue.enqueue(
     desc.id,
     async () => {
@@ -485,7 +477,6 @@ export async function runDownloader(messageOrMedia, { onProgress = null, priorit
 
       emitDownloadProgress(DOWNLOAD_PHASE.DOWNLOADING);
 
-      // Fetch chunks concurrently (max 4 parallel chunk requests per item)
       const chunkBuffers = new Array(desc.parts.length);
       const concurrency = Math.min(4, desc.parts.length);
       let cursor = 0;
@@ -516,7 +507,6 @@ export async function runDownloader(messageOrMedia, { onProgress = null, priorit
       const workers = Array.from({ length: concurrency }, () => worker());
       await Promise.all(workers);
 
-      // 4. Decrypting & Stitching
       onProgress?.({
         phase: DOWNLOAD_PHASE.DECRYPTING,
         percent: 99,

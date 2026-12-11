@@ -62,7 +62,6 @@ export function useEnrichedConversation(targetId, isGroup, peerPubkey, localMess
       const isGrp = isGroup.value;
       const pk = peerPubkey.value;
 
-      // 1. Query live relay event count using Rabta /api/v1/events/count
       const countPromise = countEvents(
         isGrp
           ? { collection: "gupt/group", labels: [id] }
@@ -73,19 +72,16 @@ export function useEnrichedConversation(targetId, isGroup, peerPubkey, localMess
         4000,
       ).catch(() => ({ count: null }));
 
-      // 2. Query peer live activity timestamp using GET /api/v1/events?owner=...&limit=1
       const lastSeenPromise =
         !isGrp && pk
           ? fetchLastSeenTimestamp(pk, DEFAULT_RELAYS).catch(() => null)
           : Promise.resolve(null);
 
-      // 3. Query peer live profile from relay
       const profilePromise =
         !isGrp && pk
           ? api.fetchPeerProfile(pk, DEFAULT_RELAYS).catch(() => null)
           : Promise.resolve(null);
 
-      // 4. Query relay health probe from GET /api/v1/health
       const healthPromise = checkRelayHealth(DEFAULT_RELAYS[0], { timeoutMs: 3000 }).catch(
         () => null,
       );

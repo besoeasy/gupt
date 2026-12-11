@@ -335,8 +335,6 @@ onUnmounted(() => clearTimeout(copiedTimer));
   color: var(--app-text);
 }
 
-/* ---- Code ---- */
-
 .node__code {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);

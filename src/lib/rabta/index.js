@@ -297,8 +297,6 @@ export function createDecryptedPartsStream(
   });
 }
 
-// ─── Network / API Client ───────────────────────────────────────────────────
-
 import { RELAY_ATTEMPT_BASE_MS, capRelayTimeoutMs } from "../relay/timeouts.js";
 
 function getRelayEndpoints(relays) {

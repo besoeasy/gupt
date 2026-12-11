@@ -228,14 +228,12 @@ defineExpose({
 
 <template>
   <div class="chat-compose-bar">
-    <!-- Replying Banner -->
     <ChatComposeReplyBanner
       v-if="replyingTo"
       :replying-to="replyingTo"
       @cancel-reply="emit('cancel-reply')"
     />
 
-    <!-- Mentions Dropdown -->
     <ChatComposeMentionMenu
       v-if="showMentions && filteredMentions.length"
       :users="filteredMentions"
@@ -243,14 +241,12 @@ defineExpose({
       @select="insertMention"
     />
 
-    <!-- Upload Status Banner -->
     <ChatComposeUploadStatus
       v-if="uploadStatus"
       :status="uploadStatus"
       @cancel-upload="emit('cancel-upload')"
     />
 
-    <!-- Voice Recording Mode -->
     <ChatComposeRecordingBar
       v-if="isRecording"
       :audio-levels="audioLevels"
@@ -259,7 +255,6 @@ defineExpose({
       @toggle-recording="emit('toggle-recording')"
     />
 
-    <!-- Location Draft -->
     <ChatComposeLocationDraft
       v-else-if="locationDraft"
       :location-draft="locationDraft"
@@ -268,7 +263,6 @@ defineExpose({
       @set-location-precision="(precision) => emit('set-location-precision', precision)"
     />
 
-    <!-- Normal Input Card Container (Geist command-style input) -->
     <ChatComposeInputCard
       v-else
       v-model="text"

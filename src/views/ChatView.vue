@@ -13,7 +13,6 @@ const hasActiveConversation = computed(() => Boolean(activeType.value && activeR
 <template>
   <div class="chat-view">
     <main class="chat-view__main">
-      <!-- Conversation List View (/chat) -->
       <div v-if="!hasActiveConversation" class="chat-view__pane">
         <ChatSidebar
           :active-conversation-id="activeConversationId"
@@ -21,7 +20,6 @@ const hasActiveConversation = computed(() => Boolean(activeType.value && activeR
         />
       </div>
 
-      <!-- Active Chat Conversation View (/chat/:conversationId) -->
       <div v-else class="chat-view__pane">
         <ChatConversation
           :key="activeConversationId"

@@ -44,7 +44,6 @@ function handleSelect(conv) {
 <template>
   <div class="chat-sidebar">
     <div class="chat-sidebar__content">
-      <!-- Header Section -->
       <div class="chat-sidebar__header">
         <div class="chat-sidebar__actions">
           <button
@@ -78,10 +77,8 @@ function handleSelect(conv) {
         </p>
       </div>
 
-      <!-- Search -->
       <ChatSearchPanel @active-change="searchActive = $event" />
 
-      <!-- Loading -->
       <div
         v-if="inboxLoading"
         class="chat-sidebar__loading"
@@ -100,7 +97,6 @@ function handleSelect(conv) {
         </div>
       </div>
 
-      <!-- Empty State -->
       <div
         v-else-if="!searchActive && !conversations.length"
         class="chat-sidebar__empty"
@@ -136,9 +132,7 @@ function handleSelect(conv) {
         </div>
       </div>
 
-      <!-- Conversation Streams -->
       <div v-else-if="!searchActive" class="chat-sidebar__streams">
-        <!-- Pinned -->
         <template v-if="pinnedConversations.length">
           <div class="chat-sidebar__pinned-head">
             <p class="chat-sidebar__pinned-label">Pinned</p>
@@ -166,7 +160,6 @@ function handleSelect(conv) {
           </TransitionGroup>
         </template>
 
-        <!-- All -->
         <template v-if="regularConversations.length">
           <div
             class="chat-sidebar__all-head"

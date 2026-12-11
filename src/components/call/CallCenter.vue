@@ -63,7 +63,6 @@ defineProps({
       </div>
     </div>
 
-    <!-- Local PiP on video / screen share calls -->
     <div v-if="isActive && (isVideoCall || isScreenSharing)" class="call__pip">
       <video
         v-show="localHasVideo && (!cameraOff || isScreenSharing)"
@@ -85,7 +84,6 @@ defineProps({
 </template>
 
 <style scoped>
-/* ---- Main ---- */
 .call__main {
   position: relative;
   z-index: 10;

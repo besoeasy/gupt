@@ -68,9 +68,6 @@ export class MediaDownloadQueue {
     return promise;
   }
 
-  /**
-   * Promote an item to the front of the waiting queue.
-   */
   promote(id) {
     const idx = this.queue.findIndex((item) => item.id === id);
     if (idx > 0) {
@@ -80,9 +77,6 @@ export class MediaDownloadQueue {
     }
   }
 
-  /**
-   * Execute an item immediately.
-   */
   async _runItem(item) {
     this.activeCount++;
     this.activeTasks.set(item.id, item);
@@ -117,37 +111,22 @@ export class MediaDownloadQueue {
     }
   }
 
-  /**
-   * Check if a download is currently active or queued.
-   */
   isPending(id) {
     return this.pendingPromises.has(id);
   }
 
-  /**
-   * Check if a download is currently actively downloading.
-   */
   isActive(id) {
     return this.activeTasks.has(id);
   }
 
-  /**
-   * Check if a download is currently waiting in the queue.
-   */
   isQueued(id) {
     return this.queue.some((item) => item.id === id);
   }
 
-  /**
-   * Get existing pending promise for an id.
-   */
   getPromise(id) {
     return this.pendingPromises.get(id) || null;
   }
 
-  /**
-   * Cancel / remove a waiting download from the queue.
-   */
   cancel(id) {
     const idx = this.queue.findIndex((item) => item.id === id);
     if (idx !== -1) {
@@ -159,9 +138,6 @@ export class MediaDownloadQueue {
     return false;
   }
 
-  /**
-   * Return current queue state snapshot.
-   */
   getStatus() {
     return {
       activeCount: this.activeCount,
@@ -172,9 +148,6 @@ export class MediaDownloadQueue {
     };
   }
 
-  /**
-   * Reset / clear all waiting and active tracking.
-   */
   clear() {
     for (const item of this.queue) {
       try {

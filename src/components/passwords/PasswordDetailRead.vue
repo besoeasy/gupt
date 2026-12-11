@@ -25,7 +25,6 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
       </button>
     </div>
 
-    <!-- TOTP 2FA Banner -->
     <div v-if="totpCode" class="vault-totp">
       <div class="vault-totp__body">
         <span class="vault-totp__label">2FA verification code</span>
@@ -42,7 +41,6 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
       </button>
     </div>
 
-    <!-- Credential rows -->
     <dl class="vault-fields">
       <div v-if="form.username" class="vault-field-row">
         <dt class="vault-field-row__label">Username</dt>
@@ -131,7 +129,6 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
 </template>
 
 <style scoped>
-/* ---- Read sheet ---- */
 .vault-sheet {
   display: flex;
   flex-direction: column;
@@ -150,7 +147,6 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   padding-bottom: var(--app-space-4);
   border-bottom: 1px solid var(--app-border);
 }
-/* ---- TOTP ---- */
 .vault-totp {
   display: flex;
   flex-wrap: wrap;
@@ -194,7 +190,6 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   color: var(--app-warning);
   font-variant-numeric: tabular-nums;
 }
-/* ---- Field rows ---- */
 .vault-fields {
   display: flex;
   flex-direction: column;
@@ -368,7 +363,6 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   width: 9px;
   height: 9px;
 }
-/* ---- Buttons ---- */
 .vault-btn {
   display: inline-flex;
   align-items: center;

@@ -3,8 +3,6 @@ import { APP_CACHE_DB_NAME, db, normalizeOwner, now, resolveDbOwner, toNumber } 
 import { OUTBOX_DONE_AT, OUTBOX_FAILED_IDS_MAX, queueOutboxEvent } from "./outbox.js";
 import { summarizeTable } from "./entries.js";
 
-// ─── Storage Cache Summaries ────────────────────────────────────────────────
-
 export async function getCacheSummary() {
   const [media, roomMeta, groups, rawEvents, blobs] = await Promise.all([
     summarizeTable("mediaCache"),
@@ -51,8 +49,6 @@ export async function getRawEventsBreakdown() {
     byGuptTag: formatEntries(byGuptTag),
   };
 }
-
-// ─── Raw Event Storage & Engine Reconciliation ──────────────────────────────
 
 export async function putRawEvent(event, origin, denorm = {}) {
   if (!event?.id) return;

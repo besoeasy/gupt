@@ -27,7 +27,6 @@ const emit = defineEmits([
 
 <template>
   <div class="invite-view__temp-panel">
-    <!-- Configuration Card -->
     <section class="invite-view__section">
       <div class="invite-view__temp-head">
         <div class="invite-view__temp-status">
@@ -60,7 +59,6 @@ const emit = defineEmits([
         </span>
       </div>
 
-      <!-- Duration selection -->
       <div class="invite-view__temp-duration">
         <div class="invite-view__temp-duration-text">
           <p class="invite-view__text-lobby-duration">Lobby duration</p>
@@ -85,7 +83,6 @@ const emit = defineEmits([
         </div>
       </div>
 
-      <!-- Gamertag randomizer -->
       <div class="invite-view__temp-decoy">
         <div class="invite-view__temp-decoy-text">
           <p class="invite-view__text-decoy-gamertag">Decoy gamertag</p>
@@ -111,7 +108,6 @@ const emit = defineEmits([
         </div>
       </div>
 
-      <!-- Publish button -->
       <div class="invite-view__temp-create">
         <p class="invite-view__temp-create-hint">Publishes under an ephemeral key.</p>
         <button
@@ -129,7 +125,6 @@ const emit = defineEmits([
       <AppAlertBanner v-if="createError" :message="createError" />
     </section>
 
-    <!-- Generated Lobby Card -->
     <section v-if="tempInvite" class="invite-view__section-2">
       <div class="invite-view__temp-result-head">
         <div class="invite-view__temp-result-title">
@@ -185,7 +180,6 @@ const emit = defineEmits([
       </div>
     </section>
 
-    <!-- Explainer Card -->
     <div class="invite-view__temp-footnote">
       <div class="invite-view__temp-footnote-icon">
         <Gamepad2 class="invite-view__footnote-icon" :stroke-width="2" />

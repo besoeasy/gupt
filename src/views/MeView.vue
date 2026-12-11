@@ -115,11 +115,9 @@ onMounted(() => {
 <template>
   <div class="me-view">
     <div class="me-view__inner">
-      <!-- Loading State -->
       <div v-if="pageLoading" class="me-view__loading" role="status">
         <span class="me-view__loading-label">Loading your profile…</span>
 
-        <!-- Header -->
         <div
           class="me-view__skeleton-header"
           aria-hidden="true"
@@ -137,7 +135,6 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- Public key -->
         <div
           class="me-view__skeleton-key-card"
           aria-hidden="true"
@@ -150,7 +147,6 @@ onMounted(() => {
           <AppSkeleton class="me-view__skeleton-key-value" />
         </div>
 
-        <!-- Profile form -->
         <div
           class="me-view__skeleton-profile-card"
           aria-hidden="true"
@@ -170,7 +166,6 @@ onMounted(() => {
           <AppSkeleton class="me-view__skeleton-submit" />
         </div>
 
-        <!-- Danger zone -->
         <div
           class="me-view__skeleton-danger"
           aria-hidden="true"
@@ -188,7 +183,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Header Section -->
       <MeHeader
         v-if="!pageLoading"
         :pubkey-hex="identity.pubkeyHex"
@@ -201,14 +195,12 @@ onMounted(() => {
         @copy-profile-link="copyProfileLink"
       />
 
-      <!-- Public Key Card -->
       <MePublicKeyCard
         v-if="!pageLoading && identity.pubkeyHex"
         :pubkey-hex="identity.pubkeyHex"
         :is-ready="identity.isReady"
       />
 
-      <!-- Public Profile Card -->
       <MeProfileForm
         v-if="!pageLoading && identity.pubkeyHex"
         v-model:editing-name="editingName"
@@ -222,7 +214,6 @@ onMounted(() => {
       <AppAlertBanner v-if="message" :message="message" variant="success" />
       <AppAlertBanner v-if="error" :message="error" />
 
-      <!-- Danger Zone -->
       <MeDangerZone
         v-if="!pageLoading && identity.remembersDevice"
         :forget-busy="forgetBusy"

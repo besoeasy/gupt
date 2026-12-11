@@ -149,8 +149,6 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   background: var(--app-border-strong);
 }
 
-/* ---- Head ---- */
-
 .unlock__head {
   display: flex;
   align-items: flex-start;
@@ -229,8 +227,6 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   height: 13px;
 }
 
-/* ---- Meter ---- */
-
 .unlock__meter {
   display: flex;
   flex-direction: column;
@@ -298,8 +294,6 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   height: 11px;
   color: var(--app-muted-2);
 }
-
-/* ---- Footer ---- */
 
 .unlock__fineprint {
   margin: 0;

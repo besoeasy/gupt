@@ -235,8 +235,6 @@ function openProfile(e) {
   overflow-wrap: anywhere;
 }
 
-/* ---- Editor ---- */
-
 .comment__editor {
   display: flex;
   flex-direction: column;
@@ -335,8 +333,6 @@ function openProfile(e) {
 .comment__btn-icon--spin {
   animation: spin 1s linear infinite;
 }
-
-/* ---- Owner actions ---- */
 
 .comment__owner-actions {
   display: flex;

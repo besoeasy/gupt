@@ -15,7 +15,6 @@ const emit = defineEmits(["cancel-recording", "toggle-recording"]);
     class="chat-compose-bar__recording"
   >
     <div class="chat-compose-bar__recording-meter">
-      <!-- Live Real-Time Equalizer Waveform -->
       <div class="chat-compose-bar__waveform">
         <span
           v-for="(lvl, i) in audioLevels.length ? audioLevels : new Array(24).fill(0.15)"

@@ -18,7 +18,6 @@ import { getPublicKey } from "./crypto.js";
  * Kept dependency-free so this module stays plain JS.
  */
 
-// 🔒 PRIVATE CLOSURE VARIABLES
 let _activePrivKeyBytes = null;
 
 const sessionListeners = new Set();

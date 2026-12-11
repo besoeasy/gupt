@@ -20,7 +20,6 @@ export const OUTBOX_DONE_AT = Number.MAX_SAFE_INTEGER;
 // of the whole queue per send) and never scanned as part of the cache.
 const OUTBOX_MAX_ENTRIES = 200;
 
-// ─── Outbox (durable send queue: the only rows relays cannot rebuild) ─────────
 //
 // The outbox is a real queue, not a box: sends blind-append one row (a single
 // put, no read-modify-write, no serialization of the whole queue), and the

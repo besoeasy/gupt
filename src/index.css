@@ -1,6 +1,4 @@
-/* Hand-written global styles. No framework, no utility classes. */
 
-/* ---------- Reset ---------- */
   *,:after,:before,::backdrop {
     box-sizing: border-box;
     border: 0 solid;
@@ -233,8 +231,6 @@
     display: none !important;
   }
 
-/* ---------- Design tokens ---------- */
-
 :root, :host {
   --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -242,8 +238,6 @@
   --color-sky-400: oklch(74.6% .16 232.661);
   --color-white: #fff;
 }
-
-/* ---------- Keyframes ---------- */
 
 /* Ledger motion primitives. Shared names so a component's scoped styles can
    reuse the same enter/pulse language without redefining the curve. */
@@ -464,10 +458,10 @@ html {
 
 /* Hide scrollbars globally while keeping scroll functionality */
 * {
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
 }
 *::-webkit-scrollbar {
-  display: none; /* Chrome / Safari / WebKit */
+  display: none;
 }
 
 /* Prevent iOS Safari from auto-zooming the viewport when an input is focused.
@@ -533,7 +527,6 @@ body {
   transform: none;
 }
 
-/* Direction-aware navigation (push / pop) */
 .route-push-enter-active,
 .route-push-leave-active,
 .route-pop-enter-active,
@@ -645,7 +638,6 @@ dialog[open] .app-modal-panel {
   }
 }
 
-/* Theme toggle icon swap */
 .theme-icon-enter-active {
   transition:
     opacity 120ms var(--app-ease-standard),
@@ -726,8 +718,6 @@ dialog[open] .app-modal-panel {
     transform 120ms var(--app-ease-in);
 }
 
-/* Inbox list FLIP reorder */
-
 .inbox-skeleton-row {
   animation: inbox-skeleton-pulse 1.4s ease-in-out infinite;
 }
@@ -753,8 +743,6 @@ dialog[open] .app-modal-panel {
 :where(.skeleton-shimmer) {
   border-radius: var(--app-radius-md);
 }
-
-/* Message bubble enter (short threads) */
 
 .message-status-pending {
   animation: message-status-pulse 1.2s ease-in-out infinite;
@@ -980,7 +968,6 @@ dialog[open] .app-modal-panel {
   color: var(--app-muted);
 }
 
-/* Upload status indicators — theme-aware */
 .upload-status-active {
   border-color: color-mix(in srgb, var(--app-primary) 20%, transparent);
   background: color-mix(in srgb, var(--app-primary) 10%, transparent);
@@ -1001,7 +988,6 @@ dialog[open] .app-modal-panel {
   color: #047857;
 }
 
-/* ---- Media fetch indicator ---- */
 .media-fetch-ring {
   transform-box: view-box;
   transform-origin: 12px 12px;

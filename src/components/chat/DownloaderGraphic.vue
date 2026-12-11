@@ -68,7 +68,6 @@ const isReady = computed(() => phase.value === DOWNLOAD_PHASE.READY || phase.val
 const isFailed = computed(() => phase.value === DOWNLOAD_PHASE.FAILED);
 const isBusy = computed(() => isProbing.value || isDownloading.value || isDecrypting.value);
 
-// Circular SVG Progress Math (Radius 42, Circumference = 2 * PI * 42 ~= 263.89)
 const CIRCUMFERENCE = 263.89;
 const strokeDashoffset = computed(() => {
   return CIRCUMFERENCE - (percent.value / 100) * CIRCUMFERENCE;

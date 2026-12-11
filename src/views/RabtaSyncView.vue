@@ -52,12 +52,10 @@ watch(
         </template>
       </PageHeader>
 
-      <!-- Error & Auto-Restart Recovery Banner -->
       <RabtaErrorBanner />
 
       <RabtaMetrics :local-events-count="localEventsCount" />
 
-      <!-- Sync Budget Utilization Chart -->
       <RabtaSyncBudgetChart
         :history="rabtaSync.syncHistory"
         :current-budget-used="rabtaSync.budgetUsed"
@@ -68,7 +66,6 @@ watch(
 
       <RabtaServersSection />
 
-      <!-- Live Sync Logs -->
       <RabtaSyncLogs :logs="rabtaSync.logs" @clear="rabtaSync.clearLogs" />
     </main>
   </div>

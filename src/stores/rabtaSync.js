@@ -317,7 +317,6 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
         }
       };
 
-      // Push initial configuration including active user identity
       const currentRelays = readConfiguredRelays();
       worker.postMessage({
         type: "config",
