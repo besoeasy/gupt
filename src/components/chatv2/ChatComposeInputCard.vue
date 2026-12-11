@@ -150,11 +150,8 @@ const emit = defineEmits(["toggle-recording", "select-timer"]);
 .chat-compose-bar__field-type-a::placeholder {
   color: var(--app-muted);
 }
-.chat-compose-bar__input-card:focus-within {
-  border-color: var(--app-border-strong);
-  box-shadow: var(--app-focus-ring);
-}
 .chat-compose-bar__field-type-a:focus-visible {
+  box-shadow: none;
 }
 .chat-compose-bar__field-type-a:disabled {
   opacity: .5;
