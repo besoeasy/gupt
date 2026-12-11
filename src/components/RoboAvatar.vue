@@ -74,13 +74,12 @@ const roundedClass = computed(
 </template>
 
 <style scoped>
-/* Ledger pass: generated faces keep their own rounding, not the card radius. */
+/* Ledger pass: generated faces are transparent blocks — no plate, no frame;
+   they keep their own rounding and sit directly on the surface. */
 
 .robo-avatar {
   flex-shrink: 0;
-  border: 1px solid var(--app-border);
   object-fit: cover;
-  background: var(--app-surface-soft);
 }
 
 .robo-avatar--sm {
@@ -127,14 +126,11 @@ const roundedClass = computed(
 
 .robo-avatar--hoverable {
   cursor: pointer;
-  transition:
-    transform var(--app-dur-fast) var(--app-ease-standard),
-    border-color var(--app-dur-fast) var(--app-ease-standard);
+  transition: transform var(--app-dur-fast) var(--app-ease-standard);
 }
 
 @media (hover: hover) {
   .robo-avatar--hoverable:hover {
-    border-color: var(--app-border-strong);
     transform: scale(1.05);
   }
 }

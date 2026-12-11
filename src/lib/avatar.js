@@ -1,7 +1,13 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 
 /**
- * Deterministic "circuit sigil" avatars.
+ * Deterministic block avatars.
+ *
+ * A symmetric 5x5 grid of filled squares, derived from the seed hash, drawn
+ * on transparency: no plate, no frame, so the blocks sit directly on whatever
+ * surface the avatar lands on. Cell colors are deep enough to read on both
+ * light and dark surfaces; the center cell is the palette's light tint with
+ * a stroke in the main color, so it stays defined on a white surface too.
  *
  * The geometry and palette are part of identity: a seed should keep the same
  * face for as long as the app exists. If the design changes intentionally,
@@ -19,15 +25,16 @@ const S = 56,
   ANON = "anonymous",
   CACHE_LIMIT = 400;
 const cache = new Map();
+// [main, light tint] per palette slot, chosen by the seed hash.
 const PALS = [
-  ["#0f1726", "#5da9ff", "#d7ebff"],
-  ["#111827", "#34d399", "#d1fae5"],
-  ["#1b1328", "#a78bfa", "#e9d5ff"],
-  ["#21150d", "#f59e0b", "#fde68a"],
-  ["#1c1212", "#f87171", "#fecaca"],
-  ["#0f2020", "#2dd4bf", "#ccfbf1"],
-  ["#171b2d", "#60a5fa", "#dbeafe"],
-  ["#1f1720", "#f472b6", "#fbcfe8"],
+  ["#3d8bff", "#d7ebff"],
+  ["#10b981", "#d1fae5"],
+  ["#8b5cf6", "#e9d5ff"],
+  ["#d97706", "#fde68a"],
+  ["#ef4444", "#fecaca"],
+  ["#14b8a6", "#ccfbf1"],
+  ["#6366f1", "#dbeafe"],
+  ["#ec4899", "#fbcfe8"],
 ];
 const pt = (x, y) => [P0 + x * GAP, P0 + y * GAP];
 const bit = (b, i) => (b[i >> 3] >> (i & 7)) & 1;
@@ -58,51 +65,25 @@ function activeNodes(bytes) {
 
 function buildSvg(seed, group) {
   const bytes = sha256(new TextEncoder().encode(seed));
-  const [bg, tr, nd] = PALS[bytes[0] % PALS.length];
+  const [tr, nd] = PALS[bytes[0] % PALS.length];
   const nodes = activeNodes(bytes);
-  const has = (x, y) => nodes.has(`${x},${y}`);
-  const seen = new Set();
-  let d = "";
-  const add = (x1, y1, x2, y2) => {
-    const k = x1 < x2 || (x1 === x2 && y1 < y2) ? `${x1}${y1}${x2}${y2}` : `${x2}${y2}${x1}${y1}`;
-    if (seen.has(k)) return;
-    seen.add(k);
-    const [a, b] = pt(x1, y1),
-      [c, e] = pt(x2, y2);
-    if (x1 === x2 || y1 === y2) d += `M${a} ${b}L${c} ${e}`;
-    else if (bit(bytes, (x1 + y1 * 5 + x2) % 64))
-      d += `M${a} ${b}L${(a + c) / 2} ${b}L${(a + c) / 2} ${e}L${c} ${e}`;
-    else d += `M${a} ${b}L${a} ${(b + e) / 2}L${c} ${(b + e) / 2}L${c} ${e}`;
-  };
-  for (let y = 0; y < G; y++)
-    for (let x = 0; x < G; x++) {
-      if (!has(x, y)) continue;
-      if (x < 4 && has(x + 1, y)) add(x, y, x + 1, y);
-      if (y < 4 && has(x, y + 1)) add(x, y, x, y + 1);
-      if (x < 4 && y < 4 && has(x + 1, y + 1) && bit(bytes, 20 + x + y * 5))
-        add(x, y, x + 1, y + 1);
-    }
-  if (seen.size < 6)
-    for (let y = 0; y < G; y++)
-      for (let x = 0; x < 4; x++) if (has(x, y) && has(x + 1, y)) add(x, y, x + 1, y);
 
-  let t = "",
-    n = "";
+  let cells = "";
   for (const key of [...nodes].sort()) {
-    const [x, y] = key.split(",").map(Number),
-      [cx, cy] = pt(x, y);
-    const r = bit(bytes, 40 + x + y * 5) ? 3 : 2;
-    const c = `<circle cx='${cx}' cy='${cy}' r='${r}'/>`;
-    if (bit(bytes, 50 + x + y * 5)) n += c;
-    else t += c;
+    const [x, y] = key.split(",").map(Number);
+    const [cx, cy] = pt(x, y);
+    const px = cx - 3.5;
+    const py = cy - 3.5;
+    if (x === MID && y === MID)
+      cells += `<rect x='${px}' y='${py}' width='7' height='7' rx='1.5' fill='${nd}' stroke='${tr}' stroke-width='1.2'/>`;
+    else
+      cells += `<rect x='${px}' y='${py}' width='7' height='7' rx='1.5' fill='${tr}' fill-opacity='.9'/>`;
   }
-  const [cx, cy] = pt(2, 2);
-  const core = `<circle cx='${cx}' cy='${cy}' r='5' fill='none' stroke='${nd}' stroke-opacity='.9' stroke-width='1.8'/><circle cx='${cx}' cy='${cy}' r='2' fill='${nd}'/>`;
-  const body = `<path d='${d}' fill='none' stroke='${tr}' stroke-opacity='0.82' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/><g fill='${tr}' fill-opacity='0.95'>${t}</g><g fill='${nd}' fill-opacity='0.95'>${n}</g>${core}`;
 
-  if (group)
-    return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${S} ${S}' role='img'><rect x='3' y='3' width='50' height='50' rx='16' fill='${bg}'/><rect x='3' y='3' width='50' height='50' rx='16' fill='none' stroke='${tr}' stroke-opacity='.35' stroke-width='2'/>${body}<circle cx='46' cy='46' r='6.5' fill='${tr}'/><path d='M42.5 46h7M46 42.5v7' stroke='${bg}' stroke-width='1.8' stroke-linecap='round'/></svg>`;
-  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${S} ${S}' role='img'><rect width='${S}' height='${S}' rx='16' fill='${bg}'/><rect x='1' y='1' width='54' height='54' rx='15' fill='none' stroke='${tr}' stroke-opacity='.18'/>${body}</svg>`;
+  const badge = group
+    ? `<circle cx='46' cy='46' r='6.5' fill='${tr}'/><path d='M42.5 46h7M46 42.5v7' stroke='#000' stroke-opacity='.8' stroke-width='1.8' stroke-linecap='round'/>`
+    : "";
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${S} ${S}' role='img'>${cells}${badge}</svg>`;
 }
 
 function toDataUri(svg) {

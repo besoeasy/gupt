@@ -12,16 +12,16 @@ import { avatarSvg, avatarUrl, groupAvatarSvg, groupAvatarUrl } from "../src/lib
  * Regenerating them is a deliberate act, not a side effect of a tidy-up.
  */
 const PINNED = {
-  anonymous: "316aab73969b161d41561ce72e3bf4560573a15aa0a0df90483d591157a26539",
+  anonymous: "68bca3db330e638fd6aa55d2d0207ea171a1608f698a61ab282f9efb0316aa33",
   a1b2c3d4e5f60718293a4b5c6d7e8f90:
-    "b57d5a77b79b4909fc8453188c3ed6a1800a00709a5600f9516c66ad1e31c3f5",
-  "group:alpha": "31b8e47e7cfc7068263aa60f36fbae692819700a0bdac5ada362369620949454",
-  zz: "e581f090ba3b44666fa6b042054af85badde575497b43e4988cd9a101c7c29c9",
+    "b245b824bf541c82da0ff66bb83186b6d09fa3e371b522dc3f58d56483154091",
+  "group:alpha": "d1f66564e01d2ba5689270480efd453959a0ea0c5191af5c377bfab0a11d1733",
+  zz: "4bceb0f2befe64a8b76a74caac0fbc3a75cf4d80787ceb3abcb64b2d059cfe4a",
 };
 
 const GROUP_PINNED = {
-  alpha: "1312626a0b34a227fed7c695ef31116276e06cb88413a86e9710b2359f585cc7",
-  team: "9bed3cac1453e834c51a51868b2685a9832408c71af32a6b76d08e0e57f8eb70",
+  alpha: "7c6598cd1bdc58fa213b42d75b1a7ee677b4c96a5b80a9e96beb3e839c2da158",
+  team: "178bf664707095cdd75b5a4862feaedf8a62cc1cb21e193a14419ebe4010e41f",
 };
 
 function digest(svg) {
@@ -40,11 +40,21 @@ function contrast(a, b) {
   return (high + 0.05) / (low + 0.05);
 }
 
-function nodePoints(svg) {
-  // Grid nodes are small circles (r=2/3).
+function blockCells(svg) {
+  // Grid cells are 7x7 rounded squares; the center cell carries a stroke
+  // in the main color instead of a fill-opacity.
   return [
-    ...svg.matchAll(/<circle cx=["']([^"']+)["'] cy=["']([^"']+)["'] r=["']([23])["']\/>/g),
-  ].map(([, cx, cy, r]) => ({ cx: Number(cx), cy: Number(cy), r: Number(r) }));
+    ...svg.matchAll(
+      /<rect x=["']([\d.]+)["'] y=["']([\d.]+)["'] width=["']7["'] height=["']7["'] rx=["']1.5["'] fill=["'](#[0-9a-f]{6})["'](?: fill-opacity=["'][\d.]+["']| stroke=["'](#[0-9a-f]{6})["'] stroke-width=["']1.2["'])\/>/g,
+    ),
+  ].map(([, x, y, fill, stroke]) => ({ x: Number(x), y: Number(y), fill, stroke }));
+}
+
+function assertMirrored(cells, label) {
+  const keys = cells.map((c) => `${c.x.toFixed(1)}:${c.y.toFixed(1)}`).sort();
+  // Cell width is 7 on a 56-wide canvas, so a mirrored cell starts at 49 - x.
+  const mirrored = cells.map((c) => `${(49 - c.x).toFixed(1)}:${c.y.toFixed(1)}`).sort();
+  assert.deepEqual(keys, mirrored, `cells should mirror vertically for ${label}`);
 }
 
 test("the same seed always draws the same avatar", () => {
@@ -94,33 +104,39 @@ test("the data URI is a self-contained, attribute-safe SVG", () => {
   assert.ok(!/%(?![0-9A-F]{2})/.test(payload), "every % must start a valid escape");
 });
 
-test("every avatar has a plate, visible traces, and mirrored nodes", () => {
+test("every avatar is transparent mirrored blocks, readable on light or dark", () => {
   for (let i = 0; i < 120; i += 1) {
     const svg = avatarSvg(`seed-${i}`);
-    const bg = svg.match(
-      /<rect width=["']56["'] height=["']56["'] rx=["']16["'] fill=["'](#[0-9a-f]{6})["']\/>/,
-    );
-    const trace = svg.match(
-      /<path d=["'][^"']+["'] fill=["']none["'] stroke=["'](#[0-9a-f]{6})["'] stroke-opacity=["']0.82["']/,
-    );
-    assert.ok(bg, "needs a background plate");
-    assert.ok(trace, "needs visible traces");
     assert.ok(
-      contrast(bg[1], trace[1]) >= 3,
-      `trace contrast too low for ${i}: ${contrast(bg[1], trace[1]).toFixed(2)}`,
+      !/<rect x=["']0["'] y=["']0["'] width=["']56["']/.test(svg),
+      `avatar ${i} must not draw a background plate`,
     );
 
-    const nodes = nodePoints(svg);
-    assert.ok(nodes.length >= 9, `too few nodes for ${i}`);
-    assert.ok(nodes.length <= 18, `too many nodes for ${i}`);
+    const cells = blockCells(svg);
+    assert.ok(cells.length >= 9, `too few cells for ${i}`);
+    assert.ok(cells.length <= 16, `too many cells for ${i}`);
 
-    const keys = nodes.map((n) => `${n.cx.toFixed(1)}:${n.cy.toFixed(1)}`).sort();
-    const mirrored = nodes.map((n) => `${(56 - n.cx).toFixed(1)}:${n.cy.toFixed(1)}`).sort();
-    assert.deepEqual(keys, mirrored, `nodes should mirror vertically for ${i}`);
+    const center = cells.find((c) => c.x === 24.5 && c.y === 24.5);
+    assert.ok(center, `center cell missing for ${i}`);
+    const main = cells.find((c) => !c.stroke);
+    assert.ok(main, `main-color cells missing for ${i}`);
+    assert.equal(
+      center.stroke,
+      main.fill,
+      `center cell should be outlined in the main color for ${i}`,
+    );
+    for (const surface of ["#000000", "#ffffff"]) {
+      assert.ok(
+        contrast(main.fill, surface) >= 2,
+        `cell contrast too low for ${i} on ${surface}: ${contrast(main.fill, surface).toFixed(2)}`,
+      );
+    }
+
+    assertMirrored(cells, i);
   }
 });
 
-test("a group avatar has a distinct marker and mirrored nodes", () => {
+test("a group avatar has a distinct marker and mirrored blocks", () => {
   for (let i = 0; i < 80; i += 1) {
     const svg = groupAvatarSvg(`team-${i}`);
     assert.match(
@@ -130,11 +146,9 @@ test("a group avatar has a distinct marker and mirrored nodes", () => {
     );
     assert.match(svg, /<path d=["']M42.5 46h7M46 42.5v7["']/, "group marker icon missing");
 
-    const nodes = nodePoints(svg);
-    assert.ok(nodes.length >= 9, `too few group nodes for ${i}`);
-    const keys = nodes.map((n) => `${n.cx.toFixed(1)}:${n.cy.toFixed(1)}`).sort();
-    const mirrored = nodes.map((n) => `${(56 - n.cx).toFixed(1)}:${n.cy.toFixed(1)}`).sort();
-    assert.deepEqual(keys, mirrored, `group nodes should mirror vertically for ${i}`);
+    const cells = blockCells(svg);
+    assert.ok(cells.length >= 9, `too few group cells for ${i}`);
+    assertMirrored(cells, `group ${i}`);
   }
 });
 
