@@ -420,7 +420,6 @@ export const useCallStore = defineStore("calls", () => {
       ts: Date.now(),
     }).catch(() => {});
 
-    // Mark peer so incoming offer from caller is auto-accepted
     callSession.setPendingRequestPeer(peer);
   }
 
@@ -477,7 +476,6 @@ export const useCallStore = defineStore("calls", () => {
   async function switchCamera() {
     if (switchingCamera.value || !localCallStream.value) return;
 
-    // Enumerate available video-input devices
     let devices = [];
     try {
       const all = await navigator.mediaDevices.enumerateDevices();

@@ -41,9 +41,7 @@ const emit = defineEmits(["toggle-recording"]);
 </script>
 
 <template>
-  <!-- Action Footer Row -->
   <div class="chat-compose-bar__footer">
-    <!-- Left: Attachments (Plus toggle) -->
     <div class="chat-compose-bar__footer-actions">
       <button
         type="button"
@@ -180,7 +178,6 @@ const emit = defineEmits(["toggle-recording"]);
     />
     <input :ref="els.setFileInput" type="file" multiple class="chat-compose-bar__field-file-2" @change="onFileChange" />
 
-    <!-- Right: Voice note or Send button -->
     <div class="chat-compose-bar__footer-send">
       <button
         v-if="!text.trim()"

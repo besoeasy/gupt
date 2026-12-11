@@ -87,7 +87,6 @@ async function openDm() {
 <template>
   <div class="profile-view">
     <main class="profile-view__main">
-      <!-- Loading -->
       <div v-if="loading" class="profile-view__status" role="status">
         <p class="profile-view__status-label">Loading profile…</p>
         <div class="profile-skeleton" aria-hidden="true">
@@ -105,7 +104,6 @@ async function openDm() {
       </div>
 
       <template v-else>
-        <!-- Hero -->
         <header class="profile-view__hero">
           <RoboAvatar :pubkey="pubkey" size="hero" rounded="3xl" alt="Profile avatar" />
           <div class="profile-view__identity">
@@ -127,7 +125,6 @@ async function openDm() {
           </div>
         </header>
 
-        <!-- Details -->
         <section class="profile-card">
           <div v-if="profile?.about" class="profile-row">
             <p class="profile-row__label">About</p>
@@ -168,7 +165,6 @@ async function openDm() {
           </div>
         </section>
 
-        <!-- Actions -->
         <div class="profile-view__actions">
           <PrimaryButton v-if="!isOwnProfile" @click="openDm" :disabled="openingDm" :loading="openingDm">
             <MessageCircle class="profile-view__action-icon" :stroke-width="2" />

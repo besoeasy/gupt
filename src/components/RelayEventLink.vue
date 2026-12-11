@@ -204,8 +204,6 @@ onBeforeUnmount(() => {
   transform: rotate(180deg);
 }
 
-/* ---- Popover ---- */
-
 .relay-link__pop {
   position: absolute;
   right: 0;

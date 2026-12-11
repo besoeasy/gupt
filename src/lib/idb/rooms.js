@@ -9,8 +9,6 @@ import {
   tokenizeSearchText,
 } from "./entries.js";
 
-// ─── Messaging, Search & Room Meta ──────────────────────────────────────────
-
 export async function indexRoomMessage(roomId, row) {
   const record = await buildMessageSearchRecord({ ...row, roomId });
   if (!record) return;

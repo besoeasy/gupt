@@ -43,8 +43,6 @@ const extraMembers = computed(() => {
 
 const groupFull = computed(() => props.members.length >= GROUP_MAX_MEMBERS - 1);
 
-// --- Domain resolution card -------------------------------------------------
-
 const statusPill = computed(() => {
   if (props.resolution?.pinStatus === "changed")
     return { text: "Key changed", class: "home-create-panel__tone-danger" };

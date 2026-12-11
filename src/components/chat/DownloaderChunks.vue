@@ -39,7 +39,6 @@ onBeforeUnmount(() => {
       </span>
     </div>
 
-    <!-- Segmented Bar -->
     <div class="downloader__strip">
       <div
         v-for="(part, idx) in (parts.length ? parts : Array.from({ length: totalParts }, (_, i) => ({ index: i, status: 'pending' })))"
@@ -57,7 +56,6 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <!-- Missing Parts Warning Banner -->
     <div
       v-if="isMissingParts"
       class="downloader__warn"
@@ -75,7 +73,6 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Toggle Detailed Inspector -->
     <div class="downloader__tools">
       <button
         type="button"
@@ -108,7 +105,6 @@ onBeforeUnmount(() => {
       </a>
     </div>
 
-    <!-- Collapsible Detailed Inspector -->
     <div
       v-if="showInspector && parts.length"
       class="downloader__inspector"
@@ -159,7 +155,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* ---- Chunks ---- */
 .downloader__chunks {
   display: flex;
   flex-direction: column;
@@ -226,7 +221,6 @@ onBeforeUnmount(() => {
   border-color: color-mix(in oklab, var(--app-danger) 50%, var(--app-border));
   background: var(--app-danger-soft);
 }
-/* ---- Warning ---- */
 .downloader__warn {
   display: flex;
   align-items: flex-start;
@@ -258,7 +252,6 @@ onBeforeUnmount(() => {
   line-height: 1.55;
   color: var(--app-muted);
 }
-/* ---- Tools ---- */
 .downloader__tools {
   display: flex;
   flex-wrap: wrap;
@@ -299,7 +292,6 @@ onBeforeUnmount(() => {
   color: var(--app-primary);
   text-decoration: none;
 }
-/* ---- Inspector ---- */
 .downloader__inspector {
   display: flex;
   flex-direction: column;

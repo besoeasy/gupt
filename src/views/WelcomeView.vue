@@ -312,8 +312,6 @@ async function submit() {
   padding: var(--app-space-8) var(--app-space-4) var(--app-space-8);
 }
 
-/* ---- Hero ---- */
-
 .welcome__header {
   display: flex;
   flex-direction: column;
@@ -362,8 +360,6 @@ async function submit() {
   color: var(--app-muted);
 }
 
-/* ---- HTTP warning ---- */
-
 .welcome__http {
   display: flex;
   align-items: flex-start;
@@ -396,8 +392,6 @@ async function submit() {
   font-weight: 500;
   color: var(--app-warning);
 }
-
-/* ---- Flow ---- */
 
 .welcome__flow {
   display: flex;
@@ -443,8 +437,6 @@ async function submit() {
   letter-spacing: var(--app-tracking-heading);
   color: var(--app-text);
 }
-
-/* ---- Summary ---- */
 
 .welcome__summary {
   display: flex;
@@ -500,8 +492,6 @@ async function submit() {
 .welcome__cta {
   margin-top: var(--app-space-5);
 }
-
-/* ---- Promises ---- */
 
 .welcome__promises {
   display: flex;

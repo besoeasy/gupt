@@ -16,7 +16,6 @@ const emit = defineEmits(["select", "toggle-pin"]);
     class="chat-card app-list-item"
     :class="{ 'is-active': active, 'is-unread': conv.unreadCount > 0 }"
   >
-    <!-- Avatar with overlay indicators & hover pin button -->
     <div class="chat-card__avatar-wrap">
       <div class="chat-card__avatar">
         <RoboAvatar
@@ -36,12 +35,10 @@ const emit = defineEmits(["select", "toggle-pin"]);
         />
       </div>
 
-      <!-- Pinned badge indicator (visible when pinned and not hovering) -->
       <span v-if="conv.pinned" class="chat-card__marker chat-card__marker--pin" title="Pinned chat">
         <Pin class="chat-card__marker-icon chat-card__marker-icon--pin" :stroke-width="2" />
       </span>
 
-      <!-- Group overlay badge -->
       <span
         v-if="conv.isGroup"
         class="chat-card__marker chat-card__marker--group"
@@ -50,7 +47,6 @@ const emit = defineEmits(["select", "toggle-pin"]);
         <Users class="chat-card__marker-icon" :stroke-width="2" />
       </span>
 
-      <!-- Pin action button overlay on avatar on hover -->
       <button
         type="button"
         class="chat-card__pin-action"
@@ -65,9 +61,7 @@ const emit = defineEmits(["select", "toggle-pin"]);
       </button>
     </div>
 
-    <!-- 2-Line Conversation Details -->
     <div class="chat-card__body">
-      <!-- Line 1: Name, Trust Badge & Time -->
       <div class="chat-card__top">
         <div class="chat-card__name-row">
           <h2 class="chat-card__name">{{ conv.displayName }}</h2>
@@ -81,14 +75,12 @@ const emit = defineEmits(["select", "toggle-pin"]);
         <span v-if="conv.ageLabel" class="chat-card__age">{{ conv.ageLabel }}</span>
       </div>
 
-      <!-- Line 2: Message Preview & Unread Badge -->
       <div class="chat-card__bottom">
         <p class="chat-card__preview">
           <span v-if="conv.lastMessageMine" class="chat-card__you">You: </span>
           {{ conv.secondaryLabel || "No messages yet" }}
         </p>
 
-        <!-- Unread Badge -->
         <span v-if="conv.unreadCount > 0" class="chat-card__badge app-badge-pop">
           {{ conv.unreadCount > 99 ? "99+" : conv.unreadCount }}
         </span>

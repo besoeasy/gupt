@@ -62,8 +62,6 @@ export async function hashSecretFile(file) {
   return bytesToHex(nobleSha256(new Uint8Array(buffer)));
 }
 
-// ─── Keypair ──────────────────────────────────────────────────────────────────
-
 export function generateKeypair() {
   const { secretKey, publicKey } = ed25519.keygen();
   const privkeyHex = bytesToHex(secretKey);
@@ -76,7 +74,6 @@ export function generateKeypair() {
   };
 }
 
-// ─── Secret + PIN ─────────────────────────────────────────────────────────────
 //
 // Two factors mixed into one key: the secret (text pasted, or a file's SHA-256)
 // is something you know or have, the PIN is something you remember. A leaked

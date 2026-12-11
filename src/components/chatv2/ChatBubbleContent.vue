@@ -58,7 +58,6 @@ const linkifyText = computed(() => {
     >
   </template>
 
-  <!-- ── Voice note ── -->
   <template v-else-if="message.type === 'voice'">
     <ChatAudioPlayer
       v-if="blobUrl"
@@ -83,7 +82,6 @@ const linkifyText = computed(() => {
     </div>
   </template>
 
-  <!-- ── Media attachment ── -->
   <template v-else-if="isMediaMessage(message)">
     <ChatMediaAttachment
       :message="message"
@@ -112,7 +110,6 @@ const linkifyText = computed(() => {
 
   <template v-else />
 
-  <!-- Reactions list -->
   <div
     v-if="message.reactions?.length"
     class="chat-message-bubble__reactions"

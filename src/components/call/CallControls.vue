@@ -107,7 +107,6 @@ const callStore = useCallStore();
 </template>
 
 <style scoped>
-/* ---- Footer ---- */
 .call__footer {
   position: relative;
   z-index: 20;

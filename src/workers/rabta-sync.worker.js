@@ -802,8 +802,6 @@ function scheduleNext() {
   }, nextWaitMs);
 }
 
-// ─── Worker Message Handler ──────────────────────────────────────────────────
-
 self.onmessage = (event) => {
   const { type, config = {}, hidden: nextHidden, forceAll = false } = event.data || {};
 

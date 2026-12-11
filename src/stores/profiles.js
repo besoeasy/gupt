@@ -14,19 +14,16 @@ export const useProfileStore = defineStore("profiles", () => {
     const pk = String(pubkey || "").trim();
     if (!pk) return { ...EMPTY_PROFILE };
 
-    // 1. In-memory cache hit (unless forcing refresh)
     if (!forceRefresh && profiles[pk]?.name) {
       return profiles[pk];
     }
 
-    // 2. Check locally authored profile in rawEvents
     const engineProfile = await api.getEngineProfile(pk).catch(() => null);
     if (engineProfile?.name) {
       profiles[pk] = engineProfile;
       return engineProfile;
     }
 
-    // 3. Check fresh IndexedDB cache (12-hour TTL)
     if (!forceRefresh) {
       const cached = await getStoredProfile(pk).catch(() => null);
       if (cached?.name) {
@@ -35,13 +32,11 @@ export const useProfileStore = defineStore("profiles", () => {
       }
     }
 
-    // 4. Stale-while-revalidate: show stale cached profile immediately if available
     const stale = await peekStoredProfile(pk).catch(() => null);
     if (stale?.name && !profiles[pk]?.name) {
       profiles[pk] = stale;
     }
 
-    // 5. In-flight request deduplication
     if (inFlight.has(pk)) {
       return inFlight.get(pk);
     }
@@ -50,7 +45,6 @@ export const useProfileStore = defineStore("profiles", () => {
       try {
         const remote = await api.fetchPeerProfile(pk).catch(() => null);
         if (remote && (remote.name || remote.about || remote.status)) {
-          // Cached in IndexedDB for 12 hours (PROFILE_TTL_MS)
           await putStoredProfile(pk, remote).catch(() => {});
           profiles[pk] = remote;
           return remote;

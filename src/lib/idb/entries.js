@@ -403,8 +403,6 @@ export async function putStoredProfile(pubkey, profile, ttlMs = null) {
   });
 }
 
-// ─── One LRU Budget Across Media + Engine Blobs ─────────────────────────────
-
 /**
  * Pure: pick the oldest-accessed entries to drop until the total fits the
  * budget. Entries look like `{ key, table, size, lastAccessedAt }`.

@@ -13,8 +13,6 @@ import { purgeExpiredCache } from "./mediaCache.js";
 
 const CAPABILITIES_TTL_MS = 30 * 60 * 1000;
 
-// ─── Relay Telemetry & Health Tracking ──────────────────────────────────────
-
 export async function recordRelayOutcomes(operation, outcomes) {
   if (!Array.isArray(outcomes) || !outcomes.length) return;
   const currentTs = now();
@@ -242,8 +240,6 @@ export async function getRelayCapacityModes() {
   }
   return modes;
 }
-
-// ─── Relay Hint Cache ───────────────────────────────────────────────────────
 
 /**
  * Replace the suggestion cache with the given rows. Each row is keyed by its

@@ -31,7 +31,6 @@ export function useConversationMessages({
   const loadingOlder = ref(false);
   const hasMoreOlder = ref(true);
 
-  // Message processing (cached reaction mapping & edits)
   const _msgObjCache = new Map();
   function _sameReactions(a, b) {
     if (a === b) return true;
@@ -227,14 +226,12 @@ export function useConversationMessages({
     if (loadingOlder.value) return;
     const prevScrollHeight = captureScrollHeight();
 
-    // 1. If more messages are already cached locally, expand the windowed view
     if (hasMoreLocalOlder.value) {
       displayCount.value = Math.min(messages.value.length, displayCount.value + PAGE_SIZE);
       nextTick(() => restoreScrollAfterPrepend(prevScrollHeight));
       return;
     }
 
-    // 2. Otherwise query older messages from local database / Rabta relay
     await initPromise;
     if (!oldestTs.value) return;
     loadingOlder.value = true;

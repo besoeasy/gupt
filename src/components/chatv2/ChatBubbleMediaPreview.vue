@@ -46,7 +46,6 @@ const emit = defineEmits(["download", "image-load", "media-error", "expired", "o
     </button>
   </div>
 
-  <!-- Media preview outside the colored bubble -->
   <div
     v-if="showExternalMediaPreview"
     class="chat-message-bubble__media"

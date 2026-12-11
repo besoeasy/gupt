@@ -552,7 +552,6 @@ export function extractEventBlobs(event) {
   if (!event || typeof event !== "object") return [];
   const hashes = new Set();
 
-  // 1. Direct event.blobs
   if (Array.isArray(event.blobs)) {
     for (const h of event.blobs) {
       const clean = String(h || "")
@@ -562,7 +561,6 @@ export function extractEventBlobs(event) {
     }
   }
 
-  // 2. event.data.blobs
   if (Array.isArray(event.data?.blobs)) {
     for (const h of event.data.blobs) {
       const clean = String(h || "")
@@ -572,7 +570,6 @@ export function extractEventBlobs(event) {
     }
   }
 
-  // 3. event.data.media (e.g. chat attachments, feed media)
   const media = event.data?.media;
   const mediaItems = Array.isArray(media) ? media : media ? [media] : [];
   for (const m of mediaItems) {
@@ -591,7 +588,6 @@ export function extractEventBlobs(event) {
     }
   }
 
-  // 4. event.data.files
   if (Array.isArray(event.data?.files)) {
     for (const f of event.data.files) {
       const clean = String(f?.hash || f?.sha256 || f || "")
@@ -601,7 +597,6 @@ export function extractEventBlobs(event) {
     }
   }
 
-  // 5. event.tags
   if (Array.isArray(event.tags)) {
     for (const t of event.tags) {
       if (Array.isArray(t) && (t[0] === "blob" || t[0] === "part" || t[0] === "x")) {
@@ -631,17 +626,14 @@ export function shouldReplicateEvent(event, options = {}) {
       : Number(options?.nowSec) || Math.floor(Date.now() / 1000);
   const selfPubkey = typeof options === "object" ? options?.selfPubkey : null;
 
-  // If selfPubkey is supplied, enforce that the event is ours or addressed to us
   if (selfPubkey && !isEventOursOrAddressedToUs(event, selfPubkey)) {
     return false;
   }
 
-  // Skip already-expired events
   if (event.expires_at != null && Number(event.expires_at) <= nowSec) {
     return false;
   }
 
-  // Skip ephemeral WebRTC call signals older than 5 minutes (stale calls)
   if (event.collection === "gupt/calls/signal") {
     const createdAt = Number(event.created_at || 0);
     if (createdAt && nowSec - createdAt > 300) {

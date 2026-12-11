@@ -18,9 +18,7 @@ const emit = defineEmits(["react", "edit", "reply", "copy", "info"]);
     class="chat-message-bubble__actions"
     :class="mine ? 'chat-message-bubble__actions--mine' : 'chat-message-bubble__actions--peer'"
   >
-    <!-- Reaction picker trigger -->
     <ChatReactionPicker :mine="mine" @react="emit('react', $event)" />
-    <!-- Edit (own text messages) -->
     <button
       v-if="mine && message.type === 'text' && !isGroupMessage"
       type="button"

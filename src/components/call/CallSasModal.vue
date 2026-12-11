@@ -92,7 +92,6 @@ const callStore = useCallStore();
   font-size: 11px;
   letter-spacing: 0.06em;
 }
-/* ---- Verification panel ---- */
 .call__dialog {
   position: fixed;
   inset: 0;

@@ -142,7 +142,6 @@ async function confirmDelete() {
 <template>
   <div class="notes-view__block">
     <main class="notes-view__main">
-      <!-- Header Section -->
       <PageHeader eyebrow="Private vault" title="Notes" :count="items.length">
         <p class="notes-view__lede">
           End-to-end encrypted notes stored privately on your relays.
@@ -167,7 +166,6 @@ async function confirmDelete() {
 
       <AppAlertBanner v-if="error" :message="error" />
 
-      <!-- Search and Tag Filter Bar -->
       <div class="notes-filters">
         <div class="notes-search">
           <Search class="notes-search__icon" aria-hidden="true" />
@@ -188,12 +186,10 @@ async function confirmDelete() {
           </button>
         </div>
 
-        <!-- All items scope indicator -->
         <p v-if="searchQuery" class="notes-filters__scope">
           Searching all {{ items.length }} vault notes ({{ filteredItems.length }} matched)
         </p>
 
-        <!-- Tag Filter Chips -->
         <div v-if="allTags.length" class="notes-filters__tags">
           <button
             type="button"
@@ -218,7 +214,6 @@ async function confirmDelete() {
         </div>
       </div>
 
-      <!-- Shimmer Skeleton Loading State -->
       <div v-if="isLoading" class="notes-view__status" role="status">
         <span class="notes-loading__label">Loading notes…</span>
         <div
@@ -235,7 +230,6 @@ async function confirmDelete() {
         </div>
       </div>
 
-      <!-- Empty State -->
       <div
         v-else-if="items.length === 0"
         class="notes-empty"
@@ -252,7 +246,6 @@ async function confirmDelete() {
         </RouterLink>
       </div>
 
-      <!-- Search No Results -->
       <div
         v-else-if="filteredItems.length === 0"
         class="notes-empty notes-empty--quiet"
@@ -274,7 +267,6 @@ async function confirmDelete() {
         </button>
       </div>
 
-      <!-- Notes List -->
       <div v-else class="notes-list">
         <article
           v-for="item in filteredItems"
@@ -282,12 +274,10 @@ async function confirmDelete() {
           class="notes-row"
           @click="navigateToDetail(item)"
         >
-          <!-- Note Icon -->
           <span class="notes-row__mark" aria-hidden="true">
             <FileText class="notes-row__mark-icon" :stroke-width="1.8" />
           </span>
 
-          <!-- Content -->
           <div class="notes-row__body">
             <h2 class="notes-row__title">
               {{ item.title || "Untitled Note" }}
@@ -297,7 +287,6 @@ async function confirmDelete() {
               {{ notePreview(item.body, 160) || "Empty note body." }}
             </p>
 
-            <!-- Tags & Meta row -->
             <div class="notes-row__meta">
               <span class="notes-row__date">
                 <Calendar class="notes-row__meta-icon" aria-hidden="true" />
@@ -321,7 +310,6 @@ async function confirmDelete() {
             </div>
           </div>
 
-          <!-- Quick Action Buttons -->
           <div class="notes-row__actions" @click.stop>
             <button
               type="button"
@@ -358,7 +346,6 @@ async function confirmDelete() {
       </div>
     </main>
 
-    <!-- Delete Confirmation Modal -->
     <AppConfirmDialog
       :open="Boolean(pendingDelete)"
       title="Delete Note?"

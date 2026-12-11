@@ -82,7 +82,6 @@ function formatDate(ts) {
 .vault-copy__icon--success {
   color: var(--app-success);
 }
-/* ---- Metadata ---- */
 .vault-meta {
   display: flex;
   flex-direction: column;

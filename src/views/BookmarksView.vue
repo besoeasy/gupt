@@ -156,7 +156,6 @@ function navigateToDetail(item) {
 <template>
   <div class="bookmarks-view__block">
     <main class="bookmarks-view__main">
-      <!-- Header Section -->
       <PageHeader eyebrow="Private vault" title="Bookmarks" :count="items.length">
         <p class="bookmarks-view__lede">
           End-to-end encrypted bookmarks stored privately on your relays.
@@ -192,7 +191,6 @@ function navigateToDetail(item) {
 
       <AppAlertBanner v-if="error" :message="error" />
 
-      <!-- Queued gupt-mark links were just imported -->
       <div
         v-if="importedCount > 0"
         class="bookmarks-import"
@@ -205,7 +203,6 @@ function navigateToDetail(item) {
         </span>
       </div>
 
-      <!-- Search and Tag Filter Bar -->
       <div class="bookmarks-filters">
         <div class="bookmarks-search">
           <Search class="bookmarks-search__icon" aria-hidden="true" />
@@ -226,12 +223,10 @@ function navigateToDetail(item) {
           </button>
         </div>
 
-        <!-- All items scope indicator -->
         <p v-if="searchQuery" class="bookmarks-filters__scope">
           Searching all {{ items.length }} vault bookmarks ({{ filteredItems.length }} matched)
         </p>
 
-        <!-- Tag Filter Chips -->
         <div v-if="allTags.length" class="bookmarks-filters__tags">
           <button
             type="button"
@@ -256,7 +251,6 @@ function navigateToDetail(item) {
         </div>
       </div>
 
-      <!-- Shimmer Skeleton Loading State -->
       <div v-if="isLoading" class="bookmarks-view__status" role="status">
         <span class="bookmarks-loading__label">Loading bookmarks…</span>
         <div
@@ -279,7 +273,6 @@ function navigateToDetail(item) {
         </div>
       </div>
 
-      <!-- Empty State -->
       <div
         v-else-if="items.length === 0"
         class="bookmarks-empty"
@@ -301,7 +294,6 @@ function navigateToDetail(item) {
         </RouterLink>
       </div>
 
-      <!-- Search No Results -->
       <div
         v-else-if="filteredItems.length === 0"
         class="bookmarks-empty bookmarks-empty--quiet"
@@ -323,7 +315,6 @@ function navigateToDetail(item) {
         </button>
       </div>
 
-      <!-- Modern Table View -->
       <div v-else class="bookmarks-list">
         <div
           v-for="item in filteredItems"
@@ -331,7 +322,6 @@ function navigateToDetail(item) {
           class="bookmarks-row"
           @click="navigateToDetail(item)"
         >
-          <!-- Logo & Title -->
           <div class="bookmarks-row__identity">
             <span class="bookmarks-row__mark">
               <img
@@ -356,7 +346,6 @@ function navigateToDetail(item) {
             </div>
           </div>
 
-          <!-- Tags -->
           <div v-if="item.tags && item.tags.length" class="bookmarks-row__tags">
             <button
               v-for="tag in item.tags"
@@ -370,7 +359,6 @@ function navigateToDetail(item) {
             </button>
           </div>
 
-          <!-- Open Bookmark in New Tab -->
           <div class="bookmarks-row__actions" @click.stop>
             <button
               type="button"

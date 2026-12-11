@@ -29,7 +29,6 @@ const permanentQr = computed(() => {
 
 <template>
   <div class="invite-view__permanent-panel">
-    <!-- Identity Card -->
     <section class="invite-view__section-3">
       <div class="invite-view__permanent-head">
         <div class="invite-view__permanent-head-text">
@@ -46,7 +45,6 @@ const permanentQr = computed(() => {
         </span>
       </div>
 
-      <!-- Profile info -->
       <div class="invite-view__permanent-body">
         <RoboAvatar :pubkey="identity.pubkeyHex" size="xl" rounded="2xl" />
         <div class="invite-view__permanent-identity">
@@ -60,7 +58,6 @@ const permanentQr = computed(() => {
         </div>
       </div>
 
-      <!-- Public Key Container -->
       <div class="invite-view__permanent-id-row">
         <div class="invite-view__permanent-id-text">
           <p class="invite-view__permanent-id-label">Public profile ID (64-char hex)</p>
@@ -107,7 +104,6 @@ const permanentQr = computed(() => {
       </div>
     </section>
 
-    <!-- Permanent Explainer Card -->
     <div class="invite-view__permanent-footnote">
       <div class="invite-view__permanent-footnote-icon">
         <ShieldCheck class="invite-view__permanent-footnote-icon" :stroke-width="2" />

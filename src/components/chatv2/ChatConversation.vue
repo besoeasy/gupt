@@ -81,7 +81,6 @@ const callStore = useCallStore();
 const { openCallSurface } = useCallNavigation();
 
 
-// DM vs Group Computation
 const isGroup = computed(() => props.conversationType === "group");
 const targetId = computed(() => props.conversationId);
 
@@ -100,7 +99,6 @@ async function updateChatTimer(sec) {
   }
 }
 
-// Hydration Watcher
 watch(
   [targetId, isGroup],
   ([id, grp]) => {
@@ -118,7 +116,6 @@ watch(
   { immediate: true },
 );
 
-// DM Room & Peer Info
 const roomInfo = computed(() =>
   !isGroup.value ? messenger.roomMeta[targetId.value] || null : null,
 );
@@ -171,7 +168,6 @@ const roomTitle = computed(() => {
   return peerPubkey.value ? displayName(peerPubkey.value) : roomInfo.value?.name || "Conversation";
 });
 
-// Group Info
 const group = computed(() => (isGroup.value ? messenger.groupMeta[targetId.value] || null : null));
 const rawGroupMessages = computed(() =>
   isGroup.value ? messenger.groupMessages[targetId.value] || [] : [],
@@ -274,7 +270,6 @@ const {
   restoreScrollAfterPrepend,
 });
 
-// Compose hook
 const {
   uploadLoading,
   uploadStatus,
@@ -350,7 +345,6 @@ const {
   },
 });
 
-// Mentions for groups
 const mentionableUsers = computed(() => {
   if (!isGroup.value || !group.value?.members) return [];
   return group.value.members
@@ -359,7 +353,6 @@ const mentionableUsers = computed(() => {
     .filter((u) => Boolean(u.name));
 });
 
-// Call helpers
 const callState = computed(() => callStore.callState);
 const canStartCall = computed(
   () =>
@@ -464,7 +457,6 @@ const { sending, handleReply, handleEdit, cancelReply, handleReact, sendMessage 
     },
   });
 
-// Watchers
 watch(
   visibleMessages,
   (rows, prevRows = []) => {
@@ -496,7 +488,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="chat-conversation__shell">
-    <!-- Header -->
     <ChatConversationHeader
       :is-group="isGroup"
       :title="roomTitle"
@@ -523,7 +514,6 @@ onBeforeUnmount(() => {
       @toggle-drawer="drawerOpen = !drawerOpen"
     />
 
-    <!-- Main Container -->
     <div class="chat-conversation__body">
       <section class="chat-conversation__thread">
         <ChatMessageList
@@ -664,7 +654,6 @@ onBeforeUnmount(() => {
         />
       </section>
 
-      <!-- Enriched Conversation Info Drawer (Live Rabta Telemetry for DMs and Groups) -->
       <ChatConversationInfoDrawer
         :open="drawerOpen"
         :is-group="isGroup"

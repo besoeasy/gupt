@@ -265,8 +265,6 @@ function clearFile() {
   height: 13px;
 }
 
-/* ---- Secret panel ---- */
-
 .method-step__panel {
   display: flex;
   flex-direction: column;
@@ -397,8 +395,6 @@ function clearFile() {
   box-shadow: var(--app-focus-ring);
   border-radius: 2px;
 }
-
-/* ---- File panel ---- */
 
 .method-step__file-input {
   position: absolute;

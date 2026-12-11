@@ -472,7 +472,6 @@ async function fetchAndDecryptFromSources({
             await putEncCached(encKey, bytes).catch(() => {});
           }
 
-          // Progressively decrypt single part container immediately
           const decrypted = openSinglePart(bytes, mediaKey, mediaNonce);
           decryptedChunks[index] = decrypted;
           rawParts[index] = bytes;
@@ -626,7 +625,6 @@ async function fetchAndDecryptFromSources({
             continue;
           }
 
-          // All attempts exhausted.
           clearRetry(progress, source.id);
           markSource(progress, source.id, {
             status: SOURCE_STATUS.FAILED,

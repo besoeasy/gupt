@@ -218,7 +218,6 @@ onMounted(() => {
 
       <AppAlertBanner v-if="error" :message="error" />
 
-      <!-- Loading State -->
       <div v-if="isLoading" class="bookmark-loading" role="status">
         <span class="bookmark-loading__label">Fetching encrypted bookmark…</span>
         <AppSkeleton class="bookmark-loading__line" />
@@ -228,7 +227,6 @@ onMounted(() => {
 
       <template v-else>
         <form class="bookmark-sheet" @submit.prevent="handleSave">
-          <!-- URL -->
           <div class="bookmark-field">
             <div class="bookmark-field__head">
               <label class="bookmark-label" for="bookmark-url">
@@ -272,7 +270,6 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Title -->
           <div class="bookmark-field">
             <label class="bookmark-label" for="bookmark-title">
               Title <span class="bookmark-label__optional">(optional)</span>
@@ -286,7 +283,6 @@ onMounted(() => {
             />
           </div>
 
-          <!-- Tags -->
           <div class="bookmark-field">
             <label class="bookmark-label" for="bookmark-tag">Tags</label>
             <div class="bookmark-tag-row">
@@ -328,7 +324,6 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Actions -->
           <div class="bookmark-actions">
             <button
               v-if="!isNew"
@@ -353,7 +348,6 @@ onMounted(() => {
           </div>
         </form>
 
-        <!-- Metadata -->
         <section v-if="!isNew && bookmarkItem" class="bookmark-meta">
           <div class="bookmark-meta__head">
             <ShieldCheck class="bookmark-meta__icon" :stroke-width="1.8" aria-hidden="true" />

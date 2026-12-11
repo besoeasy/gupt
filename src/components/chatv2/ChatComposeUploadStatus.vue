@@ -68,7 +68,6 @@ const emit = defineEmits(["cancel-upload"]);
       </div>
     </div>
 
-    <!-- Flat Progress Bar -->
     <div class="chat-compose-bar__upload-track">
       <div
         class="chat-compose-bar__upload-progress"

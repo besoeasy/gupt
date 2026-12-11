@@ -159,7 +159,6 @@ onUnmounted(() => {
 <template>
   <div class="invite-view">
     <main class="invite-view__main">
-      <!-- Page Header -->
       <header class="invite-view__header">
         <div
           class="invite-view__header-icon"
@@ -175,7 +174,6 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <!-- Segmented Tab Switcher (clearly splitting permanent vs temp) -->
       <div
         class="invite-view__tablist"
         role="tablist"
@@ -235,7 +233,6 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <!-- TAB 1: TEMPORARY (MATCH LOBBY) -->
       <InviteTempPanel
         v-if="activeTab === 'temp'"
         :temp-invite="tempInvite"
@@ -255,7 +252,6 @@ onUnmounted(() => {
         @copy="copyValue"
       />
 
-      <!-- TAB 2: PERMANENT (PUBLIC ID) -->
       <InvitePermanentPanel
         v-else-if="activeTab === 'permanent'"
         :local-profile="localProfile"
@@ -263,7 +259,6 @@ onUnmounted(() => {
         @copy="copyValue"
       />
 
-      <!-- Footer -->
       <div class="invite-view__privacy">
         <p class="invite-view__privacy-text">
           Encrypted Invites &middot; Peer Discovery

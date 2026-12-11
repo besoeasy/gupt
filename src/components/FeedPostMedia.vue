@@ -193,8 +193,6 @@ onBeforeUnmount(cleanupMedia);
   gap: var(--app-space-2);
 }
 
-/* ---- Visuals ---- */
-
 .post-media__grid {
   display: grid;
   gap: 1px;
@@ -269,8 +267,6 @@ onBeforeUnmount(cleanupMedia);
   color: var(--app-muted-2);
 }
 
-/* ---- Rows ---- */
-
 .post-media__stack {
   display: flex;
   flex-direction: column;
@@ -332,8 +328,6 @@ onBeforeUnmount(cleanupMedia);
   text-transform: uppercase;
   color: var(--app-muted);
 }
-
-/* ---- Files ---- */
 
 .post-media__file {
   display: flex;

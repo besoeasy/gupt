@@ -80,7 +80,6 @@ function onImageError() {
 
 <template>
   <div class="chat-message-bubble__media-body">
-    <!-- In-bubble preview only when not shown outside (decrypting / non-visual) -->
     <div v-if="showInBubbleImage" class="chat-message-bubble__media-image">
       <img
         :src="blobUrl"
@@ -109,7 +108,6 @@ function onImageError() {
       />
     </div>
 
-    <!-- File meta + download — one inline row: name · format · action -->
     <div v-if="!showMediaDownloadTile" class="chat-message-bubble__file-row">
       <span class="chat-message-bubble__file-base">{{ fileBaseName }}</span>
       <template v-if="fileExtension">

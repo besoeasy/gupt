@@ -55,7 +55,6 @@ const emit = defineEmits(["back", "open-sas"]);
 </template>
 
 <style scoped>
-/* ---- Header ---- */
 .call__header {
   position: relative;
   z-index: 20;

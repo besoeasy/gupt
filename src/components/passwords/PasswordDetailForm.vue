@@ -71,7 +71,6 @@ function generatePassword() {
 
 <template>
   <form class="vault-form" @submit.prevent="emit('submit')">
-    <!-- Title -->
     <div class="vault-field">
       <label class="vault-label" for="vault-title">Title</label>
       <input
@@ -83,7 +82,6 @@ function generatePassword() {
       />
     </div>
 
-    <!-- Username & Email -->
     <div class="vault-grid">
       <div class="vault-field">
         <label class="vault-label" for="vault-username">Username</label>
@@ -114,7 +112,6 @@ function generatePassword() {
       </div>
     </div>
 
-    <!-- Password -->
     <div class="vault-field">
       <div class="vault-field__head">
         <label class="vault-label" for="vault-secret">
@@ -148,7 +145,6 @@ function generatePassword() {
         </button>
       </div>
 
-      <!-- Password Generator -->
       <div v-if="showGenerator" class="vault-generator">
         <div class="vault-generator__head">
           <span class="vault-generator__length">Password length: {{ genLength }}</span>
@@ -189,7 +185,6 @@ function generatePassword() {
       </div>
     </div>
 
-    <!-- TOTP -->
     <div class="vault-field">
       <label class="vault-label" for="vault-totp">
         TOTP authenticator key <span class="vault-label__optional">(2FA Base32)</span>
@@ -216,7 +211,6 @@ function generatePassword() {
       </div>
     </div>
 
-    <!-- Websites -->
     <div class="vault-field">
       <span class="vault-label">Website URLs</span>
       <div class="vault-uris">
@@ -248,7 +242,6 @@ function generatePassword() {
       </div>
     </div>
 
-    <!-- Notes -->
     <div class="vault-field">
       <label class="vault-label" for="vault-notes">Notes</label>
       <textarea
@@ -260,7 +253,6 @@ function generatePassword() {
       />
     </div>
 
-    <!-- Tags -->
     <div class="vault-field">
       <label class="vault-label" for="vault-tag">Tags</label>
       <div class="vault-tag-row">
@@ -296,7 +288,6 @@ function generatePassword() {
       </div>
     </div>
 
-    <!-- Actions -->
     <div class="vault-actions">
       <button
         v-if="!isNew"
@@ -327,7 +318,6 @@ function generatePassword() {
 </template>
 
 <style scoped>
-/* ---- TOTP ---- */
 .vault-totp {
   display: flex;
   flex-wrap: wrap;
@@ -416,7 +406,6 @@ function generatePassword() {
   letter-spacing: 0.02em;
   color: var(--app-muted);
 }
-/* ---- Form ---- */
 .vault-form {
   display: flex;
   flex-direction: column;
@@ -546,7 +535,6 @@ function generatePassword() {
   width: 10px;
   height: 10px;
 }
-/* ---- Generator ---- */
 .vault-generator {
   display: flex;
   flex-direction: column;
@@ -633,7 +621,6 @@ function generatePassword() {
   margin: 0;
   accent-color: var(--app-text);
 }
-/* ---- URLs ---- */
 .vault-uris {
   display: flex;
   flex-direction: column;
@@ -661,7 +648,6 @@ function generatePassword() {
   cursor: pointer;
   transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
-/* ---- Tags ---- */
 .vault-tag-row {
   display: flex;
   gap: 6px;
@@ -685,7 +671,6 @@ function generatePassword() {
   width: 9px;
   height: 9px;
 }
-/* ---- Buttons ---- */
 .vault-btn {
   display: inline-flex;
   align-items: center;

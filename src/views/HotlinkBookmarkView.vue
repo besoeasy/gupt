@@ -127,7 +127,6 @@ onUnmounted(() => {
 <template>
   <main class="hotlink">
     <div class="hotlink__inner">
-      <!-- Saved -->
       <section v-if="status === 'saved'" class="hotlink-card hotlink-card--done">
         <span class="hotlink-card__mark hotlink-card__mark--success" aria-hidden="true">
           <Check class="hotlink-card__mark-icon" :stroke-width="2.2" />
@@ -140,7 +139,6 @@ onUnmounted(() => {
         </button>
       </section>
 
-      <!-- Queued -->
       <section v-else-if="status === 'queued'" class="hotlink-card">
         <span class="hotlink-card__mark" aria-hidden="true">
           <Bookmark class="hotlink-card__mark-icon" :stroke-width="1.8" />
@@ -156,7 +154,6 @@ onUnmounted(() => {
         </button>
       </section>
 
-      <!-- Capturing -->
       <section v-else class="hotlink-card hotlink-card--capture">
         <header class="hotlink-card__head">
           <div class="hotlink-card__titleline">
@@ -311,8 +308,6 @@ onUnmounted(() => {
   color: var(--app-muted);
 }
 
-/* ---- Capture head ---- */
-
 .hotlink-card__head {
   display: flex;
   align-items: center;
@@ -364,8 +359,6 @@ onUnmounted(() => {
   width: 12px;
   height: 12px;
 }
-
-/* ---- Record ---- */
 
 .hotlink-record {
   display: flex;
@@ -423,8 +416,6 @@ onUnmounted(() => {
   color: var(--app-muted-2);
 }
 
-/* ---- Countdown ---- */
-
 .hotlink-status {
   display: flex;
   flex-direction: column;
@@ -473,8 +464,6 @@ onUnmounted(() => {
   text-transform: uppercase;
   color: var(--app-muted-2);
 }
-
-/* ---- Actions ---- */
 
 .hotlink-card__actions {
   display: flex;

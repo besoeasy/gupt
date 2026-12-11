@@ -24,7 +24,6 @@ const emit = defineEmits(["select-timer"]);
 </script>
 
 <template>
-  <!-- Formatting menu -->
   <div
     :ref="els.setFormatMenu"
     id="compose-format-menu"
@@ -97,7 +96,6 @@ const emit = defineEmits(["select-timer"]);
       </p>
   </div>
 
-  <!-- Message timer picker (opens from the timer chip in the footer) -->
   <div
     :ref="els.setTimerMenu"
     id="compose-timer-menu"

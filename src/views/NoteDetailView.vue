@@ -201,7 +201,6 @@ onMounted(() => {
 
       <AppAlertBanner v-if="error" :message="error" />
 
-      <!-- Loading state -->
       <div v-if="isLoading" class="note-card note-card--loading" role="status">
         <span class="note-visually-hidden">Fetching encrypted note…</span>
 
@@ -229,7 +228,6 @@ onMounted(() => {
       </div>
 
       <template v-else>
-        <!-- Read mode -->
         <NoteDetailRead
           v-if="!isEditing && noteItem"
           :form="form"
@@ -240,7 +238,6 @@ onMounted(() => {
           @request-delete="showDeleteConfirm = true"
         />
 
-        <!-- Edit / create form -->
         <NoteDetailForm
           v-else
           v-model:form="form"
@@ -254,7 +251,6 @@ onMounted(() => {
           @remove-tag="removeTag"
         />
 
-        <!-- Metadata -->
         <NoteDetailMeta
           v-if="!isNew && noteItem"
           :note-item="noteItem"

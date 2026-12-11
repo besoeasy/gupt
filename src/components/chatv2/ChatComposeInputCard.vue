@@ -67,7 +67,6 @@ const emit = defineEmits(["toggle-recording", "select-timer"]);
         @select-timer="emit('select-timer', $event)"
       />
 
-    <!-- Formatting preview -->
     <ChatComposePreview
       v-if="showPreview && text.trim()"
       :text="text"
@@ -75,7 +74,6 @@ const emit = defineEmits(["toggle-recording", "select-timer"]);
       :preview-info="previewInfo"
     />
 
-    <!-- Textarea input -->
     <textarea
       :ref="els.setTextarea"
       v-model="text"

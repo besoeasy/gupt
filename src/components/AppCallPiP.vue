@@ -143,8 +143,6 @@ function hangup() {
   display: none;
 }
 
-/* ---- Video ---- */
-
 .call-pip__stage {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -179,8 +177,6 @@ function hangup() {
   background: var(--app-warning);
   animation: ledger-dot-pulse 1.6s var(--app-ease-standard) infinite;
 }
-
-/* ---- Bar ---- */
 
 .call-pip__bar {
   display: flex;

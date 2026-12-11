@@ -75,7 +75,6 @@ export async function syncCycle({
   summary.capabilityStale = Boolean(outboxRes.capabilityStale);
   summary.errors.push(...outboxRes.errors);
 
-  // 2. IN: Fast Monotonic Stream
   const streamRes = await pullMonotonicStream({
     store,
     pubkeyHex: self,
@@ -88,7 +87,6 @@ export async function syncCycle({
 
   const newlyStoredEvents = [...(streamRes.storedEvents || [])];
 
-  // Merge relay health
   const relayHealthMap = new Map(outboxRes.relayOk);
   for (const [r, ok] of streamRes.relayOk) {
     relayHealthMap.set(r, (relayHealthMap.get(r) ?? true) && ok);
@@ -99,7 +97,6 @@ export async function syncCycle({
   ];
   summary.skipped = outboxRes.skipped || [];
 
-  // 3. COLD RECONCILE: Top-Down Binary Range Bisection (when requested or on boot)
   if (fullReconcile) {
     const specs = getUmbrellaSpecs(self);
     // One bisection chain per relay, run side by side: a dead or slow node
@@ -130,7 +127,6 @@ export async function syncCycle({
     );
   }
 
-  // 4. BLOBS: Fetch missing inbound blobs into local cache and mirror across all relays
   const inboundBlobHashes = new Set();
   for (const ev of newlyStoredEvents) {
     for (const hash of blobHashesOf(ev)) {

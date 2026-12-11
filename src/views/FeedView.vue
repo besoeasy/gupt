@@ -413,7 +413,6 @@ async function switchTab(next) {
           @react="handleReact"
         />
 
-        <!-- Infinite Scroll Sentinel & Pagination Controls -->
         <FeedPaginationSentinel
           v-if="visiblePosts?.length"
           :has-more="hasMore"

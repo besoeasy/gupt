@@ -180,8 +180,6 @@ defineProps({
   min-height: 160px;
 }
 
-/* ---- Header ---- */
-
 .sk-head {
   display: flex;
   flex-direction: column;
@@ -189,8 +187,6 @@ defineProps({
   padding-bottom: var(--app-space-4);
   border-bottom: 1px solid var(--app-border);
 }
-
-/* ---- Sheet ---- */
 
 .sk-sheet {
   border: 1px solid var(--app-border);
@@ -249,8 +245,6 @@ defineProps({
   height: 30px;
   border-radius: var(--app-radius-sm);
 }
-
-/* ---- Chat ---- */
 
 .sk-bar {
   display: flex;

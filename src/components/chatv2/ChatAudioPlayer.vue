@@ -63,7 +63,6 @@ function clearHover() {
 </script>
 
 <template>
-  <!-- Voice note -->
   <div v-if="isVoice" class="chat-message-bubble__voice">
     <audio
       ref="audioEl"
@@ -116,7 +115,6 @@ function clearHover() {
     </div>
   </div>
 
-  <!-- Audio attachment -->
   <div v-else>
     <audio
       ref="audioEl"
@@ -179,7 +177,6 @@ function clearHover() {
     </div>
   </div>
 
-  <!-- Voice fallback when no source yet (kept in parent slot when needed) -->
 </template>
 
 <style scoped>
@@ -187,7 +184,6 @@ function clearHover() {
   display: none;
 }
 
-/* ---- Voice note ---- */
 .chat-message-bubble__voice {
   display: flex;
   width: 100%;
@@ -231,7 +227,6 @@ function clearHover() {
 .chat-message-bubble__voice-bar--played { background-color: var(--app-text); }
 .chat-message-bubble__voice-bar--idle { background-color: var(--app-surface-raised); }
 
-/* ---- Audio attachment ---- */
 .chat-message-bubble__audio {
   display: flex;
   flex-direction: column;
@@ -275,7 +270,6 @@ function clearHover() {
 .chat-message-bubble__audio-bar--hover { background-color: var(--app-text-soft); }
 .chat-message-bubble__audio-bar--idle { background-color: var(--app-surface-raised); }
 
-/* ---- Buttons ---- */
 .chat-message-bubble__voice-play,
 .chat-message-bubble__audio-play {
   display: inline-flex;
