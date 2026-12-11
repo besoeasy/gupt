@@ -150,9 +150,8 @@ async function openDm() {
             </a>
           </div>
           <div class="profile-row">
-            <p class="profile-row__label">Public key</p>
-            <div class="profile-row__keyline">
-              <p class="profile-row__key">{{ pubkey }}</p>
+            <div class="profile-row__keyhead">
+              <p class="profile-row__label">Public key</p>
               <button
                 type="button"
                 class="profile-row__copy"
@@ -162,8 +161,10 @@ async function openDm() {
               >
                 <Check v-if="copied" class="profile-row__copy-icon" :stroke-width="2.4" aria-hidden="true" />
                 <Copy v-else class="profile-row__copy-icon" :stroke-width="1.8" aria-hidden="true" />
+                <span>{{ copied ? "Copied" : "Copy" }}</span>
               </button>
             </div>
+            <p class="profile-row__key">{{ pubkey }}</p>
           </div>
         </section>
 
@@ -183,9 +184,12 @@ async function openDm() {
 </template>
 
 <style scoped>
-/* Ledger pass: a public profile is an identity sheet, not a card stack. */
+/* Ledger pass: a public profile is a centered identity column, not a card stack.
+   No sheet, no card chrome, no hairlines — type, space and the avatar carry it. */
 
 .profile-view {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
@@ -195,10 +199,12 @@ async function openDm() {
 
 .profile-view__main {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  justify-content: center;
   gap: var(--app-space-6);
   width: 100%;
-  max-width: 640px;
+  max-width: 560px;
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-space-4);
 }
@@ -217,21 +223,20 @@ async function openDm() {
 
 .profile-skeleton {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--app-space-4);
-  padding-bottom: var(--app-space-6);
-  border-bottom: 1px solid var(--app-border);
+  gap: var(--app-space-5);
 }
 
 .profile-skeleton__avatar {
-  width: 64px;
-  height: 64px;
+  width: 128px;
+  height: 128px;
   border-radius: var(--app-radius-md);
 }
 
 .profile-skeleton__lines {
   display: flex;
-  flex: 1;
+  width: 100%;
   flex-direction: column;
   gap: 8px;
 }
@@ -244,24 +249,22 @@ async function openDm() {
 
 .profile-skeleton__line--short {
   width: 46%;
+  margin-inline: auto;
 }
 
 .profile-skeleton__sheet {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: var(--app-space-5);
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
+  margin-top: var(--app-space-6);
 }
 
 .profile-view__hero {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--app-space-4);
-  padding-bottom: var(--app-space-6);
-  border-bottom: 1px solid var(--app-border);
+  gap: var(--app-space-5);
+  text-align: center;
   animation: ledger-rise 480ms var(--app-ease-emphasized) both;
 }
 
@@ -293,17 +296,15 @@ async function openDm() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .profile-view__you {
-  padding: 2px 7px;
-  border: 1px solid var(--app-border);
-  border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.04em;
+  font-size: 10px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--app-muted);
 }
@@ -313,17 +314,17 @@ async function openDm() {
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--app-muted-2);
+  color: var(--app-muted);
 }
 
 .profile-view__dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--app-border-strong);
+  background: var(--app-muted-2);
 }
 
 .profile-view__seen--live {
@@ -347,23 +348,22 @@ async function openDm() {
 .profile-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
   animation: ledger-rise 480ms var(--app-ease-emphasized) 60ms both;
 }
 
-.profile-row {
-  padding: 14px 16px;
+.profile-row + .profile-row {
+  margin-top: 28px;
 }
 
-.profile-row + .profile-row {
-  border-top: 1px solid var(--app-border);
+.profile-row__keyhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--app-space-4);
 }
 
 .profile-row__label {
-  margin: 0 0 5px;
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 500;
@@ -395,19 +395,11 @@ async function openDm() {
   height: 12px;
 }
 
-.profile-row__keyline {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--app-space-3);
-}
-
 .profile-row__key {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
+  margin: 10px 0 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.65;
+  font-size: 11px;
+  line-height: 1.75;
   letter-spacing: 0.01em;
   color: var(--app-muted);
   overflow-wrap: anywhere;
@@ -418,18 +410,18 @@ async function openDm() {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  width: 28px;
+  gap: 5px;
   height: 28px;
-  margin-top: -4px;
   border: 0;
-  border-radius: 4px;
   background: transparent;
-  color: var(--app-muted-2);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--app-muted);
   cursor: pointer;
-  transition:
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .profile-row__copy--done {
@@ -444,6 +436,7 @@ async function openDm() {
 .profile-view__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--app-space-3);
   animation: ledger-fade 420ms var(--app-ease-standard) 120ms both;
 }
@@ -455,9 +448,8 @@ async function openDm() {
 
 .profile-view__edit {
   height: 32px;
-  padding-inline: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
+  padding-inline: 2px;
+  border: 0;
   background: transparent;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -466,9 +458,7 @@ async function openDm() {
   text-transform: uppercase;
   color: var(--app-muted);
   cursor: pointer;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 @media (min-width: 40rem) {
@@ -491,12 +481,10 @@ async function openDm() {
   }
 
   .profile-row__copy:hover {
-    background: var(--app-surface-soft);
     color: var(--app-text);
   }
 
   .profile-view__edit:hover {
-    border-color: var(--app-border-strong);
     color: var(--app-text);
   }
 }
@@ -507,10 +495,6 @@ async function openDm() {
     min-height: var(--app-touch-h);
   }
 
-  .profile-row__copy {
-    width: var(--app-touch-h);
-    height: var(--app-touch-h);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
