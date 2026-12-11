@@ -1,13 +1,15 @@
 import { fileURLToPath, URL } from "node:url";
 import fs from "node:fs";
+import path from "node:path";
 
 const pkg = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf-8"));
 const appVersion = process.env.APP_VERSION || pkg.version;
+const buildTime = new Date().toISOString();
 
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
-import { VitePWA } from "vite-plugin-pwa";
+import { deriveBuildId, renderServiceWorker } from "./pwa-build.js";
 
 // Vite's dev client needs `unsafe-eval` for hot-module replacement and
 // `unsafe-inline` for its injected styles, so `npm run dev` would be blocked by
@@ -30,42 +32,36 @@ const devCspPlugin = {
   },
 };
 
-const pwaPlugin = VitePWA({
-  registerType: "autoUpdate",
-  strategies: "injectManifest",
-  srcDir: "src",
-  filename: "sw.js",
-  includeAssets: ["favicon.ico", "apple-touch-icon.svg", "pwa-192x192.svg", "pwa-512x512.svg"],
-  manifest: {
-    name: "GUPT",
-    short_name: "GUPT",
-    description:
-      "End-to-end encrypted privacy suite in your browser: chat, WebRTC calls, files, passwords, notes and bookmarks. No phone number, email or account — just a keypair your device derives, on self-hostable relays that only ever see ciphertext.",
-    theme_color: "#09090b",
-    background_color: "#09090b",
-    display: "standalone",
-    scope: "/",
-    start_url: "/",
-    icons: [
-      { src: "/pwa-192x192.svg", sizes: "192x192", type: "image/svg+xml", purpose: "any" },
-      { src: "/pwa-512x512.svg", sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" },
-    ],
-  },
-  injectManifest: {
-    globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-  },
-  devOptions: { enabled: false },
-});
+// Writes the hand-rolled service worker (src/sw.js, no imports to bundle)
+// into the output with a fresh build stamp. The stamp makes every deploy
+// produce different sw.js bytes, which is what triggers the client update;
+// see pwa-build.js.
+const serviceWorkerPlugin = () => {
+  let outDir = null;
+  return {
+    name: "gupt-service-worker",
+    apply: "build",
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const swSource = fs.readFileSync(new URL("./src/sw.js", import.meta.url), "utf-8");
+      const buildId = deriveBuildId({ swSource, version: appVersion, buildTime });
+      fs.mkdirSync(outDir, { recursive: true });
+      fs.writeFileSync(path.join(outDir, "sw.js"), renderServiceWorker(swSource, buildId));
+    },
+  };
+};
 
 export default defineConfig({
   base: "/",
   define: {
-    __APP_BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __APP_BUILD_TIME__: JSON.stringify(buildTime),
     // Build-time only: feeds the writer stamp in src/lib/writerVersion.js.
     // Never displayed in the UI (Settings shows the build date).
     __APP_VERSION__: JSON.stringify(appVersion),
   },
-  plugins: [vue(), vueDevTools(), devCspPlugin, pwaPlugin],
+  plugins: [vue(), vueDevTools(), devCspPlugin, serviceWorkerPlugin()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

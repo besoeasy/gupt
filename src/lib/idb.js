@@ -9,6 +9,7 @@ export {
   PROFILE_TTL_MS,
   SCHEMA_FINGERPRINT,
   STORE_SPECS,
+  deleteAllAppDatabases,
   deleteCacheDatabase,
   schemaFingerprintOf,
   selectStaleCacheDbNames,

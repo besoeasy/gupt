@@ -900,6 +900,42 @@ export async function deleteCacheDatabase() {
   return deleted;
 }
 
+/**
+ * Delete every database this app owns, cache and vault alike, with no
+ * carry-over. The PWA update path calls this before reloading into the new
+ * build: schema changes ship as a new database name, so the old one only
+ * ever needs deleting, never migrating. `extraNames` covers databases owned
+ * by other modules (the vault) without this layer naming them.
+ */
+export async function deleteAllAppDatabases(extraNames = []) {
+  const idb = getIdbFactory();
+  if (!idb) return [];
+  db.close();
+  const extras = (Array.isArray(extraNames) ? extraNames : []).filter(
+    (name) => typeof name === "string" && name,
+  );
+  const targets = new Set([APP_CACHE_DB_NAME, ...readCacheDbRegistry(), ...extras]);
+  try {
+    const databases = (await idb.databases?.()) || [];
+    for (const entry of databases) {
+      const name = entry?.name;
+      if (typeof name === "string" && (name.startsWith(CACHE_DB_PREFIX) || extras.includes(name))) {
+        targets.add(name);
+      }
+    }
+  } catch {
+    // Firefox throws here; the registry plus extras still cover known names.
+  }
+  const deleted = [...targets].filter(
+    (name) =>
+      name === APP_CACHE_DB_NAME || name.startsWith(CACHE_DB_PREFIX) || extras.includes(name),
+  );
+  for (const name of deleted) {
+    await deleteIdbByName(idb, name);
+  }
+  return deleted;
+}
+
 export function now() {
   return Date.now();
 }

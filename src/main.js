@@ -7,44 +7,48 @@ import router from "./router";
 import { initRelays } from "./lib/api.js";
 import { purgeExpiredCache, startCacheMaintenance } from "./lib/idb.js";
 import { setupCacheBroadcast } from "./stores/messenger.js";
-import { resetPersistedStateForPwaUpdate } from "./lib/appReset.js";
+import { purgeAllAppStateForUpdate } from "./lib/appReset.js";
 import { logStartup } from "./lib/startupMetrics.js";
-import { registerSW } from "virtual:pwa-register";
 import { useThemeStore } from "./stores/theme.js";
 import { runtime } from "./lib/runtime.js";
 
-let pwaResetInFlight = false;
+let pwaUpdateInFlight = false;
 
-async function handlePwaUpdate() {
-  if (pwaResetInFlight) return;
-  pwaResetInFlight = true;
-  await resetPersistedStateForPwaUpdate();
+async function handleSwUpdate() {
+  if (pwaUpdateInFlight) return;
+  pwaUpdateInFlight = true;
+  await purgeAllAppStateForUpdate();
   window.location.reload();
 }
 
-if (runtime.isWeb) {
-  let hadController = Boolean(
-    typeof navigator !== "undefined" &&
-    "serviceWorker" in navigator &&
-    navigator.serviceWorker.controller,
-  );
+if (
+  runtime.isWeb &&
+  import.meta.env.PROD &&
+  typeof navigator !== "undefined" &&
+  "serviceWorker" in navigator
+) {
+  // A fresh install is claimed by its first worker without a controller
+  // before it; that takeover must not trigger the update purge.
+  let hadController = Boolean(navigator.serviceWorker.controller);
 
-  registerSW({
-    immediate: true,
-    onRegisteredSW(_swUrl, registration) {
-      if (!registration || typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
-        return;
-      }
-
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (!hadController) {
-          hadController = true;
-          return;
-        }
-        void handlePwaUpdate();
-      });
-    },
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
+    void handleSwUpdate();
   });
+
+  navigator.serviceWorker
+    .register("/sw.js", { scope: "/" })
+    .then((registration) => {
+      const checkForUpdate = () => void registration.update().catch(() => {});
+      setInterval(checkForUpdate, 60 * 60 * 1000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkForUpdate();
+      });
+    })
+    .catch(() => {});
 }
 
 logStartup("boot:start", { path: window.location.pathname });
