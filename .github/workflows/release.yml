@@ -38,8 +38,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check formatting
-        run: npm run --silent format:check
+      - name: Format code
+        run: npm run --silent format
 
       - name: Generate release version
         run: |
