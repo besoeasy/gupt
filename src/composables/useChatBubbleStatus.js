@@ -45,9 +45,7 @@ export function useChatBubbleStatus({ message, mine }) {
   const unreadByNames = computed(() => message()?.unreadByNames || []);
   const unknownByNames = computed(() => message()?.unknownByNames || []);
   const hasFullRead = computed(() => Boolean(message()?.readByPeer || message()?.readByAll));
-  const hasPartialRead = computed(
-    () => !hasFullRead.value && (message()?.readBy?.length || 0) > 0,
-  );
+  const hasPartialRead = computed(() => !hasFullRead.value && (message()?.readBy?.length || 0) > 0);
   const seenTickTitle = computed(() => {
     const named = formatSeenByTitle(readByNames.value, hasFullRead.value);
     if (named) return named;
