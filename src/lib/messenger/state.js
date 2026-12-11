@@ -8,6 +8,7 @@ export const groupMeta = shallowReactive({});
 export const chatTimers = shallowReactive({});
 
 export const hydratedInbox = ref(false);
+export const activePubkey = ref("");
 export const hydratedRooms = new Set();
 export const hydratedGroups = new Set();
 export const hydratingRooms = reactive(new Set());

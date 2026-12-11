@@ -22,6 +22,7 @@ import {
   stopEngineBridge,
 } from "@/lib/engine/bridge";
 import {
+  activePubkey,
   chatTimers,
   getActiveConversationId,
   groupMessages,
