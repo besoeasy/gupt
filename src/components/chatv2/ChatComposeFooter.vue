@@ -265,7 +265,6 @@ const emit = defineEmits(["toggle-recording"]);
   left: 0;
   z-index: 30;
   margin-bottom: 0.5rem;
-  display: flex;
   flex-direction: column;
   gap: 0.125rem;
   border-radius: var(--app-radius-lg);
@@ -277,6 +276,13 @@ const emit = defineEmits(["toggle-recording"]);
   box-shadow: var(--app-shadow);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+}
+/* Never set display on a closed popover: the UA hides it with display:none,
+   and an author rule would win, leaving the menu permanently visible.
+   Fallback mode has no popover attribute, so v-show controls it there. */
+.chat-compose-bar__attach-menu:not([popover]),
+.chat-compose-bar__attach-menu:popover-open {
+  display: flex;
 }
 /* Popover mode: menus live in the top layer, tethered to their trigger with
    anchor positioning where the browser supports it. Without it they keep the
