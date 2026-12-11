@@ -168,9 +168,11 @@ test("formatVaultTtl names every stop the slider offers", () => {
   assert.equal(keyVault.formatVaultTtl(30 * HOUR), "30 hours");
   assert.equal(keyVault.formatVaultTtl(48 * HOUR), "2 days");
   assert.equal(keyVault.formatVaultTtl(72 * HOUR), "3 days");
+  assert.equal(keyVault.formatVaultTtl(5 * 24 * HOUR), "5 days");
+  assert.equal(keyVault.formatVaultTtl(7 * 24 * HOUR), "7 days");
   // Anything outside the range is described as the value it is clamped to.
   assert.equal(keyVault.formatVaultTtl(1000), "5 minutes");
-  assert.equal(keyVault.formatVaultTtl(30 * 24 * HOUR), "3 days");
+  assert.equal(keyVault.formatVaultTtl(30 * 24 * HOUR), "7 days");
 });
 
 test("open() tolerates a backwards clock change and trips on a long forward jump", async () => {

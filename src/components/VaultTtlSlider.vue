@@ -5,7 +5,7 @@ import { formatVaultTtl, VAULT_TTL_MS, VAULT_TTL_STOPS_MS } from "@/lib/keyVault
 const model = defineModel({ type: Number, default: VAULT_TTL_MS });
 
 // One label per stop in VAULT_TTL_STOPS_MS, same order.
-const SHORT_LABELS = ["5m", "15m", "30m", "1h", "3h", "6h", "12h", "24h", "30h", "2d", "3d"];
+const SHORT_LABELS = ["5m", "15m", "30m", "1h", "3h", "6h", "12h", "24h", "30h", "2d", "3d", "5d", "7d"];
 
 const index = computed(() => {
   let best = 0;

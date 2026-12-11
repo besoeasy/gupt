@@ -31,7 +31,7 @@ export const VAULT_DB_NAME = "gupt_vault_v1";
  */
 export const VAULT_TTL_MS = 30 * 60 * 60 * 1000;
 export const VAULT_TTL_MIN_MS = 5 * 60 * 1000;
-export const VAULT_TTL_MAX_MS = 3 * 24 * 60 * 60 * 1000;
+export const VAULT_TTL_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** The values the login slider offers; also the range every save is clamped to. */
 export const VAULT_TTL_STOPS_MS = [
@@ -45,6 +45,8 @@ export const VAULT_TTL_STOPS_MS = [
   24 * 60 * 60 * 1000,
   VAULT_TTL_MS,
   2 * 24 * 60 * 60 * 1000,
+  3 * 24 * 60 * 60 * 1000,
+  5 * 24 * 60 * 60 * 1000,
   VAULT_TTL_MAX_MS,
 ];
 
