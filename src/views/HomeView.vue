@@ -3,10 +3,12 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import {
   Activity,
+  ArrowUpRight,
   Bookmark,
   Bot,
   ChevronRight,
   CircleCheckBig,
+  Code,
   FileText,
   KeyRound,
   MessageCircle,
@@ -189,6 +191,15 @@ sections[2].items.push(
     cta: "Open sync",
     syncStatus: true,
   },
+  {
+    name: "GitHub",
+    description: "besoeasy/gupt — source, issues, and releases.",
+    href: "https://github.com/besoeasy/gupt",
+    icon: Code,
+    accent: "var(--app-text)",
+    cta: "View on GitHub",
+    external: true,
+  },
 );
 </script>
 
@@ -209,10 +220,20 @@ sections[2].items.push(
       >
         <h2 class="home-section__label">{{ section.label }}</h2>
         <div class="home-grid">
-          <RouterLink
+          <component
+            :is="shortcut.external ? 'a' : RouterLink"
             v-for="(shortcut, index) in section.items"
             :key="shortcut.name"
-            :to="shortcut.to"
+            v-bind="
+              shortcut.external
+                ? { href: shortcut.href, target: '_blank', rel: 'noopener noreferrer' }
+                : { to: shortcut.to }
+            "
+            :aria-label="
+              shortcut.external
+                ? `${shortcut.name}. ${shortcut.description} ${shortcut.cta} (opens in a new tab)`
+                : undefined
+            "
             :style="{
               '--accent': shortcut.accent,
               '--app-item-delay': `${sections.slice(0, sectionIndex).reduce((sum, s) => sum + s.items.length, 0) * 40 + index * 40 + 80}ms`,
@@ -244,9 +265,14 @@ sections[2].items.push(
 
             <span class="home-row__cta">
               {{ shortcut.cta }}
-              <ChevronRight class="home-row__chevron" :stroke-width="2" aria-hidden="true" />
+              <component
+                :is="shortcut.external ? ArrowUpRight : ChevronRight"
+                class="home-row__chevron"
+                :stroke-width="2"
+                aria-hidden="true"
+              />
             </span>
-          </RouterLink>
+          </component>
         </div>
       </section>
     </div>
@@ -503,6 +529,10 @@ sections[2].items.push(
 
   .home-card:hover .home-row__chevron {
     transform: translateX(2px);
+  }
+
+  .home-card[href^="http"]:hover .home-row__chevron {
+    transform: translate(2px, -2px);
   }
 
   .home-card:hover .home-row__name {
