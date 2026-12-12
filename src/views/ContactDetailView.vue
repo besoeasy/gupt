@@ -225,7 +225,7 @@ async function confirmDelete() {
             <input v-model="form.name" type="text" placeholder="Ada Lovelace" class="contact-detail__input" />
           </label>
           <label class="contact-detail__label">GUPT public key (optional)
-            <input v-model="form.pubkey" type="text" placeholder="64-char hex to link chats" class="contact-detail__input contact-detail__mono" />
+            <input v-model="form.pubkey" type="text" placeholder="Paste a 64-character public key to link chats" class="contact-detail__input contact-detail__mono" />
           </label>
 
           <fieldset class="contact-detail__group">
@@ -291,7 +291,7 @@ async function confirmDelete() {
       </template>
     </div>
 
-    <AppConfirmDialog :open="showDeleteConfirm" title="Delete Contact?" message="This publishes an encrypted tombstone. This cannot be undone." confirm-label="Delete" @confirm="confirmDelete" @cancel="showDeleteConfirm = false" />
+    <AppConfirmDialog :open="showDeleteConfirm" title="Delete Contact?" message="This contact will be deleted from all your devices. This cannot be undone." confirm-label="Delete" @confirm="confirmDelete" @cancel="showDeleteConfirm = false" />
   </main>
 </template>
 

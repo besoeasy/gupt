@@ -142,7 +142,7 @@ async function confirmDelete() {
 <template>
   <div class="notes-view__block">
     <main class="notes-view__main">
-      <PageHeader eyebrow="Private vault" title="Notes" :count="items.length">
+      <PageHeader eyebrow="Your private data" title="Notes" :count="items.length">
         <p class="notes-view__lede">
           End-to-end encrypted notes stored privately on your relays.
         </p>
@@ -234,7 +234,7 @@ async function confirmDelete() {
         v-else-if="items.length === 0"
         class="notes-empty"
       >
-        <p class="notes-empty__eyebrow">Empty vault</p>
+        <p class="notes-empty__eyebrow">Nothing here yet</p>
         <h2 class="notes-empty__title">No notes yet</h2>
         <p class="notes-empty__lede">
           Your private note stream is empty. Create your first encrypted note to keep ideas,
@@ -349,7 +349,7 @@ async function confirmDelete() {
     <AppConfirmDialog
       :open="Boolean(pendingDelete)"
       title="Delete Note?"
-      :message="`Delete note '${pendingDelete?.title || 'Untitled'}'? An encrypted tombstone will be published to your relays.`"
+      :message="`Delete note '${pendingDelete?.title || 'Untitled'}'? This will be deleted from all your devices. This cannot be undone.`"
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"

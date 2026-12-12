@@ -392,7 +392,7 @@ onMounted(() => {
     <AppConfirmDialog
       :open="showDeleteConfirm"
       title="Delete Bookmark?"
-      message="This will publish an encrypted deletion tombstone to your relays. This action cannot be undone."
+      message="This bookmark will be deleted from all your devices. This cannot be undone."
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="showDeleteConfirm = false"

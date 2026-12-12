@@ -280,7 +280,7 @@ onMounted(loadPost);
     <AppConfirmDialog
       :open="showDeleteConfirm"
       title="Delete Post?"
-      message="This publishes a deletion tombstone. Relays drop the original once they see it."
+      message="This will be deleted for everyone. This cannot be undone."
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="showDeleteConfirm = false"
@@ -288,7 +288,7 @@ onMounted(loadPost);
     <AppConfirmDialog
       :open="Boolean(pendingCommentDelete)"
       title="Delete Comment?"
-      message="This publishes a deletion tombstone. Relays drop the original once they see it."
+      message="This will be deleted for everyone. This cannot be undone."
       confirm-label="Delete"
       @confirm="confirmDeleteComment"
       @cancel="pendingCommentDelete = null"

@@ -90,7 +90,7 @@ async function confirmDelete() {
 <template>
   <div class="contacts">
     <main class="contacts__main">
-      <PageHeader eyebrow="Private vault" title="Contacts" :count="items.length">
+      <PageHeader eyebrow="Your private data" title="Contacts" :count="items.length">
         <p class="contacts__sub">
           End-to-end encrypted address book. Email, phone, location plus any custom field you need.
         </p>
@@ -122,14 +122,14 @@ async function confirmDelete() {
       <div v-if="isLoading" class="contacts__empty" role="status"><p>Loading contacts…</p></div>
       <div v-else-if="!items.length" class="contacts__empty">
         <Users class="contacts__empty-icon" />
-        <p class="contacts__empty-eyebrow">Empty ledger</p>
+        <p class="contacts__empty-eyebrow">Nothing here yet</p>
         <h2>No contacts yet</h2>
         <p>Save people with email, phone, location — then add any custom field you want.</p>
         <RouterLink to="/contacts/new" class="contacts__btn contacts__btn--primary"><Plus /> <span>Add first contact</span></RouterLink>
       </div>
       <div v-else-if="!filteredItems.length" class="contacts__empty">
         <Search class="contacts__empty-icon" />
-        <p class="contacts__empty-eyebrow">No match</p>
+        <p class="contacts__empty-eyebrow">No results</p>
         <h2>No matching contacts</h2>
         <button type="button" class="contacts__btn" @click="searchQuery = ''; activeTag = 'all'">Clear filters</button>
       </div>
@@ -157,7 +157,7 @@ async function confirmDelete() {
     <AppConfirmDialog
       :open="Boolean(pendingDelete)"
       title="Delete Contact?"
-      :message="`Delete '${pendingDelete?.name || 'contact'}'? An encrypted tombstone will be published to your relays.`"
+      :message="`Delete '${pendingDelete?.name || 'contact'}'? This will be deleted from all your devices. This cannot be undone.`"
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"
