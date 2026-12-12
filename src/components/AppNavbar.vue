@@ -35,11 +35,13 @@ const needsMoreRelays = computed(
   () => identity.isReady && relayCount.value < RELAY_RECOMMENDED_MIN,
 );
 
-function navTitle(item) {
-  return item.to === "/settings" && needsMoreRelays.value
-    ? `${item.label} — ${relayCount.value} of ${RELAY_RECOMMENDED_MIN} recommended relays`
-    : item.label;
-}
+// Settings sits on the right of the navbar, outside the scrolling rail:
+// always visible, never scrolled away.
+const settingsTitle = computed(() =>
+  needsMoreRelays.value
+    ? `Settings — ${relayCount.value} of ${RELAY_RECOMMENDED_MIN} recommended relays`
+    : "Settings",
+);
 
 const DONATE_REVEAL_DELAY_MS = 15000;
 
@@ -71,7 +73,6 @@ const primaryNavItems = computed(() => {
       { to: "/bots", label: "Bots", icon: Bot },
       { to: "/me", label: "Me", icon: UserRound },
       { to: "/integrations", label: "Integrations", icon: Plug },
-      { to: "/settings", label: "Settings", icon: Settings },
     );
   } else {
     // Surfaced while there is no account, as the way in to /welcome.
@@ -274,8 +275,8 @@ function navigateTo(targetPath) {
                   'nav-item--switch': item.isSwitch,
                 }"
                 :style="{ '--nav-index': index }"
-                :aria-label="navTitle(item)"
-                :title="navTitle(item)"
+                :aria-label="item.label"
+                :title="item.label"
                 :aria-current="isNavActive(item.to) ? 'page' : undefined"
               >
                 <span class="nav-item__mark">
@@ -288,11 +289,6 @@ function navigateTo(targetPath) {
                     :stroke-width="isNavActive(item.to) ? 2.2 : 1.8"
                     aria-hidden="true"
                   />
-                  <span
-                    v-if="item.to === '/settings' && needsMoreRelays"
-                    class="nav-item__dot"
-                    aria-hidden="true"
-                  />
                 </span>
                 <span class="nav-item__label">{{ item.label }}</span>
               </button>
@@ -300,6 +296,27 @@ function navigateTo(targetPath) {
           </nav>
         </div>
       </div>
+
+      <button
+        v-if="identity.isReady"
+        @click="navigateTo('/settings')"
+        class="nav-item app-navbar__settings"
+        :class="{ 'nav-item--active': isNavActive('/settings') }"
+        :style="{ '--nav-index': primaryNavItems.length }"
+        :aria-label="settingsTitle"
+        :title="settingsTitle"
+        :aria-current="isNavActive('/settings') ? 'page' : undefined"
+      >
+        <span class="nav-item__mark">
+          <Settings
+            class="nav-item__icon"
+            :stroke-width="isNavActive('/settings') ? 2.2 : 1.8"
+            aria-hidden="true"
+          />
+          <span v-if="needsMoreRelays" class="nav-item__dot" aria-hidden="true" />
+        </span>
+        <span class="nav-item__label">Settings</span>
+      </button>
 
       <RabtaNavStatus />
 
@@ -401,6 +418,11 @@ function navigateTo(targetPath) {
   flex: 1;
   min-width: 0;
   margin-inline-end: var(--app-space-3);
+}
+
+/* Settings sits with the right-side controls, clear of the Rabta status. */
+.app-navbar__settings {
+  margin-inline-end: var(--app-space-2);
 }
 
 /* Edge fades are the only affordance the rail has: they appear when there is
