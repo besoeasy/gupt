@@ -28,7 +28,7 @@ const integrations = [
     to: "/integrations/gupt-mark",
     icon: Bookmark,
     accent: "var(--app-warning)",
-    cta: "Drag it",
+    cta: "Install",
   },
   {
     id: "ntfy",
@@ -36,7 +36,7 @@ const integrations = [
     tagline: "Offline notifications",
     description:
       "Free, open-source push pings. When a contact taps PING while you're away, ntfy wakes you up — no message content ever leaves the encrypted chat.",
-    to: "/notifications",
+    to: "/integrations/ntfy",
     icon: Bell,
     accent: "var(--app-primary)",
     cta: "Set up",
@@ -97,7 +97,7 @@ onMounted(() => {
 
       <section class="integrations-section">
         <h2 class="integrations-section__label">All integrations</h2>
-        <div class="integrations-list">
+        <div class="integrations-grid">
           <RouterLink
             v-for="(integration, index) in integrations"
             :key="integration.id"
@@ -106,7 +106,7 @@ onMounted(() => {
               '--accent': integration.accent,
               '--app-item-delay': `${80 + index * 40}ms`,
             }"
-            class="integration-row"
+            class="integration-card"
           >
             <span class="integration-row__mark" aria-hidden="true">
               <component
@@ -129,46 +129,48 @@ onMounted(() => {
               <ChevronRight class="integration-row__chevron" :stroke-width="2" aria-hidden="true" />
             </span>
           </RouterLink>
+
+          <a
+            :href="BOT_TEMPLATE_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="integration-card"
+            style="--accent: var(--app-primary); --app-item-delay: 160ms"
+          >
+            <span class="integration-row__mark" aria-hidden="true">
+              <Bot class="integration-row__mark-icon" :stroke-width="1.8" />
+            </span>
+
+            <div class="integration-row__body">
+              <div class="integration-row__titleline">
+                <h3 class="integration-row__name">Build your own bot</h3>
+                <span class="integration-row__badge">Template</span>
+              </div>
+              <p class="integration-row__tagline integration-row__tagline--plain">
+                Two-way bots in a Docker app
+              </p>
+              <p class="integration-row__description">
+                Start from working bots — media downloads, prices, music, torrents — that already
+                speak the gupt wire format. Fork it, point your agent at it, and it fills in your
+                own commands.
+              </p>
+            </div>
+
+            <span class="integration-row__cta">
+              Fork it
+              <ExternalLink
+                class="integration-card__external"
+                :stroke-width="2"
+                aria-hidden="true"
+              />
+            </span>
+          </a>
         </div>
       </section>
 
       <section class="integrations-section">
         <h2 class="integrations-section__label">For AI agents</h2>
         <div class="integrations-list">
-          <a
-            :href="BOT_TEMPLATE_URL"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="integration-row integration-row--stack"
-            style="--accent: var(--app-primary); --app-item-delay: 240ms"
-          >
-            <div class="integration-row__head">
-              <span class="integration-row__mark" aria-hidden="true">
-                <Bot class="integration-row__mark-icon" :stroke-width="1.8" />
-              </span>
-              <div class="integration-row__body">
-                <div class="integration-row__titleline">
-                  <h3 class="integration-row__name">Build your own bot</h3>
-                  <span class="integration-row__badge">Template</span>
-                </div>
-                <p class="integration-row__tagline integration-row__tagline--plain">
-                  Two-way bots in a Docker app
-                </p>
-              </div>
-            </div>
-
-            <p class="integration-row__description integration-row__description--inset">
-              Start from working bots — media downloads, prices, music, torrents — that already
-              speak the gupt wire format. Fork it, point your agent at it, and it fills in your own
-              commands. Better than starting from a blank page.
-            </p>
-
-            <span class="integration-row__source">
-              github.com/t3nklabs/gupt-bots
-              <ExternalLink class="integration-row__source-icon" :stroke-width="2" aria-hidden="true" />
-            </span>
-          </a>
-
           <div
             class="integration-row integration-row--stack"
             style="--accent: var(--app-warning); --app-item-delay: 280ms"
@@ -208,7 +210,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Ledger pass: integrations are a directory of ruled entries. */
+/* Ledger pass: integrations are cards in a grid; agent prompts stay ruled rows. */
 
 .integrations-view {
   min-height: 100dvh;
@@ -260,6 +262,51 @@ onMounted(() => {
   background: var(--app-surface);
   overflow: hidden;
   animation: ledger-rise 480ms var(--app-ease-emphasized) both;
+}
+
+.integrations-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-3);
+}
+
+.integration-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--app-space-3);
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  color: var(--app-text);
+  text-decoration: none;
+  cursor: pointer;
+  animation: ledger-rise 480ms var(--app-ease-emphasized) backwards;
+  animation-delay: var(--app-item-delay, 0ms);
+  transition:
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-swift);
+}
+
+.integration-card .integration-row__mark {
+  align-self: flex-start;
+}
+
+.integration-card .integration-row__cta {
+  align-self: flex-start;
+}
+
+.integration-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.integration-card__external {
+  width: 11px;
+  height: 11px;
+  transition: transform var(--app-dur-fast) var(--app-ease-swift);
 }
 
 .integration-row {
@@ -384,22 +431,6 @@ onMounted(() => {
   transition: transform var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.integration-row__source {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding-left: 42px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.02em;
-  color: var(--app-muted-2);
-}
-
-.integration-row__source-icon {
-  width: 10px;
-  height: 10px;
-}
-
 .integration-row__copy {
   display: inline-flex;
   flex-shrink: 0;
@@ -451,8 +482,22 @@ onMounted(() => {
     padding-inline: var(--app-space-6);
   }
 
+  .integrations-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .integration-card {
+    padding: 20px;
+  }
+
   .integration-row {
     padding: 16px;
+  }
+}
+
+@media (min-width: 64rem) {
+  .integrations-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -465,8 +510,7 @@ onMounted(() => {
     display: none;
   }
 
-  .integration-row__description--inset,
-  .integration-row__source {
+  .integration-row__description--inset {
     padding-left: 0;
   }
 
@@ -481,6 +525,24 @@ onMounted(() => {
 }
 
 @media (hover: hover) {
+  .integration-card:hover {
+    background: var(--app-surface-soft);
+    border-color: var(--app-border-strong);
+    transform: translateY(-2px);
+  }
+
+  .integration-card:hover .integration-row__chevron {
+    transform: translateX(2px);
+  }
+
+  .integration-card:hover .integration-card__external {
+    transform: translate(2px, -2px);
+  }
+
+  .integration-card:hover .integration-row__name {
+    color: var(--app-primary);
+  }
+
   .integration-row:hover {
     background: var(--app-surface-soft);
   }
@@ -507,11 +569,14 @@ onMounted(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .integrations-view,
-  .integrations-list {
+  .integrations-list,
+  .integration-card {
     animation: none;
   }
 
   .integration-row,
+  .integration-card,
+  .integration-card__external,
   .integration-row__chevron,
   .integration-row__copy {
     transition: none;
