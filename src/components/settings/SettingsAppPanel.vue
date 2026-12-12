@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { RouterLink } from "vue-router";
 
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
@@ -103,13 +102,6 @@ onMounted(load);
       </label>
     </SettingsRow>
 
-    <SettingsRow
-      title="Push notifications"
-      description="Delivered through ntfy while the app is closed."
-    >
-      <RouterLink to="/integrations/ntfy" class="app-panel__link">Set up</RouterLink>
-    </SettingsRow>
-
     <SettingsRow title="Cached media" :description="cacheSub">
       <span class="app-panel__cache">{{ cacheLabel }}</span>
       <button
@@ -185,7 +177,6 @@ onMounted(load);
 }
 
 .app-panel__segment-option:focus-visible,
-.app-panel__link:focus-visible,
 .app-panel__clear:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
   outline-offset: 2px;
@@ -254,27 +245,6 @@ onMounted(load);
   width: 22px;
 }
 
-.app-panel__link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding-inline: var(--app-space-4);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background-color: transparent;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--app-text);
-  text-decoration: none;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-swift);
-}
-
 .app-panel__cache {
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -333,12 +303,6 @@ onMounted(load);
     background-color: var(--app-surface-soft);
   }
 
-  .app-panel__link:hover {
-    border-color: var(--app-border-strong);
-    background-color: var(--app-surface-soft);
-    transform: translateX(2px);
-  }
-
   .app-panel__clear:not(:disabled):hover {
     border-color: color-mix(in oklab, var(--app-danger) 48%, transparent);
     background-color: var(--app-danger-soft);
@@ -347,7 +311,6 @@ onMounted(load);
 
 @media (pointer: coarse) {
   .app-panel__segment-option,
-  .app-panel__link,
   .app-panel__clear {
     min-height: var(--app-touch-h);
   }
