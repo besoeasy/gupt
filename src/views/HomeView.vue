@@ -10,12 +10,15 @@ import {
   CircleCheckBig,
   Code,
   FileText,
+  Heart,
   KeyRound,
   MessageCircle,
+  Moon,
   Newspaper,
   Plug,
   RefreshCw,
   Settings,
+  Sun,
   UserRound,
   Users,
 } from "@/icons";
@@ -23,9 +26,11 @@ import PageHeader from "@/components/PageHeader.vue";
 import { pubkeyName } from "@/lib/crypto";
 import { useIdentityStore } from "@/stores/identity";
 import { useRabtaSyncStore } from "@/stores/rabtaSync";
+import { useThemeStore } from "@/stores/theme";
 
 const identity = useIdentityStore();
 const rabtaSync = useRabtaSyncStore();
+const theme = useThemeStore();
 
 // Live sync state for the Rabta card, mirroring RabtaNavStatus: the dot
 // carries the state at a glance, the summary line spells it out.
@@ -200,6 +205,25 @@ sections[2].items.push(
     cta: "View on GitHub",
     external: true,
   },
+  {
+    name: "Support gupt",
+    description: "Donations that keep development going.",
+    to: "/donate",
+    icon: Heart,
+    accent: "var(--app-accent-heart)",
+    cta: "Donate",
+    heart: true,
+  },
+  {
+    name: "Theme",
+    description: "Light or dark, whichever suits the room.",
+    icon: Moon,
+    accent: "var(--app-primary)",
+    cta: "Switch theme",
+    themeToggle: true,
+    action: true,
+    onAction: () => theme.toggle(),
+  },
 );
 </script>
 
@@ -221,19 +245,25 @@ sections[2].items.push(
         <h2 class="home-section__label">{{ section.label }}</h2>
         <div class="home-grid">
           <component
-            :is="shortcut.external ? 'a' : RouterLink"
+            :is="shortcut.external ? 'a' : shortcut.action ? 'button' : RouterLink"
             v-for="(shortcut, index) in section.items"
             :key="shortcut.name"
             v-bind="
               shortcut.external
                 ? { href: shortcut.href, target: '_blank', rel: 'noopener noreferrer' }
-                : { to: shortcut.to }
+                : shortcut.action
+                  ? { type: 'button' }
+                  : { to: shortcut.to }
             "
             :aria-label="
               shortcut.external
                 ? `${shortcut.name}. ${shortcut.description} ${shortcut.cta} (opens in a new tab)`
-                : undefined
+                : shortcut.action
+                  ? `${shortcut.name}. ${shortcut.description} ${shortcut.cta}`
+                  : undefined
             "
+            :aria-pressed="shortcut.action ? (shortcut.themeToggle ? theme.isDark : undefined) : undefined"
+            @click="shortcut.action && shortcut.onAction?.()"
             :style="{
               '--accent': shortcut.accent,
               '--app-item-delay': `${sections.slice(0, sectionIndex).reduce((sum, s) => sum + s.items.length, 0) * 40 + index * 40 + 80}ms`,
@@ -242,9 +272,12 @@ sections[2].items.push(
           >
             <span class="home-row__mark" aria-hidden="true">
               <component
-                :is="shortcut.icon"
+                :is="shortcut.themeToggle ? (theme.isDark ? Sun : Moon) : shortcut.icon"
                 class="home-row__mark-icon"
-                :class="{ 'home-row__mark-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing }"
+                :class="{
+                  'home-row__mark-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
+                  'home-row__mark-icon--heart': shortcut.heart,
+                }"
                 :stroke-width="1.8"
               />
               <span v-if="shortcut.syncStatus" class="home-sync__badge">
@@ -260,6 +293,11 @@ sections[2].items.push(
                 <span class="home-sync__state">{{ syncStatusLabel }}</span>
                 <span aria-hidden="true">·</span>
                 <span>{{ syncSummary }}</span>
+              </p>
+              <p v-else-if="shortcut.themeToggle" class="home-sync__summary">
+                <span class="home-sync__state" aria-live="polite">{{ theme.isDark ? "Dark" : "Light" }}</span>
+                <span aria-hidden="true">·</span>
+                <span>Tap to switch</span>
               </p>
             </div>
 
@@ -338,6 +376,8 @@ sections[2].items.push(
   border-radius: var(--app-radius-md);
   background: var(--app-surface);
   color: var(--app-text);
+  font: inherit;
+  text-align: left;
   text-decoration: none;
   cursor: pointer;
   animation: ledger-rise 480ms var(--app-ease-emphasized) backwards;
@@ -377,6 +417,20 @@ sections[2].items.push(
 .home-row__mark-icon {
   width: 14px;
   height: 14px;
+}
+
+.home-row__mark-icon--heart {
+  fill: color-mix(in srgb, var(--app-accent-heart) 30%, transparent);
+}
+
+.home-card:hover .home-row__mark-icon--heart {
+  animation: donate-heart-beat 900ms var(--app-ease-spring) both;
+}
+
+/* The theme card's sun/moon turns a quarter turn on hover, like the
+   navbar utility. */
+button.home-card:hover svg {
+  transform: rotate(-12deg);
 }
 
 .home-row__mark-icon--spinning {
@@ -540,6 +594,19 @@ sections[2].items.push(
   }
 }
 
+@keyframes donate-heart-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+  }
+  60% {
+    transform: scale(0.96);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-view,
   .home-card {
@@ -553,7 +620,8 @@ sections[2].items.push(
   }
 
   .home-sync__pulse,
-  .home-row__mark-icon--spinning {
+  .home-row__mark-icon--spinning,
+  .home-card:hover .home-row__mark-icon--heart {
     animation: none;
   }
 }
