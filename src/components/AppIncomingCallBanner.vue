@@ -71,7 +71,7 @@ function decline() {
 }
 
 .call-banner--below-nav {
-  top: 56px;
+  top: calc(var(--app-navbar-h) + 1px);
 }
 
 .call-banner--top {
