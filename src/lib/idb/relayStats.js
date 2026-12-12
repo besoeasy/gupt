@@ -241,40 +241,4 @@ export async function getRelayCapacityModes() {
   return modes;
 }
 
-/**
- * Replace the suggestion cache with the given rows. Each row is keyed by its
- * normalized relay URL, so re-fetching is an upsert and a disappearing hint
- * expires on its own `expiresAt` (capped by the caller's TTL).
- */
-export async function putRelayHints(rows) {
-  const list = (Array.isArray(rows) ? rows : [])
-    .map((row) => {
-      const url = normalizeRelay(row?.url);
-      if (!url) return null;
-      const updatedAt = Math.max(0, toNumber(row?.updatedAt, now()));
-      const expiresAt = Math.max(0, toNumber(row?.expiresAt, 0));
-      return {
-        ...row,
-        url,
-        updatedAt,
-        expiresAt: expiresAt > updatedAt ? expiresAt : updatedAt,
-      };
-    })
-    .filter(Boolean);
-  if (!list.length) return [];
-  await db.relayHints.bulkPut(list);
-  return list;
-}
 
-/** Fresh hint rows. Expired rows are left for purgeExpiredCache(). */
-export async function listRelayHints() {
-  const currentTime = now();
-  return db.relayHints.where("expiresAt").above(currentTime).toArray();
-}
-
-export async function deleteRelayHints(urls) {
-  if (!Array.isArray(urls) || !urls.length) return;
-  const list = urls.map(normalizeRelay).filter(Boolean);
-  if (!list.length) return;
-  await db.relayHints.bulkDelete(list);
-}
