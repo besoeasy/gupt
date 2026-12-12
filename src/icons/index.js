@@ -1,6 +1,10 @@
 // Vendored from @lucide/vue v1.24.0 (ISC License, https://lucide.dev).
 // Local drop-in replacements: import { Check } from "@/icons";
 export { default as Activity } from "./Activity.vue";
+export { default as Bath } from "./Bath.vue";
+export { default as Droplets } from "./Droplets.vue";
+export { default as Lotus } from "./Lotus.vue";
+export { default as Utensils } from "./Utensils.vue";
 export { default as ArrowLeft } from "./ArrowLeft.vue";
 export { default as ArrowUp } from "./ArrowUp.vue";
 export { default as ArrowUpRight } from "./ArrowUpRight.vue";

@@ -222,6 +222,11 @@ const router = createRouter({
       meta: { title: "Task Details", skeleton: "detail" },
     },
     {
+      path: "/routine",
+      component: () => import("@/views/RoutineView.vue"),
+      meta: { title: "Routine", skeleton: "list" },
+    },
+    {
       path: "/feed",
       component: () => import("@/views/FeedView.vue"),
       meta: { title: "Feed", skeleton: "list" },

@@ -34,6 +34,7 @@ export const ENGINE_APP_COLLECTIONS = [
   { origin: "notes", collection: "gupt/vault/notes" },
   { origin: "contacts", collection: "gupt/vault/contacts" },
   { origin: "tasks", collection: "gupt/vault/tasks" },
+  { origin: "routine", collection: "gupt/vault/routine" },
   { origin: "bookmarks", collection: "gupt/vault/bookmarks" },
   { origin: "passwords", collection: "gupt/vault/passwords" },
   { origin: "feed", collection: "gupt/feed" },
