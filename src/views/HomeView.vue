@@ -32,8 +32,8 @@ const identity = useIdentityStore();
 const rabtaSync = useRabtaSyncStore();
 const theme = useThemeStore();
 
-// Live sync state for the Rabta card, mirroring RabtaNavStatus: the dot
-// carries the state at a glance, the summary line spells it out.
+// Live sync state for the Rabta row: the square swatch carries the
+// state at a glance, the summary line spells it out.
 const syncDotClass = computed(() => {
   if (rabtaSync.isSyncing) return "home-sync__dot--warning";
   if (rabtaSync.status === "error" || rabtaSync.status === "offline")
