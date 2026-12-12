@@ -39,6 +39,7 @@ export const ENGINE_APP_COLLECTIONS = [
   { origin: "passwords", collection: "gupt/vault/passwords" },
   { origin: "feed", collection: "gupt/feed" },
   { origin: "invites", collection: "gupt/invites" },
+  { origin: "settings", collection: "gupt/settings" },
 ];
 export const ENGINE_ORIGINS = ["dm", "group", ...ENGINE_APP_COLLECTIONS.map((c) => c.origin)];
 

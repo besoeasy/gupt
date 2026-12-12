@@ -7,7 +7,16 @@ import { logStartupOnce } from "@/lib/startupMetrics";
 import { messenger } from "@/stores/messenger";
 import { startAppSync, reconcileFromCache } from "@/lib/sync";
 import { countUnreadMessages, latestPreviewRow, messagePreview, tsOf } from "@/lib/chatListUtils";
+import {
+  getSettingsPinsCached,
+  fetchSettingsPins,
+  setChatPinned,
+  pinnedTargetIds,
+} from "@/lib/settingsPins";
 
+// Device-local cache of the last synced pins, so the list renders instantly
+// offline. The encrypted settings events on the relays are the truth; this
+// key is only ever a cache (see AGENTS.md: IndexedDB is disposable).
 const PINNED_KEY = "gupt_pinned_chats";
 
 export function useConversations() {
@@ -33,12 +42,42 @@ export function useConversations() {
     }
   }
 
+  function persistPinCache() {
+    try {
+      localStorage.setItem(PINNED_KEY, JSON.stringify([...pinnedIds.value]));
+    } catch {}
+  }
+
+  async function loadSyncedPins() {
+    if (!identity.privkeyHex || !identity.pubkeyHex) return;
+    try {
+      const cached = await getSettingsPinsCached(identity.privkeyHex, identity.pubkeyHex);
+      if (cached?.items?.length) {
+        pinnedIds.value = pinnedTargetIds(cached.items);
+        persistPinCache();
+      }
+      const items = await fetchSettingsPins(identity.privkeyHex, identity.pubkeyHex);
+      if (items?.length) {
+        pinnedIds.value = pinnedTargetIds(items);
+        persistPinCache();
+      }
+    } catch {}
+  }
+
   function togglePin(roomId) {
     const next = new Set(pinnedIds.value);
-    if (next.has(roomId)) next.delete(roomId);
-    else next.add(roomId);
+    const pinned = !next.has(roomId);
+    if (pinned) next.add(roomId);
+    else next.delete(roomId);
     pinnedIds.value = next;
-    localStorage.setItem(PINNED_KEY, JSON.stringify([...next]));
+    persistPinCache();
+    // Persist as an encrypted settings event (default expiry, auto-renewed).
+    // Optimistic: the UI already moved; failures roll back on next load.
+    if (identity.privkeyHex && identity.pubkeyHex) {
+      void setChatPinned(identity.privkeyHex, identity.pubkeyHex, roomId, pinned, {
+        existingItems: null,
+      }).catch(() => {});
+    }
   }
 
   const activeId = computed(() => {
@@ -53,8 +92,9 @@ export function useConversations() {
 
   watch(activeId, (id) => markRoomSeen(id), { immediate: true });
 
-  const initPromise = identity.init().then(() => {
+  const initPromise = identity.init().then(async () => {
     void startAppSync(identity);
+    await loadSyncedPins();
   });
 
   const { data: rooms, loading: roomsLoading } = (() => {
