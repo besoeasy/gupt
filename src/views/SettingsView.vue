@@ -7,6 +7,7 @@ import BackupNodeCard from "@/components/BackupNodeCard.vue";
 import SettingsAppPanel from "@/components/settings/SettingsAppPanel.vue";
 import SettingsCachePanel from "@/components/settings/SettingsCachePanel.vue";
 import SettingsSyncPanel from "@/components/settings/SettingsSyncPanel.vue";
+import SettingsGitHubPanel from "@/components/settings/SettingsGitHubPanel.vue";
 import CustomRelaysPanel from "@/components/settings/CustomRelaysPanel.vue";
 import RelaySuggestionsPanel from "@/components/settings/RelaySuggestionsPanel.vue";
 
@@ -19,6 +20,7 @@ const TABS = [
   { id: "sync", label: "Sync" },
   { id: "data", label: "Data" },
   { id: "account", label: "Account" },
+  { id: "github", label: "GitHub" },
 ];
 
 /** Old section deep links land on the tab that absorbed them. */
@@ -189,6 +191,16 @@ function onTabKeydown(event, index) {
             </header>
             <SettingsAppPanel />
             <SettingsCachePanel />
+          </template>
+
+          <template v-else-if="activeTab === 'github'">
+            <header class="settings-pane__head">
+              <h2 class="settings-pane__title">GitHub</h2>
+              <p class="settings-pane__desc">
+                GUPT is open source — the code, issues and self-hosting all live here.
+              </p>
+            </header>
+            <SettingsGitHubPanel />
           </template>
 
           <template v-else>
