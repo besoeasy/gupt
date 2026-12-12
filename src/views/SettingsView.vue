@@ -20,7 +20,6 @@ const TABS = [
   { id: "sync", label: "Sync" },
   { id: "data", label: "Data" },
   { id: "account", label: "Account" },
-  { id: "github", label: "GitHub" },
 ];
 
 /** Old section deep links land on the tab that absorbed them. */
@@ -193,16 +192,6 @@ function onTabKeydown(event, index) {
             <SettingsCachePanel />
           </template>
 
-          <template v-else-if="activeTab === 'github'">
-            <header class="settings-pane__head">
-              <h2 class="settings-pane__title">GitHub</h2>
-              <p class="settings-pane__desc">
-                GUPT is open source — the code, issues and self-hosting all live here.
-              </p>
-            </header>
-            <SettingsGitHubPanel />
-          </template>
-
           <template v-else>
             <header class="settings-pane__head">
               <h2 class="settings-pane__title">Account</h2>
@@ -215,6 +204,16 @@ function onTabKeydown(event, index) {
           </template>
         </div>
       </div>
+
+      <section class="settings-github" aria-labelledby="settings-github-title">
+        <header class="settings-pane__head">
+          <h2 id="settings-github-title" class="settings-pane__title">GitHub</h2>
+          <p class="settings-pane__desc">
+            GUPT is open source — the code, issues and self-hosting all live here.
+          </p>
+        </header>
+        <SettingsGitHubPanel />
+      </section>
     </main>
   </div>
 </template>
@@ -449,6 +448,15 @@ function onTabKeydown(event, index) {
   font-size: var(--app-text-body);
   line-height: var(--app-leading-body);
   color: var(--app-muted);
+}
+
+/* The repo showcase is a page section under the tabs, not a tab itself:
+   visible whichever tab is open. */
+.settings-github {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+  min-width: 0;
 }
 
 @media (hover: hover) {
