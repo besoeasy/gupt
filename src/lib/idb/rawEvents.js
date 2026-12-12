@@ -64,7 +64,8 @@ export async function putRawEvent(event, origin, denorm = {}) {
     origin === "notes" ||
     origin === "contacts" ||
     origin === "tasks" ||
-    origin === "routine"
+    origin === "routine" ||
+    origin === "settings"
   ) {
     expiresAt = Number.MAX_SAFE_INTEGER;
   } else {
