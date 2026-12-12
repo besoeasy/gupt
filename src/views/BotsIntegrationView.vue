@@ -11,12 +11,12 @@ const steps = [
   {
     icon: Copy,
     title: "Fork the template",
-    body: "Start from working bots instead of a blank page — the template already speaks the gupt wire format.",
+    body: "Start from working bots instead of a blank page — the template already works with gupt.",
   },
   {
     icon: Sparkles,
     title: "Point your agent at it",
-    body: "Hand your fork to your agent and tell it what you want the bot to do.",
+    body: "Give the copy to your helper program and tell it what you want the bot to do.",
   },
   {
     icon: Terminal,
@@ -32,7 +32,7 @@ const steps = [
       <PageHeader eyebrow="Bot template" title="Build your own bot">
         <p class="bot-template__lede">
           Start from working bots — media downloads, prices, music, torrents — that already
-          speak the gupt wire format. Fork it, point your agent at it, and it fills in your own
+          work with gupt. Copy it, point your helper program at it, and add your own
           commands. Better than starting from a blank page.
         </p>
       </PageHeader>
@@ -111,8 +111,8 @@ const steps = [
           <div class="bot-template-note">
             <ShieldCheck class="bot-template-note__icon" :stroke-width="1.8" aria-hidden="true" />
             <p class="bot-template-note__text">
-              <span class="bot-template-note__lead">Speaks gupt.</span> Bots talk the gupt wire
-              format, so they join chats and DMs like any other gupt client.
+              <span class="bot-template-note__lead">Speaks gupt.</span> Bots use the same chat
+              system as gupt, so they can join chats and DMs like any other gupt user.
             </p>
           </div>
         </div>

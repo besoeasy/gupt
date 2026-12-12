@@ -27,7 +27,7 @@ const steps = [
   {
     icon: ShieldCheck,
     title: "Encrypted — or queued",
-    body: "Signed in, the link is encrypted and published to your relays. Signed out, it queues on this device and is imported on your next visit.",
+    body: "Signed in, the link is saved privately. Signed out, it waits on this device and is saved on your next visit.",
   },
 ];
 </script>

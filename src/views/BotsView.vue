@@ -94,7 +94,7 @@ async function load({ refresh = false, silent = false } = {}) {
   } catch (err) {
     // A background poll keeps the last good list; only manual loads surface it.
     if (!silent) {
-      error.value = err?.message || "Could not reach your relays.";
+      error.value = err?.message || "We could not reach the servers. Please check your connection and try again.";
       if (!refresh) bots.value = [];
     }
   } finally {
@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
           {{
             searchQuery || filter !== "all"
               ? "Try another search or filter."
-              : "A bot appears here only if it published a beacon to a relay you have configured in the last 60 minutes."
+              : "A bot appears here only if it checked in with one of your servers in the last 60 minutes."
           }}
         </p>
         <a

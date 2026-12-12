@@ -45,7 +45,7 @@ const integrations = [
     name: "Build your own bot",
     tagline: "Bot template",
     description:
-      "Start from working bots — media downloads, prices, music, torrents — that already speak the gupt wire format. Fork it, point your agent at it, and it fills in your own commands.",
+      "Start from working bots — media downloads, prices, music, torrents — that already work with gupt. Copy it, point your helper program at it, and add your own commands.",
     to: "/integrations/bots",
     icon: Bot,
     accent: "var(--app-primary)",
@@ -54,9 +54,9 @@ const integrations = [
   {
     id: "backup-node",
     name: "Local backup node",
-    tagline: "Self-hosted Rabta",
+    tagline: "Your own backup server",
     description:
-      "This browser already keeps a full copy of your account. Run a Rabta node for an off-device backup — the command is generated for your key.",
+      "This browser already keeps a full copy of your account. Run your own backup server, outside this browser — the command is made for your account.",
     to: "/integrations/backup-node",
     icon: Container,
     accent: "var(--app-success)",
