@@ -372,7 +372,6 @@ function navigateTo(targetPath) {
   width: 100%;
   flex-shrink: 0;
   background: var(--app-bg);
-  border-bottom: 1px solid var(--app-border);
 }
 
 .app-navbar__inner {

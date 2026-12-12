@@ -187,7 +187,7 @@ function generatePassword() {
 
     <div class="vault-field">
       <label class="vault-label" for="vault-totp">
-        TOTP authenticator key <span class="vault-label__optional">(2FA Base32)</span>
+        Two-step verification key <span class="vault-label__optional">(the code from your authenticator app)</span>
       </label>
       <div class="vault-input-group">
         <Clock class="vault-input-group__icon" :stroke-width="1.8" aria-hidden="true" />

@@ -267,8 +267,8 @@ onMounted(() => {
         <p class="vault-page__lede">
           {{
             isNew
-              ? "Store logins, TOTP 2FA keys, and secure credentials encrypted with Argon2id."
-              : "All secrets, passwords, and TOTP keys remain strictly inside encrypted ciphertext."
+              ? "Save your logins and two-step verification codes. Everything is encrypted, so only you can read it."
+              : "Your passwords and verification codes stay encrypted. Only you can read them."
           }}
         </p>
       </PageHeader>
@@ -276,7 +276,7 @@ onMounted(() => {
       <AppAlertBanner v-if="error" :message="error" />
 
       <div v-if="isLoading" class="vault-loading" role="status">
-        <span class="vault-sr">Fetching encrypted password…</span>
+        <span class="vault-sr">Loading your password…</span>
         <AppSkeleton class="vault-loading__line" />
         <AppSkeleton class="vault-loading__line vault-loading__line--short" />
         <AppSkeleton class="vault-loading__block" />

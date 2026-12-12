@@ -45,8 +45,8 @@ const telemetryText = computed(() =>
 
 const summary = computed(
   () =>
-    `Rabta Mesh: ${rabtaSyncStore.onlineServers}/${rabtaSyncStore.totalServers} online · ` +
-    `${rabtaSyncStore.ourTotalEvents.toLocaleString()} our events · ${telemetryText.value} · ${statusText.value}`,
+    `Servers: ${rabtaSyncStore.onlineServers} of ${rabtaSyncStore.totalServers} online · ` +
+    `${rabtaSyncStore.ourTotalEvents.toLocaleString()} of your items · ${telemetryText.value} · ${statusText.value}`,
 );
 
 function openRabtaDashboard() {

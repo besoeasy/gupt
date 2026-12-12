@@ -33,29 +33,29 @@ function formatAgo(ts) {
             :class="{ 'mesh-hero__pulse--live': rabtaSync.isSyncing }"
             aria-hidden="true"
           />
-          Our total events on mesh
+          Your messages and data on all servers
         </div>
         <span class="mesh-hero__nodes">
-          {{ rabtaSync.onlineServers }} / {{ rabtaSync.totalServers }} nodes
+          {{ rabtaSync.onlineServers }} of {{ rabtaSync.totalServers }} servers online
         </span>
       </div>
 
       <div class="mesh-hero__figure">
         <span
           class="mesh-hero__value"
-          title="Distinct event IDs the audit has observed. The figure settles once the full retention window has been swept."
+          title="How many different items we have found so far. This number becomes exact once we have checked the last 100 days."
           >{{ rabtaSync.ourTotalEvents.toLocaleString() }}</span
         >
-        <span class="mesh-hero__caption">total distinct events</span>
+        <span class="mesh-hero__caption">different items found</span>
         <span class="mesh-hero__badge" :class="consistencyBadgeClass">
           {{
             rabtaSync.repair?.singleRelay
-              ? "Single relay · nothing to compare"
+              ? "Only one server · nothing to compare yet"
               : (rabtaSync.repair?.inventoryPct ?? 0) >= 100
-                ? `${rabtaSync.consistencyPct}% latest range match`
+                ? `${rabtaSync.consistencyPct}% of the latest check matched`
                 : rabtaSync.repair?.hasCompletedAudit
-                  ? `History indexed ${rabtaSync.repair?.inventoryPct ?? 0}%`
-                  : "Inventory audit in progress"
+                  ? `Checked ${rabtaSync.repair?.inventoryPct ?? 0}% of your history`
+                  : "Checking your history…"
           }}
         </span>
       </div>
@@ -68,16 +68,16 @@ function formatAgo(ts) {
         </span>
         <span
           v-if="localEventsCount != null"
-          title="Events stored in local IndexedDB on this device"
+          title="Items saved on this device"
         >
-          device local: {{ localEventsCount }}
+          On this device: {{ localEventsCount }}
         </span>
       </div>
     </div>
 
     <div class="mesh-stats">
       <div class="mesh-stat">
-        <span class="mesh-stat__label">Latest range match</span>
+        <span class="mesh-stat__label">Latest check matched</span>
         <span class="mesh-stat__value">
           {{
             rabtaSync.repair?.singleRelay

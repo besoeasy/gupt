@@ -268,7 +268,7 @@ function editMessage() {
               :event-id="eventId"
               variant="button"
               placement="top"
-              label="Inspect on Rabta relay"
+              label="View this message on its server"
             />
           </div>
         </div>

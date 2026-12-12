@@ -39,7 +39,7 @@ const callStore = useCallStore();
             </span>
             <div>
               <h2 id="sas-modal-title" class="call__panel-heading">Call verification</h2>
-              <p class="call__panel-caption">Short Authentication String (SAS)</p>
+              <p class="call__panel-caption">Check that you are talking to the right person</p>
             </div>
           </div>
           <button type="button" class="call__panel-close" title="Close" @click="emit('close')">
@@ -49,7 +49,7 @@ const callStore = useCallStore();
 
         <p class="call__panel-text">
           Compare these 4 emojis with <strong>{{ peerLabel }}</strong>. If they match on both
-          screens, your call is direct, end-to-end encrypted, and free from relay tampering.
+          screens, your call is protected, and no one in the middle can change it.
         </p>
 
         <div class="call__sas-sheet">
