@@ -291,7 +291,7 @@ GUPT is built full time, in the open, with no company behind it. If it keeps you
 
 - **[Sponsor on GitHub](https://github.com/sponsors/besoeasy)** — monthly support that keeps development going. This is the fastest way to help if you already have a GitHub account.
 - **[Donate with Bitcoin](https://gupt.app/#/donate)** — anonymous, no account needed. The donate page shows a live progress bar toward the monthly goal, a QR code, copyable address and an Open Wallet link.
-- Donate also appears in the navbar after a short delay once you're signed in.
+- Signed in, donate also lives on Home under "About gupt" as "Support gupt", next to the GitHub link.
 
 ---
 
@@ -338,9 +338,9 @@ flowchart LR
 
 All encryption is [@noble](https://paulmillr.com/noble) crypto — nothing custom, nothing else:
 
-- `@noble/ciphers@2.4.0` — AES-GCM for messages, files, vault
-- `@noble/curves@2.4.0` — Ed25519 / X25519 for identity and key exchange
-- `@noble/hashes@2.4.0` — SHA-256/512, HKDF, HMAC, Argon2id for sign-in and key derivation
+- `@noble/ciphers@2.5.0` — AES-GCM for messages, files, vault
+- `@noble/curves@2.5.0` — Ed25519 / X25519 for identity and key exchange
+- `@noble/hashes@2.5.0` — SHA-256/512, HKDF, HMAC, Argon2id for sign-in and key derivation
 
 Why this matters:
 
