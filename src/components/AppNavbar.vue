@@ -18,6 +18,7 @@ import {
   Bot,
   Shield,
   Plug,
+  House,
 } from "@/icons";
 
 import { useKnownRelays } from "@/composables/useKnownRelays";
@@ -66,6 +67,7 @@ const primaryNavItems = computed(() => {
 
   if (identity.isReady) {
     items.push(
+      { to: "/home", label: "Home", icon: House },
       { to: "/chat", label: "Chat", icon: MessageCircle },
       { to: "/contacts", label: "Contacts", icon: Users },
       { to: "/feed", label: "Feed", icon: Newspaper },

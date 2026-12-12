@@ -48,6 +48,7 @@ export { default as Globe } from "./Globe.vue";
 export { default as HardDrive } from "./HardDrive.vue";
 export { default as Heart } from "./Heart.vue";
 export { default as History } from "./History.vue";
+export { default as House } from "./House.vue";
 export { default as Image } from "./Image.vue";
 export { default as ImageOff } from "./ImageOff.vue";
 export { default as ImagePlus } from "./ImagePlus.vue";
