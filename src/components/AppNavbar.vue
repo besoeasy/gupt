@@ -36,7 +36,9 @@ const needsMoreRelays = computed(
 );
 
 // Settings sits on the right of the navbar, outside the scrolling rail:
-// always visible, never scrolled away.
+// always visible, never scrolled away — except on /settings itself.
+const isSettingsRoute = computed(() => route.path === "/settings");
+
 const settingsTitle = computed(() =>
   needsMoreRelays.value
     ? `Settings — ${relayCount.value} of ${RELAY_RECOMMENDED_MIN} recommended relays`
@@ -298,21 +300,15 @@ function navigateTo(targetPath) {
       </div>
 
       <button
-        v-if="identity.isReady"
+        v-if="identity.isReady && !isSettingsRoute"
         @click="navigateTo('/settings')"
         class="nav-item app-navbar__settings"
-        :class="{ 'nav-item--active': isNavActive('/settings') }"
         :style="{ '--nav-index': primaryNavItems.length }"
         :aria-label="settingsTitle"
         :title="settingsTitle"
-        :aria-current="isNavActive('/settings') ? 'page' : undefined"
       >
         <span class="nav-item__mark">
-          <Settings
-            class="nav-item__icon"
-            :stroke-width="isNavActive('/settings') ? 2.2 : 1.8"
-            aria-hidden="true"
-          />
+          <Settings class="nav-item__icon" :stroke-width="1.8" aria-hidden="true" />
         </span>
         <span class="nav-item__label">Settings</span>
       </button>
