@@ -156,7 +156,7 @@ function sanitizeTrackerFields(fields, existing = null) {
   const type = normalizeRoutineType(fields.type ?? existing?.type);
   const unit = normalizeRoutineUnit(fields.unit ?? existing?.unit);
   const goal = normalizeRoutineGoal(fields.goal ?? existing?.goal);
-  if (!name) throw new Error("Tracker name is required.");
+  if (!name) throw new Error("Please give this tracker a name.");
   return {
     name,
     type,
@@ -177,7 +177,7 @@ export async function saveRoutineTracker(privkeyHex, pubkeyHex, fields, { id, ex
     existingItems || (await getRoutineCached(privkeyHex, pubkeyHex).catch(() => null))?.items || [];
   const { trackers } = splitRoutineItems(items);
   const existing = id ? trackers.find((t) => t.id === id) : null;
-  if (id && !existing) throw new Error("Tracker not found.");
+  if (id && !existing) throw new Error("We could not find this tracker. It may have been deleted.");
 
   const now = Date.now();
   const live = sanitizeTrackerFields(fields, existing);
@@ -204,7 +204,7 @@ export async function saveRoutineTracker(privkeyHex, pubkeyHex, fields, { id, ex
 
 /** Hide/show a tracker without deleting its history. */
 export async function setRoutineTrackerHidden(privkeyHex, pubkeyHex, tracker, hidden) {
-  if (!tracker?.id) throw new Error("Invalid tracker.");
+  if (!tracker?.id) throw new Error("This tracker is not valid. Please try again.");
   return saveRoutineTracker(
     privkeyHex,
     pubkeyHex,
@@ -219,15 +219,15 @@ export async function saveRoutineEntry(privkeyHex, pubkeyHex, rawEntry) {
     ...rawEntry,
     occurredAt: rawEntry?.occurredAt ?? Date.now(),
   });
-  if (!entry) throw new Error("Could not read that routine entry.");
+  if (!entry) throw new Error("We could not read this entry. Please try again.");
   if (entry.type === "count" && !(entry.value > 0)) {
-    throw new Error("Count entries need a value above zero.");
+    throw new Error("The amount must be more than zero.");
   }
   if (entry.type === "duration" && !(entry.value > 0)) {
-    throw new Error("Duration entries need minutes above zero.");
+    throw new Error("Minutes must be more than zero.");
   }
   if (entry.type === "scale" && !(entry.value >= 1)) {
-    throw new Error("Pick a score from 1 to 5.");
+    throw new Error("Please choose a score from 1 to 5.");
   }
 
   const now = Date.now();
@@ -249,7 +249,7 @@ export async function saveRoutineEntry(privkeyHex, pubkeyHex, rawEntry) {
  */
 export async function finishRoutineSession(privkeyHex, pubkeyHex, { trackerId, startAt, endAt, note } = {}) {
   const entry = normalizeRoutineSession({ trackerId, startAt, endAt, note });
-  if (!entry) throw new Error("Session needs a start before its stop.");
+  if (!entry) throw new Error("This session has no start time. Please start it again.");
   const now = Date.now();
   const payload = {
     v: 1,
@@ -264,7 +264,7 @@ export async function finishRoutineSession(privkeyHex, pubkeyHex, { trackerId, s
 
 /** Delete via never-renewed tombstone (no Kind 5). */
 export async function deleteRoutineItem(privkeyHex, pubkeyHex, item) {
-  if (!item?.id) throw new Error("Invalid routine item.");
+  if (!item?.id) throw new Error("This item is not valid. Please try again.");
   const now = Date.now();
   const payload = {
     v: 1,
@@ -290,7 +290,7 @@ export async function deleteRoutineItem(privkeyHex, pubkeyHex, item) {
 /** Renew one live definition (same id, new expiry, prevEventId chain). */
 export async function renewRoutineDefinition(privkeyHex, pubkeyHex, item) {
   const tracker = item?.tracker ? normalizeTracker(item.tracker, item.id) : null;
-  if (!tracker?.id) throw new Error("Invalid routine definition.");
+  if (!tracker?.id) throw new Error("This tracker is not valid. Please try again.");
   const now = Date.now();
   const renewed = {
     ...tracker,
