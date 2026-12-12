@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink } from "vue-router";
-import { Bell, Bot, Bookmark, ChevronRight, MessageCircle } from "@/icons";
+import { Bell, Bot, Bookmark, ChevronRight, Container, MessageCircle } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
 
@@ -50,6 +50,17 @@ const integrations = [
     icon: Bot,
     accent: "var(--app-primary)",
     cta: "View template",
+  },
+  {
+    id: "backup-node",
+    name: "Local backup node",
+    tagline: "Self-hosted Rabta",
+    description:
+      "This browser already keeps a full copy of your account. Run a Rabta node for an off-device backup — the command is generated for your key.",
+    to: "/integrations/backup-node",
+    icon: Container,
+    accent: "var(--app-success)",
+    cta: "Run a node",
   },
 ];
 </script>

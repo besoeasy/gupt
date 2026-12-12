@@ -124,6 +124,11 @@ const router = createRouter({
       meta: { title: "Build your own bot", skeleton: "detail" },
     },
     {
+      path: "/integrations/backup-node",
+      component: () => import("@/views/BackupNodeIntegrationView.vue"),
+      meta: { title: "Local backup node", skeleton: "detail" },
+    },
+    {
       // Stats used to be its own page; relay health and cache now live in the
       // Relays and Data tabs of Settings.
       path: "/stats",
