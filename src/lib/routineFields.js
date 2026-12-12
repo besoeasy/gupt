@@ -45,17 +45,23 @@ export function normalizeRoutineGoal(value) {
 }
 
 /**
- * The five starter trackers. Presets are definitions like any other, so they
- * share the id shape (`preset:<key>`) and can be hidden/renamed by the user.
+ * The starter trackers. `timed: true` means the card runs a real timer:
+ * Start begins a session on this device, Stop publishes one finished
+ * entry carrying the measured minutes (plus start/end). Water stays a
+ * tap counter — there is nothing to time in a glass of water.
  */
 export const ROUTINE_PRESETS = [
-  { id: "preset:bath", key: "bath", name: "Bath", type: "count", unit: "times", goal: 1 },
+  { id: "preset:bath", key: "bath", name: "Bath", type: "duration", unit: "min", goal: 20, timed: true },
   { id: "preset:water", key: "water", name: "Water", type: "count", unit: "glasses", goal: 8 },
-  { id: "preset:food", key: "food", name: "Food", type: "text", unit: "", goal: 0 },
-  { id: "preset:sleep", key: "sleep", name: "Sleep", type: "window", unit: "min", goal: 480 },
-  { id: "preset:meditation", key: "meditation", name: "Meditate", type: "duration", unit: "min", goal: 10 },
-  { id: "preset:work", key: "work", name: "Work", type: "duration", unit: "min", goal: 480 },
+  { id: "preset:food", key: "food", name: "Food", type: "duration", unit: "min", goal: 0, timed: true, prompt: "What are you eating?" },
+  { id: "preset:meditation", key: "meditation", name: "Meditate", type: "duration", unit: "min", goal: 10, timed: true },
+  { id: "preset:work", key: "work", name: "Work", type: "duration", unit: "min", goal: 480, timed: true },
+  { id: "preset:walking", key: "walking", name: "Walking", type: "duration", unit: "min", goal: 30, timed: true },
+  { id: "preset:exercise", key: "exercise", name: "Exercise", type: "duration", unit: "min", goal: 30, timed: true },
 ];
+
+/** Retired presets never render again, even if an old build stored one. */
+export const ROUTINE_RETIRED_PRESET_IDS = new Set(["preset:sleep"]);
 
 export const ROUTINE_PRESET_IDS = new Set(ROUTINE_PRESETS.map((p) => p.id));
 
@@ -72,6 +78,8 @@ export function normalizeTracker(raw, fallbackId = "") {
     unit: normalizeRoutineUnit(raw.unit),
     goal: normalizeRoutineGoal(raw.goal),
     hidden: Boolean(raw.hidden),
+    timed: Boolean(raw.timed),
+    prompt: String(raw.prompt || "").trim().slice(0, 120),
     preset: Boolean(raw.preset) || ROUTINE_PRESET_IDS.has(id),
     createdAt: finiteOr(raw.createdAt, 0) || null,
     updatedAt: finiteOr(raw.updatedAt, 0) || null,
@@ -88,7 +96,7 @@ export function routineTrackers(definitions) {
   }
   const presets = ROUTINE_PRESETS.map((p) => byId.get(p.id)).filter(Boolean);
   const customs = [...byId.values()]
-    .filter((t) => !ROUTINE_PRESET_IDS.has(t.id))
+    .filter((t) => !ROUTINE_PRESET_IDS.has(t.id) && !ROUTINE_RETIRED_PRESET_IDS.has(t.id))
     .sort((a, b) => {
       const byName = a.name.localeCompare(b.name);
       return byName || (a.createdAt || 0) - (b.createdAt || 0);
@@ -115,6 +123,32 @@ function clampValue(type, value) {
 }
 
 /**
+ * Normalize a finished timed session into a duration entry. The session is
+ * the only routine entry that carries both `startAt` and `endAt`; its value
+ * is the measured span in minutes.
+ */
+export function normalizeRoutineSession(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const trackerId = String(raw.trackerId || "").trim();
+  if (!trackerId) return null;
+  const startAt = finiteOr(raw.startAt, 0);
+  const endAt = finiteOr(raw.endAt, 0);
+  if (!startAt || !endAt || endAt <= startAt) return null;
+  const minutes = Math.max(1, Math.round((endAt - startAt) / 60000));
+  return {
+    trackerId,
+    type: "duration",
+    day: startOfRoutineDay(startAt),
+    occurredAt: Math.round(endAt),
+    value: minutes,
+    startAt: Math.round(startAt),
+    endAt: Math.round(endAt),
+    note: normalizeRoutineNote(raw.note),
+    session: true,
+  };
+}
+
+/**
  * Normalize a single day-entry. Returns null for junk. `window` entries keep
  * `startAt`/`endAt` (ms) and derive their value from the span; `text` keeps a
  * short free-form note.
@@ -135,12 +169,13 @@ export function normalizeRoutineEntry(raw) {
     return {
       trackerId,
       type,
-      day,
+      day: startOfRoutineDay(startAt),
       occurredAt: Math.round(occurredAt),
       value: Math.round((endAt - startAt) / 60000),
       startAt: Math.round(startAt),
       endAt: Math.round(endAt),
       note: normalizeRoutineNote(raw.note),
+      session: Boolean(raw.session),
     };
   }
 
@@ -323,6 +358,12 @@ export function splitRoutineItems(items) {
 /** Human label for a logged value. */
 export function formatRoutineValue(tracker, entry) {
   if (!entry) return "";
+  if (entry.session || tracker?.type === "window" || tracker?.timed) {
+    const mins = Number(entry.value) || 0;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
+  }
   if (tracker?.type === "window") {
     const mins = Number(entry.value) || 0;
     const h = Math.floor(mins / 60);

@@ -1,20 +1,23 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import {
   Activity,
   Bath,
   Briefcase,
   Clock,
   Droplets,
+  Dumbbell,
   EyeOff,
   Eye,
+  Footprints,
   Lotus,
-  Moon,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
   Search,
   Sparkles,
+  Square,
   Trash2,
   Utensils,
   X,
@@ -28,6 +31,7 @@ import {
   getRoutineCached,
   fetchRoutine,
   saveRoutineEntry,
+  finishRoutineSession,
   deleteRoutineItem,
   saveRoutineTracker,
   visibleTrackers,
@@ -50,7 +54,8 @@ const PRESET_ICONS = {
   "preset:bath": Bath,
   "preset:water": Droplets,
   "preset:food": Utensils,
-  "preset:sleep": Moon,
+  "preset:walking": Footprints,
+  "preset:exercise": Dumbbell,
   "preset:meditation": Lotus,
   "preset:work": Briefcase,
 };
@@ -81,6 +86,14 @@ const draftNote = ref("");
 const draftStart = ref("");
 const draftEnd = ref("");
 const draftError = ref("");
+
+// Timed sessions: Start is local-only; Stop publishes one finished entry.
+const activeSessions = ref({});
+const sessionTick = ref(0);
+const finishingTrackerId = ref("");
+const finishPrompt = ref(null);
+const finishNote = ref("");
+let sessionTimer = null;
 
 const showManager = ref(false);
 const trackerFormOpen = ref(false);
@@ -257,6 +270,114 @@ function averageLabel(tracker) {
   return `avg ${avg}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
 }
 
+function activeSession(tracker) {
+  void sessionTick.value;
+  return activeSessions.value[tracker.id] || null;
+}
+
+function sessionElapsedMs(tracker) {
+  const session = activeSession(tracker);
+  return session ? Math.max(0, Date.now() - session.startAt) : 0;
+}
+
+function formatElapsed(ms) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function liveSummary(tracker, session) {
+  const elapsed = Date.now() - session.startAt;
+  const mins = Math.max(1, Math.round(elapsed / 60000));
+  const total = dayTotal(entries.value, tracker.id, selectedDay.value) + mins;
+  const goal = Number(tracker.goal) || 0;
+  return goal ? `${total} / ${goal}${tracker.unit ? ` ${tracker.unit}` : ""} incl. live` : formatElapsed(elapsed);
+}
+
+function startSession(tracker) {
+  if (activeSessions.value[tracker.id] || finishingTrackerId.value === tracker.id) return;
+  activeSessions.value = {
+    ...activeSessions.value,
+    [tracker.id]: { trackerId: tracker.id, startAt: Date.now() },
+  };
+  if (!sessionTimer) {
+    sessionTimer = setInterval(() => { sessionTick.value++; }, 1000);
+  }
+}
+
+function stopSession(tracker) {
+  if (!tracker || finishingTrackerId.value === tracker.id) return;
+  const session = activeSessions.value[tracker.id];
+  if (!session) return;
+  const prompt = String(tracker.prompt || "").trim();
+  if (prompt) {
+    finishPrompt.value = { tracker, startAt: session.startAt, endAt: Date.now() };
+    finishNote.value = "";
+    return;
+  }
+  finishSession(tracker, session.startAt, Date.now(), "");
+}
+
+async function finishSession(tracker, startAt, endAt, note) {
+  if (!tracker?.id || finishingTrackerId.value === tracker.id) return;
+  finishingTrackerId.value = tracker.id;
+  try {
+    error.value = "";
+    const saved = await finishRoutineSession(identity.privkeyHex, identity.pubkeyHex, {
+      trackerId: tracker.id,
+      startAt,
+      endAt,
+      note,
+    });
+    upsertItem({ ...saved, kind: "entry", entry: saved.entry });
+    const next = { ...activeSessions.value };
+    delete next[tracker.id];
+    activeSessions.value = next;
+    if (!Object.keys(next).length && sessionTimer) {
+      clearInterval(sessionTimer);
+      sessionTimer = null;
+    }
+    finishPrompt.value = null;
+    finishNote.value = "";
+  } catch (err) {
+    error.value = err?.message || "Could not finish that session.";
+  } finally {
+    finishingTrackerId.value = "";
+  }
+}
+
+function confirmFinishPrompt() {
+  const pending = finishPrompt.value;
+  if (!pending) return;
+  finishSession(pending.tracker, pending.startAt, pending.endAt, finishNote.value.trim());
+}
+
+function discardSession(tracker) {
+  if (!tracker?.id) return;
+  const next = { ...activeSessions.value };
+  delete next[tracker.id];
+  activeSessions.value = next;
+  if (!Object.keys(next).length && sessionTimer) {
+    clearInterval(sessionTimer);
+    sessionTimer = null;
+  }
+}
+
+onUnmounted(() => {
+  if (sessionTimer) clearInterval(sessionTimer);
+  sessionTimer = null;
+});
+
+function goalLabel(tracker) {
+  const goal = Number(tracker?.goal) || 0;
+  if (!goal) return "Set goal";
+  return `Goal ${goal}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
+}
+
 
 onMounted(loadItems);
 
@@ -299,8 +420,11 @@ async function quickLog(tracker) {
     let entryInput;
     if (tracker.type === "count") entryInput = { ...base, value: 1 };
     else if (tracker.type === "boolean") entryInput = { ...base, value: 1 };
-    else if (tracker.type === "duration") entryInput = { ...base, value: tracker.id === "preset:work" ? 480 : tracker.id === "preset:meditation" ? 10 : 5 };
-    else {
+    else if (tracker.type === "duration") entryInput = { ...base, value: tracker.id === "preset:work" ? 480 : tracker.id === "preset:walking" ? 30 : tracker.id === "preset:exercise" ? 30 : tracker.id === "preset:meditation" ? 10 : 5 };
+    else if (tracker.timed) {
+      openDraft(tracker);
+      return;
+    } else {
       openDraft(tracker);
       return;
     }
@@ -318,10 +442,8 @@ function openDraft(tracker) {
   draftError.value = "";
   draftNote.value = "";
   if (tracker.type === "window") {
-    const end = new Date(selectedDay.value + 7 * 3600000);
-    const start = new Date(selectedDay.value - 86400000 + 23 * 3600000);
-    draftStart.value = toRoutineDateTimeLocalValue(tracker.id === "preset:sleep" ? start.getTime() : selectedDay.value + 9 * 3600000);
-    draftEnd.value = toRoutineDateTimeLocalValue(tracker.id === "preset:sleep" ? end.getTime() : selectedDay.value + 10 * 3600000);
+    draftStart.value = toRoutineDateTimeLocalValue(selectedDay.value + 9 * 3600000);
+    draftEnd.value = toRoutineDateTimeLocalValue(selectedDay.value + 10 * 3600000);
     draftValue.value = "";
   } else if (tracker.type === "scale") {
     draftValue.value = "";
@@ -473,7 +595,7 @@ function entryTime(entry) {
     <main class="routine-view__main">
       <PageHeader eyebrow="Private vault" title="Routine" :count="entries.length">
         <p class="routine-view__sub">
-          Baths, water, food, sleep, meditation and work — logged encrypted, gone after 100 days. Your goals renew themselves; your entries never do.
+          Bath, water, food, meditation, work, walking and exercise — start a timer, do the thing, stop it. Entries are encrypted and gone after 100 days; your goals renew themselves.
         </p>
         <template #actions>
           <button type="button" :disabled="isRefreshing" class="routine-view__btn" @click="refreshFromRelay">
@@ -536,12 +658,27 @@ function entryTime(entry) {
             </div>
           </div>
           <h2 class="routine-card__name">{{ tracker.name }}</h2>
-          <p class="routine-card__summary">{{ todaySummary(tracker) }}</p>
+          <p v-if="activeSession(tracker)" class="routine-card__live" role="status">
+            <span class="routine-card__live-dot" aria-hidden="true" />
+            <span class="routine-card__live-elapsed">{{ formatElapsed(sessionElapsedMs(tracker)) }}</span>
+            <span class="routine-card__live-summary">{{ liveSummary(tracker, activeSession(tracker)) }}</span>
+          </p>
+          <p v-else class="routine-card__summary">{{ todaySummary(tracker) }}</p>
           <p class="routine-card__meta">
             <span v-if="streakLabel(tracker)">{{ streakLabel(tracker) }}</span>
             <span v-if="averageLabel(tracker)">{{ averageLabel(tracker) }}</span>
             <span>{{ TYPE_LABELS[tracker.type] || tracker.type }}</span>
           </p>
+          <button
+            type="button"
+            class="routine-card__goal"
+            :aria-label="`Set daily goal for ${tracker.name}`"
+            @click="openTrackerForm(tracker)"
+          >
+            <span class="routine-card__goal-dot" aria-hidden="true" />
+            <span>{{ goalLabel(tracker) }}</span>
+            <Pencil class="routine-card__goal-icon" aria-hidden="true" />
+          </button>
 
           <div class="routine-chart" role="img" :aria-label="`${tracker.name}, last 100 days by week`">
             <div class="routine-chart__plot">
@@ -568,19 +705,47 @@ function entryTime(entry) {
           </div>
 
           <div class="routine-card__actions">
-            <button
-              v-if="tracker.type === 'count' || tracker.type === 'boolean' || tracker.type === 'duration'"
-              type="button"
-              class="routine-view__btn routine-view__btn--primary routine-card__log"
-              :disabled="busyTracker === tracker.id"
-              @click="quickLog(tracker)"
-            >
-              <Plus />
-              <span>{{ tracker.type === 'boolean' ? 'Mark done' : tracker.type === 'duration' ? `Log ${tracker.id === 'preset:work' ? '8h' : tracker.id === 'preset:meditation' ? '10' : '5'} min` : 'Log 1' }}</span>
-            </button>
+            <template v-if="tracker.timed">
+              <button
+                v-if="!activeSession(tracker)"
+                type="button"
+                class="routine-view__btn routine-view__btn--primary routine-card__log"
+                @click="startSession(tracker)"
+              >
+                <Play />
+                <span>Start</span>
+              </button>
+              <template v-else>
+                <button
+                  type="button"
+                  class="routine-view__btn routine-view__btn--stop routine-card__log"
+                  :disabled="finishingTrackerId === tracker.id"
+                  @click="stopSession(tracker)"
+                >
+                  <Square />
+                  <span>{{ finishingTrackerId === tracker.id ? "Saving…" : "Stop" }}</span>
+                </button>
+                <button type="button" class="routine-view__btn routine-card__discard" @click="discardSession(tracker)">
+                  <X />
+                  <span>Discard</span>
+                </button>
+              </template>
+            </template>
+            <template v-else>
+              <button
+                v-if="tracker.type === 'count' || tracker.type === 'boolean'"
+                type="button"
+                class="routine-view__btn routine-view__btn--primary routine-card__log"
+                :disabled="busyTracker === tracker.id"
+                @click="quickLog(tracker)"
+              >
+                <Plus />
+                <span>{{ tracker.type === 'boolean' ? 'Mark done' : 'Log 1' }}</span>
+              </button>
+            </template>
             <button type="button" class="routine-view__btn routine-card__more" :disabled="busyTracker === tracker.id" @click="openDraft(tracker)">
               <Clock />
-              <span>{{ tracker.type === 'text' ? 'Add note' : tracker.type === 'scale' ? 'Score' : tracker.type === 'window' ? 'Add window' : 'Custom…' }}</span>
+              <span>{{ tracker.timed ? "Manual…" : tracker.type === 'text' ? 'Add note' : tracker.type === 'scale' ? 'Score' : tracker.type === 'window' ? 'Add window' : 'Custom…' }}</span>
             </button>
           </div>
 
@@ -783,6 +948,23 @@ function entryTime(entry) {
       </div>
     </div>
 
+    <div v-if="finishPrompt" class="routine-sheet" role="dialog" aria-modal="true" :aria-label="finishPrompt.tracker.prompt">
+      <div class="routine-sheet__panel">
+        <p class="routine-sheet__question">{{ finishPrompt.tracker.prompt }}</p>
+        <p class="routine-sheet__elapsed">{{ formatElapsed(finishPrompt.endAt - finishPrompt.startAt) }} logged</p>
+        <label class="routine-sheet__field">
+          <span>Answer</span>
+          <textarea v-model="finishNote" rows="3" maxlength="500" class="routine-sheet__input routine-sheet__textarea" placeholder="e.g. Eggs, toast and tea" />
+        </label>
+        <div class="routine-sheet__foot">
+          <button type="button" class="routine-view__btn" :disabled="finishingTrackerId === finishPrompt.tracker.id" @click="finishPrompt = null; finishNote = ''">Keep timing</button>
+          <button type="button" class="routine-view__btn routine-view__btn--primary" :disabled="finishingTrackerId === finishPrompt.tracker.id" @click="confirmFinishPrompt">
+            {{ finishingTrackerId === finishPrompt.tracker.id ? "Saving…" : "Save session" }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <AppConfirmDialog
       :open="Boolean(pendingDeleteEntry)"
       title="Delete Entry?"
@@ -862,6 +1044,12 @@ function entryTime(entry) {
   border-color: var(--app-text);
   background: var(--app-text);
   color: var(--app-bg);
+}
+
+.routine-view__btn--stop {
+  border-color: var(--app-danger);
+  background: var(--app-danger);
+  color: var(--app-text);
 }
 
 .routine-view__daybar {
@@ -970,7 +1158,27 @@ function entryTime(entry) {
 
 .routine-card__name { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
 .routine-card__summary { margin: 0; font-size: var(--app-text-body); color: var(--app-text-soft); overflow-wrap: anywhere; }
+.routine-card__live { display: flex; align-items: center; gap: 8px; margin: 0; flex-wrap: wrap; }
+.routine-card__live-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--app-danger); flex-shrink: 0;
+  animation: routine-live-pulse 1.1s var(--app-ease-standard) infinite;
+}
+.routine-card__live-elapsed { font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--app-text); font-variant-numeric: tabular-nums; }
+.routine-card__live-summary { font-size: var(--app-text-meta); color: var(--app-muted); }
 .routine-card__meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.02em; color: var(--app-muted-2); text-transform: uppercase; }
+
+.routine-card__goal {
+  display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
+  min-height: 28px; padding: 4px 10px;
+  border: 1px dashed var(--app-border-strong); border-radius: 999px;
+  background: transparent; font-family: var(--font-mono); font-size: 9.5px;
+  letter-spacing: 0.02em; text-transform: uppercase; color: var(--app-text-soft);
+  cursor: pointer;
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard), background-color var(--app-dur-fast) var(--app-ease-standard), transform var(--app-dur-fast) var(--app-ease-standard);
+}
+.routine-card__goal:active { transform: translateY(1px); }
+.routine-card__goal-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--app-success); flex-shrink: 0; }
+.routine-card__goal-icon { width: 11px; height: 11px; color: var(--app-muted-2); }
 
 .routine-chart { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
 .routine-chart__plot {
@@ -1146,6 +1354,8 @@ function entryTime(entry) {
 }
 .routine-sheet__score--on { border-color: var(--app-success); background: var(--app-success-soft); color: var(--app-text); transform: translateY(-1px); }
 .routine-sheet__foot { display: flex; gap: 8px; justify-content: flex-end; }
+.routine-sheet__question { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
+.routine-sheet__elapsed { margin: -4px 0 0; font-family: var(--font-mono); font-size: var(--app-text-meta); color: var(--app-muted); font-variant-numeric: tabular-nums; }
 
 .spin { animation: spin 1s linear infinite; }
 
@@ -1153,14 +1363,17 @@ function entryTime(entry) {
 @keyframes routine-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes routine-sheet-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes routine-bar-grow { from { transform: scaleY(0.2); opacity: 0.4; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes routine-live-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.55; } }
 
 @media (hover: hover) {
   .routine-view__btn:hover { border-color: var(--app-border-strong); color: var(--app-text); }
   .routine-view__btn--primary:hover { border-color: var(--app-text); background: color-mix(in oklab, var(--app-text) 86%, transparent); color: var(--app-bg); }
+  .routine-view__btn--stop:hover { border-color: var(--app-danger); background: color-mix(in oklab, var(--app-danger) 86%, transparent); color: var(--app-text); }
   .routine-view__daybtn:hover:not(:disabled) { border-color: var(--app-border-strong); color: var(--app-text); }
   .routine-card:hover { border-color: var(--app-border-strong); }
   .routine-chart__bar:hover, .routine-insights__mbar:hover { transform: translateY(-1px); }
   .routine-insights__chip:hover { border-color: var(--app-border-strong); }
+  .routine-card__goal:hover { border-color: var(--app-success); color: var(--app-text); background: var(--app-success-soft); }
   .routine-view__icon-btn:hover { background: var(--app-surface-soft); color: var(--app-text); }
   .routine-view__icon-btn--danger:hover { background: var(--app-danger-soft); color: var(--app-danger); }
   .routine-view__clear:hover { background: var(--app-surface-soft); color: var(--app-text); }
@@ -1174,11 +1387,11 @@ function entryTime(entry) {
 
 @media (prefers-reduced-motion: reduce) {
   .routine-view, .routine-view__empty, .routine-card, .routine-card__entry,
-  .routine-chart__bar, .routine-insights__mbar, .routine-insights, .routine-sheet, .routine-sheet__panel, .routine-manager, .routine-view__daybar {
+  .routine-chart__bar, .routine-insights__mbar, .routine-insights, .routine-sheet, .routine-sheet__panel, .routine-manager, .routine-view__daybar, .routine-card__live-dot {
     animation: none;
   }
   .routine-view__btn, .routine-card, .routine-chart__bar, .routine-view__icon-btn,
-  .routine-card__ring-fill, .routine-sheet__score, .routine-view__input {
+  .routine-card__ring-fill, .routine-card__goal, .routine-sheet__score, .routine-view__input {
     transition: none;
   }
 }

@@ -11,6 +11,7 @@ import {
   routineTrackers,
   visibleTrackers,
   normalizeRoutineEntry,
+  normalizeRoutineSession,
   entriesForDay,
   dayTotal,
   dayGoalMet,
@@ -32,18 +33,24 @@ test("routine collection constants", () => {
   assert.equal(ROUTINE_TAG, "gupt_routine");
 });
 
-test("the six presets exist with sensible defaults", () => {
+test("the seven timed presets exist, sleep is retired", () => {
   const keys = ROUTINE_PRESETS.map((p) => p.key);
-  assert.deepEqual(keys, ["bath", "water", "food", "sleep", "meditation", "work"]);
+  assert.deepEqual(keys, ["bath", "water", "food", "meditation", "work", "walking", "exercise"]);
+  assert.equal(keys.includes("sleep"), false);
   const byKey = Object.fromEntries(ROUTINE_PRESETS.map((p) => [p.key, p]));
-  assert.equal(byKey.bath.type, "count");
+  assert.equal(byKey.bath.type, "duration");
+  assert.equal(byKey.bath.timed, true);
+  assert.equal(byKey.bath.goal, 20);
+  assert.equal(byKey.water.type, "count");
   assert.equal(byKey.water.goal, 8);
-  assert.equal(byKey.food.type, "text");
-  assert.equal(byKey.sleep.type, "window");
-  assert.equal(byKey.sleep.goal, 480);
-  assert.equal(byKey.meditation.type, "duration");
-  assert.equal(byKey.work.type, "duration");
+  assert.equal(byKey.water.timed, undefined);
+  assert.equal(byKey.food.type, "duration");
+  assert.equal(byKey.food.timed, true);
+  assert.equal(byKey.food.prompt, "What are you eating?");
+  assert.equal(byKey.meditation.timed, true);
   assert.equal(byKey.work.goal, 480);
+  assert.equal(byKey.walking.goal, 30);
+  assert.equal(byKey.exercise.goal, 30);
 });
 
 test("normalizeRoutineType falls back to count", () => {
@@ -69,15 +76,17 @@ test("routineTrackers merges definitions over presets and appends customs", () =
     { id: "preset:water", name: "H2O", type: "count", unit: "glasses", goal: 6 },
     { id: "custom:x", name: "Read", type: "duration", unit: "min", goal: 20 },
   ]);
-  assert.equal(all.length, 7);
+  assert.equal(all.length, 8);
   assert.equal(all[1].name, "H2O");
   assert.equal(all[1].goal, 6);
-  assert.equal(all[6].name, "Read");
+  assert.equal(all[7].name, "Read");
   const vis = visibleTrackers([
-    { id: "preset:bath", name: "Bath", type: "count", unit: "times", goal: 1, hidden: true },
+    { id: "preset:bath", name: "Bath", type: "duration", unit: "min", goal: 20, hidden: true },
+    { id: "preset:sleep", name: "Sleep", type: "window", unit: "min", goal: 480 },
   ]);
   assert.equal(vis.some((t) => t.id === "preset:bath"), false);
-  assert.equal(vis.length, 5);
+  assert.equal(vis.some((t) => t.id === "preset:sleep"), false);
+  assert.equal(vis.length, 6);
 });
 
 test("normalizeRoutineEntry handles count, window, text, scale and junk", () => {
@@ -206,12 +215,28 @@ test("definition renewal policy: aged definitions renew, entries never do", () =
   assert.equal(picked.some((p) => p.kind === "entry"), false);
 });
 
-test("formatRoutineValue words windows, counts and text", () => {
-  const sleep = ROUTINE_PRESETS.find((p) => p.key === "sleep");
-  assert.equal(formatRoutineValue(sleep, { value: 465 }), "7h 45m");
-  assert.equal(formatRoutineValue(sleep, { value: 45 }), "45m");
+test("normalizeRoutineSession measures the span and keeps the prompt answer", () => {
+  const session = normalizeRoutineSession({
+    trackerId: "preset:food",
+    startAt: at(0, 12),
+    endAt: at(0, 12) + 25 * 60000,
+    note: "  rice and dal ",
+  });
+  assert.equal(session.type, "duration");
+  assert.equal(session.value, 25);
+  assert.equal(session.session, true);
+  assert.equal(session.note, "rice and dal");
+  assert.equal(session.day, startOfRoutineDay(at(0)));
+  assert.equal(normalizeRoutineSession({ trackerId: "preset:food", startAt: at(0), endAt: at(-1) }), null);
+  assert.equal(normalizeRoutineSession({ startAt: at(0), endAt: at(0) + 60000 }), null);
+});
+
+test("formatRoutineValue words timed sessions, counts and text", () => {
+  const work = ROUTINE_PRESETS.find((p) => p.key === "work");
+  assert.equal(formatRoutineValue(work, { value: 465, session: true }), "7h 45m");
+  assert.equal(formatRoutineValue(work, { value: 45, session: true }), "45m");
   const water = ROUTINE_PRESETS.find((p) => p.key === "water");
   assert.equal(formatRoutineValue(water, { value: 3 }), "3 glasses");
-  const food = ROUTINE_PRESETS.find((p) => p.key === "food");
-  assert.equal(formatRoutineValue(food, { note: "soup" }), "soup");
+  const bath = ROUTINE_PRESETS.find((p) => p.key === "bath");
+  assert.equal(formatRoutineValue(bath, { value: 20, session: true }), "20m");
 });

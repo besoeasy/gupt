@@ -4,6 +4,8 @@ export { default as Activity } from "./Activity.vue";
 export { default as Bath } from "./Bath.vue";
 export { default as Briefcase } from "./Briefcase.vue";
 export { default as Droplets } from "./Droplets.vue";
+export { default as Dumbbell } from "./Dumbbell.vue";
+export { default as Footprints } from "./Footprints.vue";
 export { default as Lotus } from "./Lotus.vue";
 export { default as Utensils } from "./Utensils.vue";
 export { default as ArrowLeft } from "./ArrowLeft.vue";
