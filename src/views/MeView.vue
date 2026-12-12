@@ -90,7 +90,7 @@ async function saveProfile() {
     if (editingStatus.value !== identity.profileStatus) {
       await identity.saveStatus(editingStatus.value);
     }
-    message.value = "Profile saved locally; relays sync in the background.";
+    message.value = "Profile saved on this device. It will sync to your other devices in the background.";
   } catch (e) {
     error.value = e.message || "Failed to save profile.";
   } finally {
@@ -224,7 +224,7 @@ onMounted(() => {
     <AppConfirmDialog
       :open="showForgetConfirm"
       title="Forget this device?"
-      message="This deletes the remembered key from this browser. Your account and messages stay on the relays, and you can restore it with your secret or secret file and PIN. You will stay signed in until this page is closed."
+      message="This removes the saved key from this browser. Your account and messages stay safe, and you can sign in again with your secret and PIN. You will stay signed in until you close this page."
       confirm-label="Forget device"
       @confirm="handleForgetDevice"
       @cancel="showForgetConfirm = false"

@@ -27,7 +27,7 @@ const agentInstruction = computed(() => {
     : "ed25519:<YOUR_GUPT_PUBKEY>";
 
   return [
-    `Read ${GUPT_SOURCE_URL} — the source contains the Rabta wire format, event envelope and message encryption.`,
+    `Read ${GUPT_SOURCE_URL} — the source explains how gupt sends encrypted messages.`,
     `Then design and build a small notifier I can call from any script: notify "deploy finished".`,
     `It should send that text to me as an encrypted gupt DM.`,
     `GUPT_RELAY="${relay}"`,
@@ -62,7 +62,7 @@ const steps = [
   {
     icon: FileText,
     title: "Your agent reads the source",
-    body: "It designs the notifier from the Rabta wire format, event envelope and message encryption in the gupt repo.",
+    body: "It builds the notifier using how gupt sends encrypted messages, from the gupt code.",
   },
   {
     icon: Terminal,
@@ -158,7 +158,7 @@ const steps = [
             <KeyRound class="dm-notifier-note__icon" :stroke-width="1.8" aria-hidden="true" />
             <p class="dm-notifier-note__text">
               <span class="dm-notifier-note__lead">Prefilled, public only.</span> The prompt
-              carries your ed25519 public key and relay list — no secret phrase and no private
+              carries your public key and server list — no secret phrase and no private
               key ever leaves this page.
             </p>
           </div>
@@ -166,8 +166,8 @@ const steps = [
             <ShieldCheck class="dm-notifier-note__icon" :stroke-width="1.8" aria-hidden="true" />
             <p class="dm-notifier-note__text">
               <span class="dm-notifier-note__lead">Encrypted end to end.</span> The notifier
-              sends a normal encrypted gupt DM — relays only ever hold the ciphertext, like
-              every other message.
+              sends a normal encrypted gupt DM — servers only ever store scrambled text they
+              cannot read, like every other message.
             </p>
           </div>
         </div>

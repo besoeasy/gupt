@@ -8,12 +8,12 @@ const steps = [
   {
     icon: Container,
     title: "Run the command",
-    body: "Pick Docker or Podman, copy the command, and run it on a machine you control. It binds to this host only, on 127.0.0.1:3232.",
+    body: "Pick Docker or Podman, copy the command, and run it on a machine you control. It can only be reached from this computer, at 127.0.0.1:3232.",
   },
   {
     icon: KeyRound,
-    title: "Your key is pinned by policy",
-    body: "The POLICY exempts your records from pressure eviction — but they still expire over time, like every record on a relay.",
+    title: "Your backup is protected first",
+    body: "Your records are kept first when space is tight — but they are still deleted after 100 days, like records on every server.",
   },
   {
     icon: Server,
