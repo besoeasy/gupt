@@ -27,14 +27,14 @@ function formatDate(ts) {
 <template>
   <FeedPostCard
     :post="post"
-    :mine="isMine"
-    :comment-count="comments.length"
-    :reaction-counts="reactionSummary.counts"
-    :my-reaction="reactionSummary.myReaction"
+    :mine="mine"
+    :comment-count="commentCount"
+    :reaction-counts="reactionCounts"
+    :my-reaction="myReaction"
     @react="emit('react', $event)"
   />
 
-  <div v-if="isMine" class="feed-detail__owner-actions">
+  <div v-if="mine" class="feed-detail__owner-actions">
     <button type="button" class="feed-detail__btn" @click="emit('edit')">
       <Pencil class="feed-detail__btn-icon" :stroke-width="2" aria-hidden="true" />
       <span>Edit</span>

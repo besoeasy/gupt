@@ -15,6 +15,7 @@ import {
   normalizeFeedExpirySeconds,
 } from "../src/lib/feedExpiry.js";
 import { STREAM_EXPIRY_SECONDS } from "../src/config/retention.js";
+import { dayLabel, groupPostsByDay } from "../src/lib/feedDays.js";
 
 test("mergeRawEventsByOrigin returns array and handles empty input", async () => {
   const res = await mergeRawEventsByOrigin("feed", []);
@@ -79,6 +80,27 @@ test("feed expiry presets end at the default and stay inside the window", () => 
     normalizeFeedExpirySeconds(FEED_EXPIRY_DEFAULT_SECONDS * 2),
     FEED_EXPIRY_DEFAULT_SECONDS,
   );
+});
+
+test("groupPostsByDay buckets posts under local day labels in order", () => {
+  const now = new Date();
+  const at = (daysAgo, hour = 12) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour).getTime();
+  const posts = [
+    { id: "a", createdAt: at(0) },
+    { id: "b", createdAt: at(0, 9) },
+    { id: "c", createdAt: at(1) },
+    { id: "d", createdAt: at(9) },
+  ];
+  const groups = groupPostsByDay(posts, now.getTime());
+  assert.deepEqual(
+    groups.map((g) => g.posts.map((p) => p.id)),
+    [["a", "b"], ["c"], ["d"]],
+  );
+  assert.ok(groups[0].label.startsWith("Today — "));
+  assert.ok(groups[1].label.startsWith("Yesterday — "));
+  assert.ok(dayLabel(at(9), now.getTime()).endsWith(String(now.getFullYear())));
+  assert.deepEqual(groupPostsByDay([]), []);
 });
 
 test("getFeedCached returns structured cache object with items array", async () => {
