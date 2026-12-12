@@ -20,8 +20,44 @@ import {
 import PageHeader from "@/components/PageHeader.vue";
 import { pubkeyName } from "@/lib/crypto";
 import { useIdentityStore } from "@/stores/identity";
+import { useRabtaSyncStore } from "@/stores/rabtaSync";
 
 const identity = useIdentityStore();
+const rabtaSync = useRabtaSyncStore();
+
+// Live sync state for the Rabta card, mirroring RabtaNavStatus: the dot
+// carries the state at a glance, the summary line spells it out.
+const syncDotClass = computed(() => {
+  if (rabtaSync.isSyncing) return "home-sync__dot--warning";
+  if (rabtaSync.status === "error" || rabtaSync.status === "offline")
+    return "home-sync__dot--danger";
+  if (rabtaSync.status === "paused" || rabtaSync.onlineServers === 0)
+    return "home-sync__dot--muted";
+  if (rabtaSync.onlineServers < rabtaSync.totalServers) return "home-sync__dot--warning";
+  return "home-sync__dot--success";
+});
+
+const syncStatusLabel = computed(() => {
+  if (rabtaSync.isSyncing) return "Syncing…";
+  if (rabtaSync.status === "error") return "Error";
+  if (rabtaSync.status === "offline") return "Offline";
+  if (rabtaSync.status === "paused") return "Paused";
+  return "Synced";
+});
+
+const syncTelemetry = computed(() =>
+  rabtaSync.repair?.singleRelay
+    ? "Single relay"
+    : rabtaSync.repair?.hasCompletedAudit
+      ? `${rabtaSync.consistencyPct}% range`
+      : "Auditing",
+);
+
+const syncSummary = computed(
+  () =>
+    `${rabtaSync.onlineServers} of ${rabtaSync.totalServers} online · ` +
+    `${rabtaSync.ourTotalEvents.toLocaleString()} of your items · ${syncTelemetry.value}`,
+);
 
 const displayName = computed(
   () => identity.profileName?.trim() || pubkeyName(identity.pubkeyHex),
@@ -151,6 +187,7 @@ sections[2].items.push(
     icon: RefreshCw,
     accent: "var(--app-success)",
     cta: "Open sync",
+    syncStatus: true,
   },
 );
 </script>
@@ -186,13 +223,23 @@ sections[2].items.push(
               <component
                 :is="shortcut.icon"
                 class="home-row__mark-icon"
+                :class="{ 'home-row__mark-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing }"
                 :stroke-width="1.8"
               />
+              <span v-if="shortcut.syncStatus" class="home-sync__badge">
+                <span v-if="rabtaSync.isSyncing" class="home-sync__pulse" />
+                <span class="home-sync__dot" :class="syncDotClass" />
+              </span>
             </span>
 
             <div class="home-row__body">
               <h3 class="home-row__name">{{ shortcut.name }}</h3>
               <p class="home-row__description">{{ shortcut.description }}</p>
+              <p v-if="shortcut.syncStatus" class="home-sync__summary">
+                <span class="home-sync__state">{{ syncStatusLabel }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ syncSummary }}</span>
+              </p>
             </div>
 
             <span class="home-row__cta">
@@ -289,6 +336,7 @@ sections[2].items.push(
 }
 
 .home-row__mark {
+  position: relative;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -303,6 +351,78 @@ sections[2].items.push(
 .home-row__mark-icon {
   width: 14px;
   height: 14px;
+}
+
+.home-row__mark-icon--spinning {
+  color: var(--app-warning);
+  animation: spin 1s linear infinite;
+}
+
+/* Live sync badge, same language as the navbar status: dot carries the
+   state, a soft pulse while a run is in flight. */
+.home-sync__badge {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+}
+
+.home-sync__pulse {
+  position: absolute;
+  display: inline-flex;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--app-warning);
+  opacity: 0.6;
+  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.home-sync__dot {
+  position: relative;
+  display: inline-flex;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  transition: background-color var(--app-dur-base) var(--app-ease-standard);
+}
+
+.home-sync__dot--success {
+  background-color: var(--app-success);
+}
+
+.home-sync__dot--warning {
+  background-color: var(--app-warning);
+}
+
+.home-sync__dot--danger {
+  background-color: var(--app-danger);
+}
+
+.home-sync__dot--muted {
+  background-color: var(--app-muted);
+}
+
+.home-sync__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+}
+
+.home-sync__state {
+  font-weight: 600;
+  color: var(--app-text);
 }
 
 .home-row__body {
@@ -397,8 +517,14 @@ sections[2].items.push(
   }
 
   .home-card,
-  .home-row__chevron {
+  .home-row__chevron,
+  .home-sync__dot {
     transition: none;
+  }
+
+  .home-sync__pulse,
+  .home-row__mark-icon--spinning {
+    animation: none;
   }
 }
 </style>
