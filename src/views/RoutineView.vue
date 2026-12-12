@@ -61,12 +61,12 @@ const PRESET_ICONS = {
 };
 
 const TYPE_LABELS = {
-  count: "Count",
-  duration: "Duration",
-  scale: "Score 1–5",
-  boolean: "Yes / no",
-  window: "Time window",
-  text: "Note",
+  count: "Count per day",
+  duration: "Minutes per day",
+  scale: "Score, 1 to 5",
+  boolean: "Done or not done",
+  window: "Start and end time",
+  text: "Note only",
 };
 
 const isLoading = ref(true);
@@ -246,14 +246,14 @@ function ringOffset(tracker) {
 
 function todaySummary(tracker) {
   const list = entriesForDay(entries.value, tracker.id, selectedDay.value);
-  if (!list.length) return tracker.goal ? `Goal ${tracker.goal}${tracker.unit ? ` ${tracker.unit}` : ""}` : "Nothing logged";
+  if (!list.length) return tracker.goal ? `Your goal is ${tracker.goal}${tracker.unit ? ` ${tracker.unit}` : ""} a day` : "Nothing logged yet today";
   const total = dayTotal(entries.value, tracker.id, selectedDay.value);
-  if (tracker.type === "text") return list.map((e) => e.note).filter(Boolean).join(" · ") || "Logged";
+  if (tracker.type === "text") return list.map((e) => e.note).filter(Boolean).join(" · ") || "Saved";
   if (tracker.type === "window") {
     const last = list[list.length - 1];
     return `${formatRoutineValue(tracker, last)}${tracker.goal ? ` of ${tracker.goal} min` : ""}`;
   }
-  if (tracker.type === "scale") return `Last score ${list[list.length - 1].value}/5`;
+  if (tracker.type === "scale") return `Your last score was ${list[list.length - 1].value} out of 5`;
   if (tracker.goal) return `${total} / ${tracker.goal}${tracker.unit ? ` ${tracker.unit}` : ""}`;
   return `${total}${tracker.unit ? ` ${tracker.unit}` : ""}`;
 }
@@ -261,13 +261,13 @@ function todaySummary(tracker) {
 function streakLabel(tracker) {
   const streak = routineStreak(entries.value, tracker.id);
   if (!streak) return "";
-  return streak === 1 ? "1-day streak" : `${streak}-day streak`;
+  return streak === 1 ? "Logged for 1 day in a row" : `${streak} days in a row`;
 }
 
 function averageLabel(tracker) {
   const avg = routineAverage(entries.value, tracker.id);
   if (avg == null) return "";
-  return `avg ${avg}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
+  return `Average ${avg}${tracker.unit ? ` ${tracker.unit}` : ""} a day`;
 }
 
 function activeSession(tracker) {
@@ -295,7 +295,7 @@ function liveSummary(tracker, session) {
   const mins = Math.max(1, Math.round(elapsed / 60000));
   const total = dayTotal(entries.value, tracker.id, selectedDay.value) + mins;
   const goal = Number(tracker.goal) || 0;
-  return goal ? `${total} / ${goal}${tracker.unit ? ` ${tracker.unit}` : ""} incl. live` : formatElapsed(elapsed);
+  return goal ? `${total} of ${goal}${tracker.unit ? ` ${tracker.unit}` : ""} (with this session)` : formatElapsed(elapsed);
 }
 
 function startSession(tracker) {
@@ -344,7 +344,7 @@ async function finishSession(tracker, startAt, endAt, note) {
     finishPrompt.value = null;
     finishNote.value = "";
   } catch (err) {
-    error.value = err?.message || "Could not finish that session.";
+    error.value = err?.message || "We could not save this session. Please try again.";
   } finally {
     finishingTrackerId.value = "";
   }
@@ -374,8 +374,8 @@ onUnmounted(() => {
 
 function goalLabel(tracker) {
   const goal = Number(tracker?.goal) || 0;
-  if (!goal) return "Set goal";
-  return `Goal ${goal}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
+  if (!goal) return "Set a daily goal";
+  return `Daily goal: ${goal}${tracker.unit ? ` ${tracker.unit}` : ""}`;
 }
 
 
@@ -398,7 +398,7 @@ async function refreshFromRelay() {
   try {
     items.value = await fetchRoutine(identity.privkeyHex, identity.pubkeyHex);
   } catch (err) {
-    error.value = err?.message || "Failed to load routine.";
+    error.value = err?.message || "We could not load your routine. Please try again.";
   } finally {
     isLoading.value = false;
     isRefreshing.value = false;
@@ -431,7 +431,7 @@ async function quickLog(tracker) {
     const saved = await saveRoutineEntry(identity.privkeyHex, identity.pubkeyHex, entryInput);
     upsertItem({ ...saved, kind: "entry", entry: saved.entry });
   } catch (err) {
-    error.value = err?.message || "Could not log that entry.";
+    error.value = err?.message || "We could not save this. Please try again.";
   } finally {
     busyTracker.value = "";
   }
@@ -471,20 +471,20 @@ async function submitDraft() {
       const startAt = new Date(draftStart.value).getTime();
       const endAt = new Date(draftEnd.value).getTime();
       if (!Number.isFinite(startAt) || !Number.isFinite(endAt) || endAt <= startAt) {
-        draftError.value = "End must be after start.";
+        draftError.value = "The end time must be after the start time.";
         return;
       }
       raw = { trackerId: tracker.id, type: "window", occurredAt: endAt, startAt, endAt, note: draftNote.value };
     } else if (tracker.type === "text") {
       if (!draftNote.value.trim()) {
-        draftError.value = "Write a short note first.";
+        draftError.value = "Please write what you ate first.";
         return;
       }
       raw = { trackerId: tracker.id, type: "text", occurredAt: selectedDay.value + 12 * 3600000, note: draftNote.value };
     } else if (tracker.type === "scale") {
       const value = Number(draftValue.value);
       if (!value) {
-        draftError.value = "Pick a score from 1 to 5.";
+        draftError.value = "Please choose a score from 1 to 5.";
         return;
       }
       raw = { trackerId: tracker.id, type: "scale", occurredAt: selectedDay.value + 12 * 3600000, value, note: draftNote.value };
@@ -493,7 +493,7 @@ async function submitDraft() {
     } else {
       const value = Number(draftValue.value);
       if (!(value > 0)) {
-        draftError.value = tracker.type === "duration" ? "Minutes must be above zero." : "Value must be above zero.";
+        draftError.value = tracker.type === "duration" ? "Minutes must be more than zero." : "The amount must be more than zero.";
         return;
       }
       raw = { trackerId: tracker.id, type: tracker.type, occurredAt: selectedDay.value + 12 * 3600000, value, note: draftNote.value };
@@ -502,7 +502,7 @@ async function submitDraft() {
     upsertItem({ ...saved, kind: "entry", entry: saved.entry });
     closeDraft();
   } catch (err) {
-    draftError.value = err?.message || "Could not save that entry.";
+    draftError.value = err?.message || "We could not save this. Please try again.";
   }
 }
 
@@ -514,7 +514,7 @@ async function confirmDeleteEntry() {
     await deleteRoutineItem(identity.privkeyHex, identity.pubkeyHex, item);
     items.value = items.value.filter((i) => i.id !== item.id);
   } catch (err) {
-    error.value = err?.message || "Failed to delete entry.";
+    error.value = err?.message || "We could not delete this. Please try again.";
   }
 }
 
@@ -544,7 +544,7 @@ async function submitTrackerForm() {
     trackerFormOpen.value = false;
     editingTracker.value = null;
   } catch (err) {
-    trackerFormError.value = err?.message || "Could not save that tracker.";
+    trackerFormError.value = err?.message || "We could not save this tracker. Please try again.";
   }
 }
 
@@ -558,7 +558,7 @@ async function toggleHidden(tracker) {
     );
     upsertItem({ ...saved, kind: "definition", tracker: saved.tracker });
   } catch (err) {
-    error.value = err?.message || "Could not update that tracker.";
+    error.value = err?.message || "We could not update this tracker. Please try again.";
   }
 }
 
@@ -576,7 +576,7 @@ async function confirmDeleteTracker() {
     });
     items.value = items.value.filter((i) => i.id !== tracker.id);
   } catch (err) {
-    error.value = err?.message || "Failed to delete tracker.";
+    error.value = err?.message || "We could not delete this tracker. Please try again.";
   }
 }
 
@@ -593,18 +593,18 @@ function entryTime(entry) {
 <template>
   <div class="routine-view">
     <main class="routine-view__main">
-      <PageHeader eyebrow="Private vault" title="Routine" :count="entries.length">
+      <PageHeader eyebrow="Your private data" title="Routine" :count="entries.length">
         <p class="routine-view__sub">
-          Bath, water, food, meditation, work, walking and exercise — start a timer, do the thing, stop it. Entries are encrypted and gone after 100 days; your goals renew themselves.
+          Press Start, do the activity, then press Stop. We save how long you spent. Entries are encrypted and are deleted after 100 days. Your goals stay saved.
         </p>
         <template #actions>
           <button type="button" :disabled="isRefreshing" class="routine-view__btn" @click="refreshFromRelay">
             <RefreshCw :class="{ spin: isRefreshing }" />
-            <span>Sync</span>
+            <span>Refresh</span>
           </button>
           <button type="button" class="routine-view__btn routine-view__btn--primary" @click="showManager = !showManager">
             <Sparkles />
-            <span>{{ showManager ? "Hide trackers" : "Trackers" }}</span>
+            <span>{{ showManager ? "Hide activities" : "Activities" }}</span>
           </button>
         </template>
       </PageHeader>
@@ -625,7 +625,7 @@ function entryTime(entry) {
 
       <div class="routine-view__search">
         <Search class="routine-view__search-icon" />
-        <input v-model="searchQuery" type="text" placeholder="Search trackers or notes…" class="routine-view__input" />
+        <input v-model="searchQuery" type="text" placeholder="Search activities or notes…" class="routine-view__input" />
         <button v-if="searchQuery" type="button" class="routine-view__clear" aria-label="Clear search" @click="searchQuery = ''">
           <X />
         </button>
@@ -633,15 +633,15 @@ function entryTime(entry) {
 
       <div v-if="isLoading" class="routine-view__empty" role="status">
         <p class="routine-view__empty-eyebrow">Loading</p>
-        <p>Loading routine…</p>
+        <p>Loading your routine…</p>
       </div>
 
       <div v-else-if="!filteredTrackers.length" class="routine-view__empty">
-        <p class="routine-view__empty-eyebrow">Empty ledger</p>
-        <h2>{{ searchQuery ? "No matching trackers" : "No trackers visible" }}</h2>
-        <p>{{ searchQuery ? `Nothing matches "${searchQuery}".` : "Show a tracker from Trackers, or add your own." }}</p>
+        <p class="routine-view__empty-eyebrow">Nothing here yet</p>
+        <h2>{{ searchQuery ? "No activities match your search" : "No activities are shown" }}</h2>
+        <p>{{ searchQuery ? `No activity or note matches “${searchQuery}”.` : "Show an activity again, or add a new one." }}</p>
         <button type="button" class="routine-view__btn routine-view__btn--primary" @click="showManager = true">
-          <Plus /><span>Manage trackers</span>
+          <Plus /><span>Choose activities</span>
         </button>
       </div>
 
@@ -680,7 +680,7 @@ function entryTime(entry) {
             <Pencil class="routine-card__goal-icon" aria-hidden="true" />
           </button>
 
-          <div class="routine-chart" role="img" :aria-label="`${tracker.name}, last 100 days by week`">
+          <div class="routine-chart" role="img" :aria-label="`${tracker.name} — amount per week for the last 100 days`">
             <div class="routine-chart__plot">
               <span
                 v-for="(bucket, index) in weeklyChart(tracker)"
@@ -699,8 +699,8 @@ function entryTime(entry) {
               <span v-if="tracker.goal" class="routine-chart__goalline" aria-hidden="true" />
             </div>
             <div class="routine-chart__axis" aria-hidden="true">
-              <span>100d ago</span>
-              <span>now</span>
+              <span>100 days ago</span>
+              <span>Today</span>
             </div>
           </div>
 
@@ -713,7 +713,7 @@ function entryTime(entry) {
                 @click="startSession(tracker)"
               >
                 <Play />
-                <span>Start</span>
+                <span>Start timer</span>
               </button>
               <template v-else>
                 <button
@@ -723,11 +723,11 @@ function entryTime(entry) {
                   @click="stopSession(tracker)"
                 >
                   <Square />
-                  <span>{{ finishingTrackerId === tracker.id ? "Saving…" : "Stop" }}</span>
+                  <span>{{ finishingTrackerId === tracker.id ? "Saving…" : "Stop timer" }}</span>
                 </button>
                 <button type="button" class="routine-view__btn routine-card__discard" @click="discardSession(tracker)">
                   <X />
-                  <span>Discard</span>
+                  <span>Cancel</span>
                 </button>
               </template>
             </template>
@@ -740,12 +740,12 @@ function entryTime(entry) {
                 @click="quickLog(tracker)"
               >
                 <Plus />
-                <span>{{ tracker.type === 'boolean' ? 'Mark done' : 'Log 1' }}</span>
+                <span>{{ tracker.type === 'boolean' ? 'Mark as done' : 'Add 1' }}</span>
               </button>
             </template>
             <button type="button" class="routine-view__btn routine-card__more" :disabled="busyTracker === tracker.id" @click="openDraft(tracker)">
               <Clock />
-              <span>{{ tracker.timed ? "Manual…" : tracker.type === 'text' ? 'Add note' : tracker.type === 'scale' ? 'Score' : tracker.type === 'window' ? 'Add window' : 'Custom…' }}</span>
+              <span>{{ tracker.timed ? "Add without timer" : tracker.type === 'text' ? 'Add a note' : tracker.type === 'scale' ? 'Add a score' : tracker.type === 'window' ? 'Add start and end times' : 'Add' }}</span>
             </button>
           </div>
 
@@ -756,7 +756,7 @@ function entryTime(entry) {
                 <span v-if="entry.note && tracker.type !== 'text'" class="routine-card__entry-note">{{ entry.note }}</span>
               </span>
               <span class="routine-card__entry-time">{{ entryTime(entry) }}</span>
-              <button type="button" class="routine-view__icon-btn routine-view__icon-btn--danger" aria-label="Delete entry" @click="pendingDeleteEntry = entry">
+              <button type="button" class="routine-view__icon-btn routine-view__icon-btn--danger" aria-label="Delete this entry" @click="pendingDeleteEntry = entry">
                 <Trash2 />
               </button>
             </li>
@@ -764,16 +764,16 @@ function entryTime(entry) {
         </article>
       </div>
 
-      <section v-if="visible.length" class="routine-insights" aria-label="100 day chart">
+      <section v-if="visible.length" class="routine-insights" aria-label="Chart for the last 100 days">
         <div class="routine-insights__head">
           <div>
             <p class="routine-insights__eyebrow">Last 100 days</p>
-            <h2 class="routine-insights__title">All trackers, % of goal</h2>
+            <h2 class="routine-insights__title">All activities compared with your goals</h2>
           </div>
-          <p class="routine-insights__hint">Tap a name to show or hide it.</p>
+          <p class="routine-insights__hint">Tap a name to show or hide that activity.</p>
         </div>
 
-        <div class="routine-insights__chips" role="group" aria-label="Chart trackers">
+        <div class="routine-insights__chips" role="group" aria-label="Activities in the chart">
           <button
             v-for="(tracker, index) in visible"
             :key="tracker.id"
@@ -787,7 +787,7 @@ function entryTime(entry) {
           </button>
         </div>
 
-        <div v-if="chartSeries.length" class="routine-insights__chart" role="img" aria-label="Weekly percent of daily goal per tracker over the last 100 days">
+        <div v-if="chartSeries.length" class="routine-insights__chart" role="img" aria-label="Each week compared with your daily goal, for the last 100 days">
           <div class="routine-insights__plot">
             <span
               v-if="chartSeries.some((s) => s.goal > 0)"
@@ -795,7 +795,7 @@ function entryTime(entry) {
               :style="{ bottom: goalLineBottom }"
               aria-hidden="true"
             />
-            <span class="routine-insights__goal-label" aria-hidden="true">100% of goal</span>
+            <span class="routine-insights__goal-label" aria-hidden="true">Your daily goal</span>
             <template v-for="series in chartSeries" :key="series.tracker.id">
               <span
                 v-for="(bucket, index) in series.buckets"
@@ -811,7 +811,7 @@ function entryTime(entry) {
                   '--routine-mcolor': chartColor(visible.indexOf(series.tracker)),
                   '--routine-bar-delay': `${index * 22}ms`,
                 }"
-                :title="`${series.tracker.name} — ${bigWeekTitle(series.tracker, bucket)}${bucket.percent != null ? ` · ${bucket.percent}% of goal` : ''}`"
+                :title="`${series.tracker.name} — ${bigWeekTitle(series.tracker, bucket)}${bucket.percent != null ? ` · ${bucket.percent}% of your daily goal` : ''}`"
               />
             </template>
           </div>
@@ -824,37 +824,37 @@ function entryTime(entry) {
             >{{ tick.label }}</span>
           </div>
           <div class="routine-insights__axis" aria-hidden="true">
-            <span>100d ago</span>
-            <span>now</span>
+            <span>100 days ago</span>
+            <span>Today</span>
           </div>
         </div>
-        <p v-else class="routine-insights__note">Every tracker is hidden. Tap a name above to bring one back.</p>
+        <p v-else class="routine-insights__note">You have hidden every activity. Tap a name above to show one again.</p>
 
         <ul v-if="chartSeries.length" class="routine-insights__legend">
           <li v-for="(series, index) in chartSeries" :key="series.tracker.id">
             <span class="routine-insights__legend-dot" :style="{ background: chartColor(visible.indexOf(series.tracker)) }" aria-hidden="true" />
             <span class="routine-insights__legend-name">{{ series.tracker.name }}</span>
             <span class="routine-insights__legend-meta">
-              <template v-if="series.rawBest">{{ series.rawBest }}{{ series.tracker.unit ? ` ${series.tracker.unit}` : "" }}/day best</template>
-              <template v-else>no entry yet</template>
+              <template v-if="series.rawBest">Best week: {{ series.rawBest }}{{ series.tracker.unit ? ` ${series.tracker.unit}` : "" }} a day</template>
+              <template v-else>Nothing saved yet</template>
             </span>
           </li>
         </ul>
 
         <p class="routine-insights__note">
-          Each bar is one week’s daily average as a share of that tracker’s daily goal — 100% is the dashed line. Trackers without a goal are scaled to their best week. Older weeks fade out as entries pass 100 days; goals themselves renew automatically and last.
+          Each bar shows one week. Its height shows your average for that week compared with your daily goal. The dashed line is your goal. If an activity has no goal, we compare it with its best week. Old weeks disappear after 100 days. Your goals stay saved.
         </p>
       </section>
 
       <p class="routine-view__hint">
-        Entries expire 100 days after they are written and are never renewed — unlike passwords, notes and tasks. Show Trackers to rename, hide, or add your own.
+        Saved entries stay for 100 days, then they are deleted. Goals stay saved for longer. Tap Activities to rename an activity, hide it, set its goal, or add a new one.
       </p>
 
       <section v-if="showManager" class="routine-manager">
         <div class="routine-manager__head">
-          <h2>Trackers</h2>
+          <h2>Your activities</h2>
           <button type="button" class="routine-view__btn routine-view__btn--primary" @click="openTrackerForm()">
-            <Plus /><span>New tracker</span>
+            <Plus /><span>New activity</span>
           </button>
         </div>
         <ul class="routine-manager__list">
@@ -862,16 +862,16 @@ function entryTime(entry) {
             <span class="routine-manager__icon"><component :is="trackerIcon(tracker)" /></span>
             <span class="routine-manager__main">
               <span class="routine-manager__name">{{ tracker.name }}</span>
-              <span class="routine-manager__meta">{{ TYPE_LABELS[tracker.type] || tracker.type }}<template v-if="tracker.goal"> · goal {{ tracker.goal }}{{ tracker.unit ? ` ${tracker.unit}` : "" }}</template><template v-if="tracker.hidden"> · hidden</template></span>
+              <span class="routine-manager__meta">{{ TYPE_LABELS[tracker.type] || tracker.type }}<template v-if="tracker.goal"> · daily goal {{ tracker.goal }}{{ tracker.unit ? ` ${tracker.unit}` : "" }}</template><template v-if="tracker.hidden"> · hidden</template></span>
             </span>
             <span class="routine-manager__actions">
-              <button type="button" class="routine-view__icon-btn" :aria-label="tracker.hidden ? 'Show tracker' : 'Hide tracker'" @click="toggleHidden(tracker)">
+              <button type="button" class="routine-view__icon-btn" :aria-label="tracker.hidden ? 'Show this activity' : 'Hide this activity'" @click="toggleHidden(tracker)">
                 <EyeOff v-if="!tracker.hidden" /><Eye v-else />
               </button>
-              <button type="button" class="routine-view__icon-btn" aria-label="Edit tracker" @click="openTrackerForm(tracker)">
+              <button type="button" class="routine-view__icon-btn" aria-label="Edit this activity and its goal" @click="openTrackerForm(tracker)">
                 <Pencil />
               </button>
-              <button v-if="!tracker.preset" type="button" class="routine-view__icon-btn routine-view__icon-btn--danger" aria-label="Delete tracker" @click="pendingDeleteTracker = tracker">
+              <button v-if="!tracker.preset" type="button" class="routine-view__icon-btn routine-view__icon-btn--danger" aria-label="Delete this activity" @click="pendingDeleteTracker = tracker">
                 <Trash2 />
               </button>
             </span>
@@ -880,70 +880,70 @@ function entryTime(entry) {
       </section>
     </main>
 
-    <div v-if="draftOpen && draftTracker" class="routine-sheet" role="dialog" aria-modal="true" :aria-label="`Log ${draftTracker.name}`">
+    <div v-if="draftOpen && draftTracker" class="routine-sheet" role="dialog" aria-modal="true" :aria-label="`Add ${draftTracker.name}`">
       <div class="routine-sheet__panel">
         <div class="routine-sheet__head">
-          <h2>Log {{ draftTracker.name.toLowerCase() }}</h2>
+          <h2>Add {{ draftTracker.name.toLowerCase() }}</h2>
           <button type="button" class="routine-view__icon-btn" aria-label="Close" @click="closeDraft"><X /></button>
         </div>
 
         <template v-if="draftTracker.type === 'window'">
-          <label class="routine-sheet__field"><span>Start</span><input v-model="draftStart" type="datetime-local" class="routine-sheet__input" /></label>
-          <label class="routine-sheet__field"><span>End</span><input v-model="draftEnd" type="datetime-local" class="routine-sheet__input" /></label>
+          <label class="routine-sheet__field"><span>Start time</span><input v-model="draftStart" type="datetime-local" class="routine-sheet__input" /></label>
+          <label class="routine-sheet__field"><span>End time</span><input v-model="draftEnd" type="datetime-local" class="routine-sheet__input" /></label>
         </template>
         <template v-else-if="draftTracker.type === 'scale'">
-          <div class="routine-sheet__scale" role="radiogroup" aria-label="Score">
+          <div class="routine-sheet__scale" role="radiogroup" aria-label="Choose a score">
             <button v-for="n in 5" :key="n" type="button" :class="['routine-sheet__score', { 'routine-sheet__score--on': Number(draftValue) === n }]" :aria-pressed="Number(draftValue) === n" @click="draftValue = String(n)">{{ n }}</button>
           </div>
         </template>
         <template v-else-if="draftTracker.type === 'text'">
-          <label class="routine-sheet__field"><span>What did you eat?</span><textarea v-model="draftNote" rows="3" class="routine-sheet__input routine-sheet__textarea" placeholder="Oatmeal, toast, tea…" /></label>
+          <label class="routine-sheet__field"><span>What did you eat or drink?</span><textarea v-model="draftNote" rows="3" class="routine-sheet__input routine-sheet__textarea" placeholder="For example: oatmeal, toast and tea" /></label>
         </template>
         <template v-else-if="draftTracker.type !== 'boolean'">
           <label class="routine-sheet__field">
-            <span>{{ draftTracker.type === 'duration' ? 'Minutes' : 'Amount' }}</span>
+            <span>{{ draftTracker.type === 'duration' ? 'How many minutes?' : 'How many?' }}</span>
             <input v-model="draftValue" type="number" min="0" step="any" inputmode="decimal" class="routine-sheet__input" :placeholder="draftTracker.type === 'duration' ? '10' : '1'" />
           </label>
         </template>
 
         <label v-if="draftTracker.type !== 'text'" class="routine-sheet__field">
-          <span>Note <em>(optional)</em></span>
-          <input v-model="draftNote" type="text" maxlength="500" class="routine-sheet__input" placeholder="Short note…" />
+          <span>Note <em>(you can leave this empty)</em></span>
+          <input v-model="draftNote" type="text" maxlength="500" class="routine-sheet__input" placeholder="Write a short note (optional)" />
         </label>
 
         <AppAlertBanner v-if="draftError" :message="draftError" />
         <div class="routine-sheet__foot">
           <button type="button" class="routine-view__btn" @click="closeDraft">Cancel</button>
-          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="submitDraft">Save entry</button>
+          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="submitDraft">Save</button>
         </div>
       </div>
     </div>
 
-    <div v-if="trackerFormOpen" class="routine-sheet" role="dialog" aria-modal="true" aria-label="Tracker">
+    <div v-if="trackerFormOpen" class="routine-sheet" role="dialog" aria-modal="true" aria-label="Activity settings">
       <div class="routine-sheet__panel">
         <div class="routine-sheet__head">
-          <h2>{{ editingTracker ? "Edit tracker" : "New tracker" }}</h2>
+          <h2>{{ editingTracker ? "Activity and daily goal" : "New activity" }}</h2>
           <button type="button" class="routine-view__icon-btn" aria-label="Close" @click="trackerFormOpen = false"><X /></button>
         </div>
-        <label class="routine-sheet__field"><span>Name</span><input v-model="trackerForm.name" type="text" maxlength="60" class="routine-sheet__input" placeholder="e.g. Vitamin D" /></label>
+        <label class="routine-sheet__field"><span>Name of the activity</span><input v-model="trackerForm.name" type="text" maxlength="60" class="routine-sheet__input" placeholder="For example: Vitamin D" /></label>
         <label v-if="!editingTracker" class="routine-sheet__field">
-          <span>Type</span>
+          <span>What will you count?</span>
           <select v-model="trackerForm.type" class="routine-sheet__input">
-            <option value="count">Count</option>
-            <option value="duration">Duration</option>
-            <option value="scale">Score 1–5</option>
-            <option value="boolean">Yes / no</option>
-            <option value="window">Time window</option>
-            <option value="text">Note</option>
+            <option value="count">Count (for example, glasses of water)</option>
+            <option value="duration">Minutes (for example, time spent walking)</option>
+            <option value="scale">Score from 1 to 5</option>
+            <option value="boolean">Done or not done</option>
+            <option value="window">Start and end time</option>
+            <option value="text">Note only (no number)</option>
           </select>
         </label>
-        <label class="routine-sheet__field"><span>Unit <em>(optional)</em></span><input v-model="trackerForm.unit" type="text" maxlength="16" class="routine-sheet__input" placeholder="glasses, min, km…" /></label>
-        <label class="routine-sheet__field"><span>Daily goal <em>(optional)</em></span><input v-model="trackerForm.goal" type="number" min="0" step="any" inputmode="decimal" class="routine-sheet__input" placeholder="8" /></label>
-        <p class="routine-sheet__note">Your goal is saved as an encrypted event and renewed automatically, like passwords and notes — set it once and it lasts. Daily entries still expire after 100 days and are never renewed. Renaming the starters works the same way.</p>
+        <label class="routine-sheet__field"><span>Unit <em>(optional)</em></span><input v-model="trackerForm.unit" type="text" maxlength="16" class="routine-sheet__input" placeholder="For example: glasses, minutes, km" /></label>
+        <label class="routine-sheet__field"><span>Your daily goal <em>(optional)</em></span><input v-model="trackerForm.goal" type="number" min="0" step="any" inputmode="decimal" class="routine-sheet__input" placeholder="8" /></label>
+        <p class="routine-sheet__note">Your goal is saved privately and stays saved. You only need to set it once. Entries you save each day are deleted after 100 days.</p>
         <AppAlertBanner v-if="trackerFormError" :message="trackerFormError" />
         <div class="routine-sheet__foot">
           <button type="button" class="routine-view__btn" @click="trackerFormOpen = false">Cancel</button>
-          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="submitTrackerForm">Save tracker</button>
+          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="submitTrackerForm">Save activity</button>
         </div>
       </div>
     </div>
@@ -951,15 +951,15 @@ function entryTime(entry) {
     <div v-if="finishPrompt" class="routine-sheet" role="dialog" aria-modal="true" :aria-label="finishPrompt.tracker.prompt">
       <div class="routine-sheet__panel">
         <p class="routine-sheet__question">{{ finishPrompt.tracker.prompt }}</p>
-        <p class="routine-sheet__elapsed">{{ formatElapsed(finishPrompt.endAt - finishPrompt.startAt) }} logged</p>
+        <p class="routine-sheet__elapsed">{{ formatElapsed(finishPrompt.endAt - finishPrompt.startAt) }} saved</p>
         <label class="routine-sheet__field">
-          <span>Answer</span>
-          <textarea v-model="finishNote" rows="3" maxlength="500" class="routine-sheet__input routine-sheet__textarea" placeholder="e.g. Eggs, toast and tea" />
+          <span>What did you eat or drink?</span>
+          <textarea v-model="finishNote" rows="3" maxlength="500" class="routine-sheet__input routine-sheet__textarea" placeholder="For example: eggs, toast and tea" />
         </label>
         <div class="routine-sheet__foot">
-          <button type="button" class="routine-view__btn" :disabled="finishingTrackerId === finishPrompt.tracker.id" @click="finishPrompt = null; finishNote = ''">Keep timing</button>
+          <button type="button" class="routine-view__btn" :disabled="finishingTrackerId === finishPrompt.tracker.id" @click="finishPrompt = null; finishNote = ''">Keep the timer running</button>
           <button type="button" class="routine-view__btn routine-view__btn--primary" :disabled="finishingTrackerId === finishPrompt.tracker.id" @click="confirmFinishPrompt">
-            {{ finishingTrackerId === finishPrompt.tracker.id ? "Saving…" : "Save session" }}
+            {{ finishingTrackerId === finishPrompt.tracker.id ? "Saving…" : "Save" }}
           </button>
         </div>
       </div>
@@ -967,16 +967,16 @@ function entryTime(entry) {
 
     <AppConfirmDialog
       :open="Boolean(pendingDeleteEntry)"
-      title="Delete Entry?"
-      message="Delete this routine entry? An encrypted tombstone will be published to your relays."
+      title="Delete this entry?"
+      message="This entry will be deleted from all your devices. This cannot be undone."
       confirm-label="Delete"
       @confirm="confirmDeleteEntry"
       @cancel="pendingDeleteEntry = null"
     />
     <AppConfirmDialog
       :open="Boolean(pendingDeleteTracker)"
-      title="Delete Tracker?"
-      :message="`Delete the '${pendingDeleteTracker?.name || 'tracker'}' definition? Past entries stay in your stream but lose their label.`"
+      title="Delete this activity?"
+      :message="`Delete “${pendingDeleteTracker?.name || 'this activity'}”? Entries you already saved will stay, but they will no longer have a name.`"
       confirm-label="Delete"
       @confirm="confirmDeleteTracker"
       @cancel="pendingDeleteTracker = null"
