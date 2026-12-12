@@ -324,7 +324,7 @@ onMounted(() => {
     <AppConfirmDialog
       :open="showDeleteConfirm"
       title="Delete Password Entry?"
-      message="This will publish an encrypted deletion tombstone to your relays. This action cannot be undone."
+      message="This password will be deleted from all your devices. This cannot be undone."
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="showDeleteConfirm = false"

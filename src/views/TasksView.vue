@@ -52,9 +52,9 @@ function filterCount(id) {
 }
 
 const emptyCopy = computed(() => {
-  if (!items.value.length) return { title: "No tasks yet", body: "Add a to-do with an optional due date. It stays encrypted and renews while you use gupt." };
-  if (searchQuery.value.trim()) return { title: "No matching tasks", body: `Nothing matches "${searchQuery.value.trim()}".` };
-  return { title: "Nothing here", body: "No task is in this bucket right now." };
+  if (!items.value.length) return { title: "No tasks yet", body: "Add a to-do. You can add a due date if you want. It is saved privately and stays saved while you use gupt." };
+  if (searchQuery.value.trim()) return { title: "No matching tasks", body: `No task matches “${searchQuery.value.trim()}”.` };
+  return { title: "Nothing here", body: "No task is in this list right now." };
 });
 
 onMounted(loadItems);
@@ -121,7 +121,7 @@ async function confirmDelete() {
 <template>
   <div class="tasks-view">
     <main class="tasks-view__main">
-      <PageHeader eyebrow="Private vault" title="Tasks" :count="items.length">
+      <PageHeader eyebrow="Your private data" title="Tasks" :count="items.length">
         <p class="tasks-view__sub">
           Encrypted to-dos with due dates. Overdue, today and upcoming stay in order on their own.
         </p>
@@ -180,7 +180,7 @@ async function confirmDelete() {
 
       <div v-else-if="!visibleItems.length" class="tasks-view__empty">
         <p class="tasks-view__empty-eyebrow">
-          {{ !items.length ? "Empty ledger" : "No match" }}
+          {{ !items.length ? "Nothing here yet" : "No results" }}
         </p>
         <h2>{{ emptyCopy.title }}</h2>
         <p>{{ emptyCopy.body }}</p>
@@ -265,7 +265,7 @@ async function confirmDelete() {
     <AppConfirmDialog
       :open="Boolean(pendingDelete)"
       title="Delete Task?"
-      :message="`Delete '${pendingDelete?.title || 'task'}'? An encrypted tombstone will be published to your relays.`"
+      :message="`Delete '${pendingDelete?.title || 'task'}'? This will be deleted from all your devices. This cannot be undone.`"
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"

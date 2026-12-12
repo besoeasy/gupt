@@ -156,7 +156,7 @@ function navigateToDetail(item) {
 <template>
   <div class="bookmarks-view__block">
     <main class="bookmarks-view__main">
-      <PageHeader eyebrow="Private vault" title="Bookmarks" :count="items.length">
+      <PageHeader eyebrow="Your private data" title="Bookmarks" :count="items.length">
         <p class="bookmarks-view__lede">
           End-to-end encrypted bookmarks stored privately on your relays.
         </p>
@@ -277,7 +277,7 @@ function navigateToDetail(item) {
         v-else-if="items.length === 0"
         class="bookmarks-empty"
       >
-        <p class="bookmarks-empty__eyebrow">Empty vault</p>
+        <p class="bookmarks-empty__eyebrow">Nothing here yet</p>
         <h2 class="bookmarks-empty__title">No bookmarks yet</h2>
         <p class="bookmarks-empty__lede">
           Your private bookmark stream is empty. Add your first bookmark, or grab the gupt-mark

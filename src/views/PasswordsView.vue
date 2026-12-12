@@ -153,7 +153,7 @@ async function confirmDelete() {
 <template>
   <div class="passwords-view__block">
     <main class="passwords-view__main">
-      <PageHeader eyebrow="Private vault" title="Passwords" :count="items.length">
+      <PageHeader eyebrow="Your private data" title="Passwords" :count="items.length">
         <p class="passwords-view__lede">
           End-to-end encrypted passwords, credentials, and TOTP 2FA keys stored privately on your
           relays.
@@ -246,7 +246,7 @@ async function confirmDelete() {
         v-else-if="items.length === 0"
         class="passwords-empty"
       >
-        <p class="passwords-empty__eyebrow">Empty vault</p>
+        <p class="passwords-empty__eyebrow">Nothing here yet</p>
         <h2 class="passwords-empty__title">No passwords yet</h2>
         <p class="passwords-empty__lede">
           Your private password vault is empty. Add logins, generated passwords, or TOTP
@@ -263,7 +263,7 @@ async function confirmDelete() {
         class="passwords-empty passwords-empty--quiet"
       >
         <Search class="passwords-empty__mark" aria-hidden="true" />
-        <h2 class="passwords-empty__title">No matching credentials</h2>
+        <h2 class="passwords-empty__title">No passwords match your search</h2>
         <p class="passwords-empty__lede">
           No passwords match your search query "{{ searchQuery }}".
         </p>
@@ -398,7 +398,7 @@ async function confirmDelete() {
     <AppConfirmDialog
       :open="Boolean(pendingDelete)"
       title="Delete Password Entry?"
-      :message="`Delete password entry '${pendingDelete?.title || (pendingDelete?.uris?.[0] ? passwordHostname(pendingDelete.uris[0]) : 'Password')}'? An encrypted tombstone will be published to your relays.`"
+      :message="`Delete password entry '${pendingDelete?.title || (pendingDelete?.uris?.[0] ? passwordHostname(pendingDelete.uris[0]) : 'Password')}'? This will be deleted from all your devices. This cannot be undone.`"
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"

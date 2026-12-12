@@ -361,7 +361,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
     <AppConfirmDialog
       :open="showDeleteConfirm"
       title="Delete Task?"
-      message="This publishes an encrypted tombstone. This cannot be undone."
+      message="This task will be deleted from all your devices. This cannot be undone."
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="showDeleteConfirm = false"

@@ -410,7 +410,7 @@ async function switchTab(next) {
         </template>
         <template v-else>
           <p class="feed-empty__eyebrow">
-            {{ tab === "trusted" ? "Trusted circle" : tab === "mine" ? "Your archive" : "Empty ledger" }}
+            {{ tab === "trusted" ? "People you trust" : tab === "mine" ? "Your posts" : "Nothing here yet" }}
           </p>
           <h2 class="feed-empty__title">
             {{ tab === "trusted" ? "No trusted posts yet" : "No posts yet" }}
@@ -467,7 +467,7 @@ async function switchTab(next) {
     <AppConfirmDialog
       :open="Boolean(pendingDelete)"
       title="Delete Post?"
-      message="This publishes a deletion tombstone. Relays drop the original once they see it."
+      message="This post will be deleted for everyone. This cannot be undone."
       confirm-label="Delete"
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"
