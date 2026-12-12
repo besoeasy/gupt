@@ -234,6 +234,12 @@ sections[4].items.push(
     heart: true,
   },
 );
+
+// Swiss row numbers, running across sections: 01 Chat, 02 Contacts, …
+let rowNumber = 0;
+for (const section of sections) {
+  for (const item of section.items) item.num = ++rowNumber;
+}
 </script>
 
 <template>
@@ -277,37 +283,20 @@ sections[4].items.push(
               '--accent': shortcut.accent,
               '--app-item-delay': `${sections.slice(0, sectionIndex).reduce((sum, s) => sum + s.items.length, 0) * 40 + index * 40 + 80}ms`,
             }"
-            class="home-card"
+            class="home-row"
           >
-            <span class="home-card__top">
-              <span class="home-row__mark" aria-hidden="true">
-                <component
-                  :is="shortcut.themeToggle ? (theme.isDark ? Sun : Moon) : shortcut.icon"
-                  class="home-row__mark-icon"
-                  :class="{
-                    'home-row__mark-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
-                    'home-row__mark-icon--heart': shortcut.heart,
-                  }"
-                  :stroke-width="1.6"
-                />
-                <span v-if="shortcut.syncStatus" class="home-sync__badge">
-                  <span v-if="rabtaSync.isSyncing" class="home-sync__pulse" />
-                  <span class="home-sync__dot" :class="syncDotClass" />
-                </span>
-              </span>
-              <span class="home-card__arrow" aria-hidden="true">
-                <component
-                  :is="shortcut.external ? ArrowUpRight : ChevronRight"
-                  class="home-card__arrow-icon"
-                  :stroke-width="2"
-                />
-              </span>
+            <span class="home-row__index" aria-hidden="true">
+              {{ String(shortcut.num).padStart(2, "0") }}
             </span>
 
             <div class="home-row__body">
               <h3 class="home-row__name">{{ shortcut.name }}</h3>
               <p class="home-row__description">{{ shortcut.description }}</p>
               <p v-if="shortcut.syncStatus" class="home-sync__summary">
+                <span
+                  class="home-sync__dot"
+                  :class="[syncDotClass, { 'home-sync__dot--live': rabtaSync.isSyncing }]"
+                />
                 <span class="home-sync__state">{{ syncStatusLabel }}</span>
                 <span aria-hidden="true">·</span>
                 <span>{{ syncSummary }}</span>
@@ -319,7 +308,26 @@ sections[4].items.push(
               </p>
             </div>
 
-            <span class="home-row__cta">{{ shortcut.cta }}</span>
+            <span class="home-row__side">
+              <component
+                v-if="shortcut.syncStatus || shortcut.themeToggle || shortcut.heart"
+                :is="shortcut.themeToggle ? (theme.isDark ? Sun : Moon) : shortcut.icon"
+                class="home-row__state-icon"
+                :class="{
+                  'home-row__state-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
+                  'home-row__state-icon--heart': shortcut.heart,
+                }"
+                :stroke-width="1.8"
+                aria-hidden="true"
+              />
+              <span class="home-row__cta">{{ shortcut.cta }}</span>
+              <component
+                :is="shortcut.external ? ArrowUpRight : ChevronRight"
+                class="home-row__arrow"
+                :stroke-width="2"
+                aria-hidden="true"
+              />
+            </span>
           </component>
         </div>
       </section>
@@ -328,9 +336,9 @@ sections[4].items.push(
 </template>
 
 <style scoped>
-/* Sharp editorial home cards: flat solid fills, square corners, hard
-   offset shadows. Every tint is mixed from the card's --accent token,
-   so both themes pick up the same recipe. No gradients, no rounding. */
+/* Swiss editorial index: numbered rows under ruled lines, big type,
+   generous whitespace. No boxes, no gradients, no rounding — a row is
+   just type between hairlines, with a solid accent tick on hover. */
 .home-view {
   position: relative;
   min-height: 100dvh;
@@ -393,148 +401,96 @@ sections[4].items.push(
 }
 
 .home-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--app-space-4);
+  border-bottom: 1px solid var(--app-border-strong);
 }
 
-.home-card {
+.home-row {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--app-space-4);
-  padding: 22px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--app-border-strong));
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--app-space-4);
+  padding: 20px 8px;
+  border-top: 1px solid var(--app-border);
   border-radius: 0;
-  background: var(--app-surface);
+  background: transparent;
   color: var(--app-text);
   font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  animation: home-card-in 480ms var(--app-ease-emphasized) backwards;
+  animation: home-row-in 480ms var(--app-ease-emphasized) backwards;
   animation-delay: var(--app-item-delay, 0ms);
-  transition:
-    transform 300ms var(--app-ease-spring),
-    border-color var(--app-dur-slow) var(--app-ease-standard),
-    box-shadow 300ms var(--app-ease-spring),
-    background-color var(--app-dur-slow) var(--app-ease-standard);
+  transition: background-color var(--app-dur-slow) var(--app-ease-standard);
 }
 
-/* Solid accent bar across the top edge; grows on hover. */
-.home-card::after {
+/* Solid accent tick on the row's left edge, drawn in on hover. */
+.home-row::before {
   content: "";
   position: absolute;
   top: 0;
-  right: 0;
+  bottom: 0;
   left: 0;
-  height: 3px;
+  width: 3px;
   background: var(--accent);
-  transition: height var(--app-dur-base) var(--app-ease-standard);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--app-dur-base) var(--app-ease-standard);
   pointer-events: none;
 }
 
-.home-card__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--app-space-3);
-}
-
-.home-card:focus-visible {
+.home-row:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-.home-row__mark {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 50px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--app-border));
-  border-radius: 0;
-  background: color-mix(in srgb, var(--accent) 14%, var(--app-surface));
-  color: color-mix(in srgb, var(--accent) 85%, var(--app-text));
-  transition:
-    transform 300ms var(--app-ease-spring),
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
+.home-row__index {
+  padding-top: 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--app-muted-2);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.home-row__mark-icon {
-  width: 23px;
-  height: 23px;
+.home-row__body {
+  min-width: 0;
+  transition: transform var(--app-dur-base) var(--app-ease-swift);
 }
 
-/* Fill the donate heart solid instead of tinting it. */
-.home-row__mark-icon--heart {
-  fill: currentColor;
+.home-row__name {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--app-text);
 }
 
-.home-row__mark-icon--spinning {
-  color: var(--app-warning);
-  animation: spin 1s linear infinite;
-}
-
-/* Corner arrow block: the card's affordance, inverts on hover. */
-.home-card__arrow {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--app-border-strong);
-  border-radius: 0;
-  background: var(--app-surface);
+.home-row__description {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
   color: var(--app-muted);
-  transition:
-    transform 300ms var(--app-ease-spring),
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
+  max-width: 52ch;
 }
 
-.home-card__arrow-icon {
-  width: 16px;
-  height: 16px;
-  transition: transform var(--app-dur-base) var(--app-ease-spring);
-}
-
-/* Live sync badge, same language as the navbar status: the square swatch
-   carries the state, a hard pulse while a run is in flight. */
-.home-sync__badge {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  background: var(--app-surface);
-  box-shadow: 0 0 0 1px var(--app-border-strong);
-}
-
-.home-sync__pulse {
-  position: absolute;
+/* Live sync swatch + state line, plain mono type — no tag box. */
+.home-sync__summary {
   display: inline-flex;
-  width: 8px;
-  height: 8px;
-  background: var(--app-warning);
-  opacity: 0.6;
-  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
 }
 
 .home-sync__dot {
-  position: relative;
-  display: inline-flex;
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   transition: background-color var(--app-dur-base) var(--app-ease-standard);
@@ -542,35 +498,27 @@ sections[4].items.push(
 
 .home-sync__dot--success {
   background-color: var(--app-success);
+  color: var(--app-success);
 }
 
 .home-sync__dot--warning {
   background-color: var(--app-warning);
+  color: var(--app-warning);
 }
 
 .home-sync__dot--danger {
   background-color: var(--app-danger);
+  color: var(--app-danger);
 }
 
 .home-sync__dot--muted {
   background-color: var(--app-muted);
+  color: var(--app-muted);
 }
 
-.home-sync__summary {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 6px;
-  margin: var(--app-space-3) 0 0;
-  padding: 6px 10px;
-  border: 1px solid var(--app-border);
-  border-radius: 0;
-  background: var(--app-surface-raised);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
+/* Square halo pulse while a sync run is in flight. */
+.home-sync__dot--live {
+  animation: ledger-dot-pulse 1.2s ease-out infinite;
 }
 
 .home-sync__state {
@@ -578,47 +526,46 @@ sections[4].items.push(
   color: var(--app-text);
 }
 
-.home-row__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.home-row__name {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  color: var(--app-text);
-}
-
-.home-row__description {
-  margin: 6px 0 0;
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--app-muted);
-}
-
-/* Flat bordered tag pinned to the card's foot; inverts on hover. */
-.home-row__cta {
-  align-self: flex-start;
-  display: inline-flex;
-  flex-shrink: 0;
+.home-row__side {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--app-border));
-  border-radius: 0;
-  background: color-mix(in srgb, var(--accent) 12%, var(--app-surface));
-  color: color-mix(in srgb, var(--accent) 82%, var(--app-text));
+  gap: var(--app-space-3);
+  padding-top: 4px;
+}
+
+.home-row__state-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.home-row__state-icon--spinning {
+  color: var(--app-warning);
+  animation: spin 1s linear infinite;
+}
+
+.home-row__state-icon--heart {
+  fill: currentColor;
+}
+
+.home-row__cta {
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--app-muted);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-row__arrow {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--app-muted-2);
   transition:
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    border-color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-base) var(--app-ease-swift),
     color var(--app-dur-fast) var(--app-ease-standard);
 }
 
@@ -627,90 +574,74 @@ sections[4].items.push(
     padding-inline: var(--app-space-6);
   }
 
-  .home-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--app-space-4);
+  .home-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    padding: 24px 12px;
   }
 
-  .home-card {
-    min-height: 178px;
-    padding: 24px;
+  .home-row__name {
+    font-size: 24px;
   }
-}
 
-@media (min-width: 64rem) {
-  .home-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--app-space-5);
+  .home-row__index {
+    font-size: 13px;
   }
 }
 
 @media (max-width: 30rem) {
-  .home-card {
-    padding: 18px;
-  }
-
-  .home-row__mark {
-    width: 46px;
-    height: 46px;
+  .home-row {
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    padding: 18px 4px;
   }
 
   .home-row__name {
-    font-size: 15.5px;
+    font-size: 19px;
+  }
+
+  .home-row__cta {
+    display: none;
   }
 }
 
 @media (hover: hover) {
-  .home-card:hover {
-    border-color: var(--accent);
+  .home-row:hover {
     background: var(--app-surface-raised);
-    box-shadow: 6px 6px 0 0 color-mix(in srgb, var(--accent) 85%, transparent);
-    transform: translate(-3px, -3px);
   }
 
-  .home-card:hover::after {
-    height: 5px;
+  .home-row:hover::before {
+    transform: scaleY(1);
   }
 
-  .home-card:hover .home-row__mark {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--app-bg);
-    transform: translateY(-2px);
+  .home-row:hover .home-row__index {
+    color: var(--accent);
   }
 
-  .home-card:hover .home-card__arrow {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--app-bg);
+  .home-row:hover .home-row__body {
+    transform: translateX(6px);
+  }
+
+  .home-row:hover .home-row__cta {
+    color: var(--app-text);
+  }
+
+  .home-row:hover .home-row__arrow {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
+
+  .home-row[href^="http"]:hover .home-row__arrow {
     transform: translate(2px, -2px);
   }
 
-  .home-card:hover .home-card__arrow-icon {
-    transform: scale(1.12);
-  }
-
-  .home-card:hover .home-row__cta {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--app-bg);
-  }
-
-  .home-card:hover .home-row__mark-icon--heart {
+  .home-row:hover .home-row__state-icon--heart {
     animation: donate-heart-beat 900ms var(--app-ease-spring) both;
   }
 }
 
-.home-card:focus-visible .home-card__arrow {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--app-bg);
-}
-
-@keyframes home-card-in {
+@keyframes home-row-in {
   from {
     opacity: 0;
-    transform: translate(10px, 12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -733,26 +664,27 @@ sections[4].items.push(
 
 @media (prefers-reduced-motion: reduce) {
   .home-view,
-  .home-card {
+  .home-row {
     animation: none;
   }
 
-  .home-card,
-  .home-card::after,
-  .home-card__arrow,
-  .home-card__arrow-icon,
-  .home-row__mark,
+  .home-row,
+  .home-row::before,
+  .home-row__body,
+  .home-row__index,
   .home-row__cta,
+  .home-row__arrow,
   .home-sync__dot {
     transition: none;
   }
 
-  .home-sync__pulse,
-  .home-row__mark-icon--spinning,
-  .home-card:hover .home-row__mark-icon--heart {
+  .home-sync__dot--live,
+  .home-row__state-icon--spinning,
+  .home-row:hover .home-row__state-icon--heart {
     animation: none;
   }
 }
 </style>
+
 
 
