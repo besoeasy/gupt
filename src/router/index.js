@@ -13,13 +13,13 @@ function isWelcomePath(path) {
 
 /** No account in this browser? Send them to /welcome instead of the app. */
 function homeForAccount() {
-  return hasStoredAccount() ? "/chat" : "/welcome";
+  return hasStoredAccount() ? "/home" : "/welcome";
 }
 
 /**
  * Where to land once an account exists. Honours the `?next=` bounce the guard
  * added, but only for internal paths — anything else falls back to the entry
- * point remembered when login was forced, then to /.
+ * point remembered when login was forced, then to /home via /.
  */
 export function resumeTarget(query) {
   const next = String(query?.next || "");
@@ -31,6 +31,13 @@ const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
     { path: "/", redirect: homeForAccount },
+    {
+      // Signed-in landing page. No `meta.public`, so the guard below bounces
+      // signed-out visitors to /welcome (with ?next=/home) instead of showing it.
+      path: "/home",
+      component: () => import("@/views/HomeView.vue"),
+      meta: { title: "Home", skeleton: "list" },
+    },
     {
       path: "/chat",
       component: () => import("@/views/ChatView.vue"),
@@ -297,7 +304,7 @@ router.beforeEach(async (to, from) => {
 
   // /welcome is onboarding. Once an account exists there is nothing to
   // onboard, so it gets out of the way.
-  if (account && to.meta.welcomeOnly) return "/chat";
+  if (account && to.meta.welcomeOnly) return "/home";
 });
 
 export default router;
