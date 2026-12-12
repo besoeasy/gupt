@@ -7,7 +7,6 @@ import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppRouteSkeleton from "@/components/AppRouteSkeleton.vue";
 import AppIncomingCallBanner from "@/components/AppIncomingCallBanner.vue";
 import AppCallPiP from "@/components/AppCallPiP.vue";
-import RabtaBottomStatusBar from "@/components/rabta/RabtaBottomStatusBar.vue";
 
 import { callPathForPubkey } from "@/composables/useCallNavigation";
 
@@ -39,8 +38,8 @@ const route = useRoute();
 const router = useRouter();
 
 // Browser connectivity is the one outage the app can name for sure; relay
-// reachability has its own status bar. Start from the current hint, then follow
-// the online/offline events.
+// reachability has its own pill in the navbar. Start from the current hint,
+// then follow the online/offline events.
 const isOffline = ref(typeof navigator !== "undefined" && navigator.onLine === false);
 const onOffline = () => {
   isOffline.value = true;
@@ -57,12 +56,6 @@ const isFullHeightRoute = computed(() => isCallRoute.value || isChatViewRoute.va
 
 const showNavbar = computed(() => {
   if (isCallRoute.value) return false;
-  return true;
-});
-
-const showBottomBar = computed(() => {
-  if (isCallRoute.value) return false;
-  if (route.path === "/rabta-sync") return false;
   return true;
 });
 
@@ -223,8 +216,6 @@ watch(
         </RouterView>
       </main>
     </div>
-
-    <RabtaBottomStatusBar v-if="showBottomBar" />
 
     <AppConfirmDialog
       :open="Boolean(pendingLeave)"
