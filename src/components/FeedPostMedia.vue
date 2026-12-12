@@ -59,19 +59,23 @@ async function download(idx, event) {
 }
 
 const lightboxOpen = ref(false);
-const lightboxIdx = ref(-1);
-const lightboxSrc = computed(() => (lightboxIdx.value >= 0 ? blobAt(lightboxIdx.value) : null));
-const lightboxMessage = computed(() =>
-  lightboxIdx.value >= 0 ? messageAt(lightboxIdx.value) : null,
+const lightboxIndex = ref(0);
+const imageMedia = computed(() =>
+  visualMedia.value.filter(({ file }) => isImage(file.mime)),
+);
+const lightboxImages = computed(() =>
+  imageMedia.value.map(({ idx }) => ({ src: blobAt(idx) || null, message: messageAt(idx) })),
 );
 
 function openLightbox(idx) {
-  lightboxIdx.value = idx;
+  const pos = imageMedia.value.findIndex(({ idx: imageIdx }) => imageIdx === idx);
+  if (pos < 0) return;
+  lightboxIndex.value = pos;
   lightboxOpen.value = true;
 }
 
-function downloadLightbox() {
-  if (lightboxIdx.value >= 0) void download(lightboxIdx.value);
+function downloadLightbox(message) {
+  if (message) void downloadMedia(message).catch(() => {});
 }
 
 onMounted(() => {
@@ -208,8 +212,8 @@ onBeforeUnmount(cleanupMedia);
 
     <ChatImageLightbox
       :open="lightboxOpen"
-      :src="lightboxSrc"
-      :message="lightboxMessage"
+      :images="lightboxImages"
+      v-model:index="lightboxIndex"
       @close="lightboxOpen = false"
       @download="downloadLightbox"
     />

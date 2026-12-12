@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
-import { Download, X } from "@/icons";
+import { ChevronLeft, ChevronRight, Download, X } from "@/icons";
 import { getFileLabel } from "@/lib/chatUtils";
 import AppDialog from "@/components/AppDialog.vue";
 
@@ -9,11 +9,28 @@ const props = defineProps({
   src: { type: String, default: null },
   /** Message whose attachment is shown; used for the image alt text. */
   message: { type: Object, default: null },
+  /**
+   * Optional gallery: [{ src, message }] shown one at a time with prev/next.
+   * When empty, the single `src`/`message` pair above is the only image.
+   */
+  images: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(["close", "download"]);
 
-const altText = computed(() => getFileLabel(props.message || {}));
+const index = defineModel("index", { type: Number, default: 0 });
+
+const list = computed(() =>
+  props.images?.length ? props.images : [{ src: props.src, message: props.message }],
+);
+const clampedIndex = computed(() =>
+  Math.min(Math.max(index.value || 0, 0), Math.max(list.value.length - 1, 0)),
+);
+const current = computed(() => list.value[clampedIndex.value] || {});
+const hasMany = computed(() => list.value.length > 1);
+const altText = computed(() =>
+  current.value.message ? getFileLabel(current.value.message) : current.value.alt || "Attachment",
+);
 
 const scale = ref(1);
 const offsetX = ref(0);
@@ -39,9 +56,25 @@ function reset() {
 watch(
   () => props.open,
   (open) => {
-    if (open) reset();
+    if (open) {
+      index.value = clampedIndex.value;
+      reset();
+    }
   },
 );
+
+watch(index, () => reset());
+
+function step(delta) {
+  const count = list.value.length;
+  if (count < 2) return;
+  index.value = ((clampedIndex.value + delta) % count + count) % count;
+}
+
+function onKeydown(e) {
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+}
 
 function onTouchStart(e) {
   if (e.touches.length === 2) {
@@ -91,14 +124,14 @@ function close() {
 }
 
 function download() {
-  emit("download");
+  emit("download", current.value.message || null);
 }
 
 </script>
 
 <template>
   <AppDialog :open="open" aria-label="Image preview" @close="close">
-    <div class="chat-message-bubble__lightbox" @click.self="close">
+    <div class="chat-message-bubble__lightbox" @click.self="close" @keydown="onKeydown">
         <div class="chat-message-bubble__lightbox-actions">
           <button
             type="button"
@@ -127,7 +160,7 @@ function download() {
           @click="onTap"
         >
           <img
-            :src="src"
+            :src="current.src"
             :alt="altText"
             class="chat-message-bubble__image-4"
             :style="{
@@ -137,6 +170,28 @@ function download() {
             draggable="false"
           />
         </div>
+
+        <button
+          v-if="hasMany"
+          type="button"
+          class="chat-message-bubble__lightbox-nav chat-message-bubble__lightbox-nav--prev"
+          aria-label="Previous image"
+          @click="step(-1)"
+        >
+          <ChevronLeft class="chat-message-bubble__lightbox-nav-icon" :stroke-width="2" />
+        </button>
+        <button
+          v-if="hasMany"
+          type="button"
+          class="chat-message-bubble__lightbox-nav chat-message-bubble__lightbox-nav--next"
+          aria-label="Next image"
+          @click="step(1)"
+        >
+          <ChevronRight class="chat-message-bubble__lightbox-nav-icon" :stroke-width="2" />
+        </button>
+        <span v-if="hasMany" class="chat-message-bubble__lightbox-counter">
+          {{ clampedIndex + 1 }} / {{ list.length }}
+        </span>
     </div>
   </AppDialog>
 </template>
@@ -185,6 +240,51 @@ function download() {
   .chat-message-bubble__image-4 {
     max-width: 100%;
   }
+}
+
+.chat-message-bubble__lightbox-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  color: var(--color-white);
+  background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition-property: color, background-color, transform;
+  transition-timing-function: var(--app-ease-standard);
+  transition-duration: var(--app-dur-fast);
+}
+.chat-message-bubble__lightbox-nav--prev {
+  left: 1rem;
+}
+.chat-message-bubble__lightbox-nav--next {
+  right: 1rem;
+}
+.chat-message-bubble__lightbox-nav-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.chat-message-bubble__lightbox-counter {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 10;
+  padding: 0.3rem 0.7rem;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-white);
+  background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+  transform: translateX(-50%);
 }
 
 .chat-message-bubble__button-save-image {
@@ -254,6 +354,9 @@ function download() {
   .chat-message-bubble__button-close:hover {
     background-color: color-mix(in oklab,var(--color-white) 20%,transparent);
   }
+  .chat-message-bubble__lightbox-nav:hover {
+    background-color: color-mix(in oklab,var(--color-white) 20%,transparent);
+  }
 }
 
 [data-theme="light"] .chat-message-bubble__button-save-image {
@@ -262,16 +365,25 @@ function download() {
 [data-theme="light"] .chat-message-bubble__button-close {
   background-color: var(--app-surface-soft);
 }
+[data-theme="light"] .chat-message-bubble__lightbox-nav,
+[data-theme="light"] .chat-message-bubble__lightbox-counter {
+  background-color: var(--app-surface-soft);
+  color: var(--app-text);
+}
 [data-theme="light"] .chat-message-bubble__button-save-image:hover {
   background-color: var(--app-surface-hover);
 }
 [data-theme="light"] .chat-message-bubble__button-close:hover {
   background-color: var(--app-surface-hover);
 }
+[data-theme="light"] .chat-message-bubble__lightbox-nav:hover {
+  background-color: var(--app-surface-hover);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .chat-message-bubble__button-save-image,
-  .chat-message-bubble__button-close {
+  .chat-message-bubble__button-close,
+  .chat-message-bubble__lightbox-nav {
     transition: none;
   }
   .chat-message-bubble__enter-active-class-2,
