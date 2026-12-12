@@ -3,10 +3,7 @@ import { ArrowUpRight } from "@/icons";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 
 const REPO_URL = "https://github.com/besoeasy/gupt";
-const WEBSITE_URL = "https://gupt.app";
 const ISSUES_URL = "https://github.com/besoeasy/gupt/issues";
-const DOCKER_URL = "https://github.com/besoeasy/gupt/pkgs/container/gupt";
-const LICENSE_URL = "https://github.com/besoeasy/gupt/blob/main/LICENSE";
 </script>
 
 <template>
@@ -43,18 +40,6 @@ const LICENSE_URL = "https://github.com/besoeasy/gupt/blob/main/LICENSE";
       </a>
     </div>
 
-    <SettingsRow title="Website" description="gupt.app — the hosted web app.">
-      <a
-        :href="WEBSITE_URL"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="github-panel__link"
-        aria-label="Visit gupt.app (opens in a new tab)"
-      >
-        Visit
-      </a>
-    </SettingsRow>
-
     <SettingsRow title="Issues" description="Report a bug or request a feature.">
       <a
         :href="ISSUES_URL"
@@ -64,30 +49,6 @@ const LICENSE_URL = "https://github.com/besoeasy/gupt/blob/main/LICENSE";
         aria-label="Open GitHub issues (opens in a new tab)"
       >
         Open
-      </a>
-    </SettingsRow>
-
-    <SettingsRow title="Docker image" description="Self-host the GUPT container image.">
-      <a
-        :href="DOCKER_URL"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="github-panel__link"
-        aria-label="View the Docker image (opens in a new tab)"
-      >
-        View
-      </a>
-    </SettingsRow>
-
-    <SettingsRow title="License" description="Apache-2.0 — read the terms.">
-      <a
-        :href="LICENSE_URL"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="github-panel__link"
-        aria-label="Read the Apache-2.0 license (opens in a new tab)"
-      >
-        Read
       </a>
     </SettingsRow>
   </div>
