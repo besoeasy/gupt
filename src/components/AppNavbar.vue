@@ -23,6 +23,7 @@ import { useKnownRelays } from "@/composables/useKnownRelays";
 import { RELAY_RECOMMENDED_MIN } from "@/lib/relayNudge";
 import { useThemeStore } from "@/stores/theme";
 import { useIdentityStore } from "@/stores/identity";
+import RabtaNavStatus from "@/components/rabta/RabtaNavStatus.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -301,6 +302,8 @@ function navigateTo(targetPath) {
       </div>
 
       <div class="app-navbar__utilities">
+        <RabtaNavStatus />
+
         <button
           @click="toggle"
           class="app-navbar__utility"
