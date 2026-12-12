@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from "vue";
 import {
   Activity,
   Bath,
+  Briefcase,
   Clock,
   Droplets,
   EyeOff,
@@ -51,6 +52,7 @@ const PRESET_ICONS = {
   "preset:food": Utensils,
   "preset:sleep": Moon,
   "preset:meditation": Lotus,
+  "preset:work": Briefcase,
 };
 
 const TYPE_LABELS = {
@@ -98,6 +100,90 @@ const filteredTrackers = computed(() => {
   if (!q) return visible.value;
   return visible.value.filter((t) => routineSearchText(t, entries.value).includes(q));
 });
+
+// ---- 100-day chart section (multi-tracker, goal-relative) ----
+
+const chartHiddenIds = ref(new Set());
+
+const chartSeries = computed(() => {
+  const list = visible.value;
+  const weeks = 15;
+  return list
+    .filter((t) => !chartHiddenIds.value.has(t.id))
+    .map((tracker) => {
+      const buckets = routineWeeklyChart(entries.value, tracker, { weeks });
+      const goal = Number(tracker.goal) || 0;
+      const bestWeek = Math.max(...buckets.map((b) => b.average), 0);
+      const scale = goal > 0 ? goal : bestWeek > 0 ? bestWeek : 1;
+      return {
+        tracker,
+        buckets: buckets.map((b) => ({
+          ...b,
+          percent: b.hasData ? Math.min(150, Math.round((b.average / scale) * 100)) : null,
+        })),
+        rawBest: bestWeek,
+        goal,
+      };
+    });
+});
+
+/** Shared vertical scale: 100% = daily goal; cap headroom at 150%. */
+function chartMaxPercent() {
+  let max = 100;
+  for (const s of chartSeries.value) {
+    for (const b of s.buckets) {
+      if (b.percent != null && b.percent > max) max = b.percent;
+    }
+  }
+  return Math.min(150, Math.max(100, max));
+}
+
+const goalLineBottom = computed(() => `${Math.round((100 / chartMaxPercent()) * 100)}%`);
+
+function barBottom(percent) {
+  return `${Math.round((percent / chartMaxPercent()) * 100)}%`;
+}
+
+function toggleChartTracker(id) {
+  const next = new Set(chartHiddenIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  chartHiddenIds.value = next;
+}
+
+const CHART_TOKENS = [
+  "var(--app-success)",
+  "var(--app-primary)",
+  "var(--app-warning)",
+  "var(--app-accent-share)",
+  "var(--app-accent-heart)",
+  "var(--app-info)",
+  "var(--app-text-soft)",
+];
+
+function chartColor(index) {
+  return CHART_TOKENS[index % CHART_TOKENS.length];
+}
+
+function bigWeekTitle(tracker, bucket) {
+  return weekTitle(tracker, bucket);
+}
+
+function monthTicks(buckets) {
+  const ticks = [];
+  let lastMonth = null;
+  buckets.forEach((bucket, index) => {
+    const month = new Date(bucket.startDay).getMonth();
+    if (month !== lastMonth) {
+      ticks.push({
+        index,
+        label: new Date(bucket.startDay).toLocaleDateString(undefined, { month: "short" }),
+      });
+      lastMonth = month;
+    }
+  });
+  return ticks;
+}
 
 function weeklyChart(tracker) {
   return routineWeeklyChart(entries.value, tracker, { weeks: 15 });
@@ -213,7 +299,7 @@ async function quickLog(tracker) {
     let entryInput;
     if (tracker.type === "count") entryInput = { ...base, value: 1 };
     else if (tracker.type === "boolean") entryInput = { ...base, value: 1 };
-    else if (tracker.type === "duration") entryInput = { ...base, value: tracker.id === "preset:meditation" ? 10 : 5 };
+    else if (tracker.type === "duration") entryInput = { ...base, value: tracker.id === "preset:work" ? 480 : tracker.id === "preset:meditation" ? 10 : 5 };
     else {
       openDraft(tracker);
       return;
@@ -387,7 +473,7 @@ function entryTime(entry) {
     <main class="routine-view__main">
       <PageHeader eyebrow="Private vault" title="Routine" :count="entries.length">
         <p class="routine-view__sub">
-          Baths, water, food, sleep and meditation — logged encrypted, gone after 100 days. Routine never renews itself.
+          Baths, water, food, sleep, meditation and work — logged encrypted, gone after 100 days. Your goals renew themselves; your entries never do.
         </p>
         <template #actions>
           <button type="button" :disabled="isRefreshing" class="routine-view__btn" @click="refreshFromRelay">
@@ -490,7 +576,7 @@ function entryTime(entry) {
               @click="quickLog(tracker)"
             >
               <Plus />
-              <span>{{ tracker.type === 'boolean' ? 'Mark done' : tracker.type === 'duration' ? `Log ${tracker.id === 'preset:meditation' ? '10' : '5'} min` : 'Log 1' }}</span>
+              <span>{{ tracker.type === 'boolean' ? 'Mark done' : tracker.type === 'duration' ? `Log ${tracker.id === 'preset:work' ? '8h' : tracker.id === 'preset:meditation' ? '10' : '5'} min` : 'Log 1' }}</span>
             </button>
             <button type="button" class="routine-view__btn routine-card__more" :disabled="busyTracker === tracker.id" @click="openDraft(tracker)">
               <Clock />
@@ -512,6 +598,88 @@ function entryTime(entry) {
           </ul>
         </article>
       </div>
+
+      <section v-if="visible.length" class="routine-insights" aria-label="100 day chart">
+        <div class="routine-insights__head">
+          <div>
+            <p class="routine-insights__eyebrow">Last 100 days</p>
+            <h2 class="routine-insights__title">All trackers, % of goal</h2>
+          </div>
+          <p class="routine-insights__hint">Tap a name to show or hide it.</p>
+        </div>
+
+        <div class="routine-insights__chips" role="group" aria-label="Chart trackers">
+          <button
+            v-for="(tracker, index) in visible"
+            :key="tracker.id"
+            type="button"
+            :class="['routine-insights__chip', { 'routine-insights__chip--off': chartHiddenIds.has(tracker.id) }]"
+            :aria-pressed="!chartHiddenIds.has(tracker.id)"
+            @click="toggleChartTracker(tracker.id)"
+          >
+            <span class="routine-insights__chip-dot" :style="{ background: chartColor(index) }" aria-hidden="true" />
+            <span>{{ tracker.name }}</span>
+          </button>
+        </div>
+
+        <div v-if="chartSeries.length" class="routine-insights__chart" role="img" aria-label="Weekly percent of daily goal per tracker over the last 100 days">
+          <div class="routine-insights__plot">
+            <span
+              v-if="chartSeries.some((s) => s.goal > 0)"
+              class="routine-insights__goalline"
+              :style="{ bottom: goalLineBottom }"
+              aria-hidden="true"
+            />
+            <span class="routine-insights__goal-label" aria-hidden="true">100% of goal</span>
+            <template v-for="series in chartSeries" :key="series.tracker.id">
+              <span
+                v-for="(bucket, index) in series.buckets"
+                :key="`${series.tracker.id}-${bucket.startDay}`"
+                class="routine-insights__mbar"
+                :class="{
+                  'routine-insights__mbar--current': bucket.isCurrentWeek,
+                  'routine-insights__mbar--empty': !bucket.hasData,
+                }"
+                :style="{
+                  left: `${(index / 15) * 100}%`,
+                  height: bucket.percent != null ? barBottom(bucket.percent) : '0%',
+                  '--routine-mcolor': chartColor(visible.indexOf(series.tracker)),
+                  '--routine-bar-delay': `${index * 22}ms`,
+                }"
+                :title="`${series.tracker.name} — ${bigWeekTitle(series.tracker, bucket)}${bucket.percent != null ? ` · ${bucket.percent}% of goal` : ''}`"
+              />
+            </template>
+          </div>
+          <div class="routine-insights__months" aria-hidden="true">
+            <span
+              v-for="tick in monthTicks(chartSeries[0]?.buckets || [])"
+              :key="`${tick.index}-${tick.label}`"
+              class="routine-insights__month"
+              :style="{ left: `${(tick.index / 14) * 100}%` }"
+            >{{ tick.label }}</span>
+          </div>
+          <div class="routine-insights__axis" aria-hidden="true">
+            <span>100d ago</span>
+            <span>now</span>
+          </div>
+        </div>
+        <p v-else class="routine-insights__note">Every tracker is hidden. Tap a name above to bring one back.</p>
+
+        <ul v-if="chartSeries.length" class="routine-insights__legend">
+          <li v-for="(series, index) in chartSeries" :key="series.tracker.id">
+            <span class="routine-insights__legend-dot" :style="{ background: chartColor(visible.indexOf(series.tracker)) }" aria-hidden="true" />
+            <span class="routine-insights__legend-name">{{ series.tracker.name }}</span>
+            <span class="routine-insights__legend-meta">
+              <template v-if="series.rawBest">{{ series.rawBest }}{{ series.tracker.unit ? ` ${series.tracker.unit}` : "" }}/day best</template>
+              <template v-else>no entry yet</template>
+            </span>
+          </li>
+        </ul>
+
+        <p class="routine-insights__note">
+          Each bar is one week’s daily average as a share of that tracker’s daily goal — 100% is the dashed line. Trackers without a goal are scaled to their best week. Older weeks fade out as entries pass 100 days; goals themselves renew automatically and last.
+        </p>
+      </section>
 
       <p class="routine-view__hint">
         Entries expire 100 days after they are written and are never renewed — unlike passwords, notes and tasks. Show Trackers to rename, hide, or add your own.
@@ -606,7 +774,7 @@ function entryTime(entry) {
         </label>
         <label class="routine-sheet__field"><span>Unit <em>(optional)</em></span><input v-model="trackerForm.unit" type="text" maxlength="16" class="routine-sheet__input" placeholder="glasses, min, km…" /></label>
         <label class="routine-sheet__field"><span>Daily goal <em>(optional)</em></span><input v-model="trackerForm.goal" type="number" min="0" step="any" inputmode="decimal" class="routine-sheet__input" placeholder="8" /></label>
-        <p class="routine-sheet__note">Renaming the five starters works the same way. Hiding keeps history; deleting a custom tracker keeps its old entries in the stream, they just lose their label.</p>
+        <p class="routine-sheet__note">Your goal is saved as an encrypted event and renewed automatically, like passwords and notes — set it once and it lasts. Daily entries still expire after 100 days and are never renewed. Renaming the starters works the same way.</p>
         <AppAlertBanner v-if="trackerFormError" :message="trackerFormError" />
         <div class="routine-sheet__foot">
           <button type="button" class="routine-view__btn" @click="trackerFormOpen = false">Cancel</button>
@@ -853,6 +1021,84 @@ function entryTime(entry) {
 
 .routine-view__hint { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted-2); max-width: 62ch; }
 
+.routine-insights {
+  display: flex; flex-direction: column; gap: var(--app-space-4);
+  padding: var(--app-space-5); border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md); background: var(--app-surface);
+  animation: routine-rise 420ms var(--app-ease-emphasized) both;
+}
+.routine-insights__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--app-space-4); flex-wrap: wrap; }
+.routine-insights__eyebrow {
+  margin: 0 0 4px; font-family: var(--font-mono); font-size: var(--app-text-label);
+  letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted-2);
+}
+.routine-insights__title { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
+.routine-insights__picker { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }
+.routine-insights__hint { margin: 0; font-size: var(--app-text-meta); color: var(--app-muted); }
+
+.routine-insights__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.routine-insights__chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px; padding: 4px 10px;
+  border: 1px solid var(--app-border); border-radius: 999px;
+  background: transparent; font-family: var(--font-mono); font-size: 9.5px;
+  letter-spacing: 0.02em; text-transform: uppercase; color: var(--app-text);
+  cursor: pointer;
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard), opacity var(--app-dur-fast) var(--app-ease-standard), transform var(--app-dur-fast) var(--app-ease-standard);
+}
+.routine-insights__chip:active { transform: translateY(1px); }
+.routine-insights__chip--off { color: var(--app-muted-2); border-color: var(--app-border); opacity: 0.55; }
+.routine-insights__chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.routine-insights__chart { display: flex; flex-direction: column; gap: 6px; }
+.routine-insights__plot {
+  position: relative;
+  height: 190px; padding: 14px 4px 0; border-bottom: 1px solid var(--app-border);
+}
+.routine-insights__mbar {
+  position: absolute; bottom: 0; width: 4px; max-width: 5px;
+  border-radius: 2px 2px 0 0;
+  background: var(--routine-mcolor, var(--app-success));
+  opacity: 0.88;
+  transform-origin: bottom;
+  animation: routine-bar-grow 560ms var(--app-ease-emphasized) backwards;
+  animation-delay: var(--routine-bar-delay, 0ms);
+  transition: height var(--app-dur-slow) var(--app-ease-emphasized), transform var(--app-dur-fast) var(--app-ease-standard);
+}
+.routine-insights__mbar--empty { background: transparent; min-height: 0; }
+.routine-insights__mbar--current { outline: 1px dashed var(--app-border-strong); outline-offset: -1px; }
+.routine-insights__goalline {
+  position: absolute; left: 0; right: 0; height: 0;
+  border-top: 1px dashed color-mix(in oklab, var(--app-text) 55%, transparent);
+  pointer-events: none;
+}
+.routine-insights__goal-label {
+  position: absolute; right: 0; transform: translateY(-130%);
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--app-muted); pointer-events: none;
+}
+.routine-insights__months { position: relative; height: 14px; }
+.routine-insights__month {
+  position: absolute; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--app-muted-2);
+}
+.routine-insights__axis {
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--app-muted-2);
+}
+
+.routine-insights__legend {
+  list-style: none; margin: 0; padding: var(--app-space-3) 0 0; border-top: 1px solid var(--app-border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.routine-insights__legend li { display: flex; align-items: baseline; gap: 8px; font-size: var(--app-text-meta); }
+.routine-insights__legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; align-self: center; }
+.routine-insights__legend-name { color: var(--app-text); font-weight: 500; }
+.routine-insights__legend-meta { color: var(--app-muted); font-variant-numeric: tabular-nums; }
+.routine-insights__note { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted); max-width: 62ch; }
+
 .routine-manager {
   border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface);
   padding: var(--app-space-4); animation: routine-rise 320ms var(--app-ease-emphasized) both;
@@ -913,7 +1159,8 @@ function entryTime(entry) {
   .routine-view__btn--primary:hover { border-color: var(--app-text); background: color-mix(in oklab, var(--app-text) 86%, transparent); color: var(--app-bg); }
   .routine-view__daybtn:hover:not(:disabled) { border-color: var(--app-border-strong); color: var(--app-text); }
   .routine-card:hover { border-color: var(--app-border-strong); }
-  .routine-chart__bar:hover { transform: translateY(-1px); }
+  .routine-chart__bar:hover, .routine-insights__mbar:hover { transform: translateY(-1px); }
+  .routine-insights__chip:hover { border-color: var(--app-border-strong); }
   .routine-view__icon-btn:hover { background: var(--app-surface-soft); color: var(--app-text); }
   .routine-view__icon-btn--danger:hover { background: var(--app-danger-soft); color: var(--app-danger); }
   .routine-view__clear:hover { background: var(--app-surface-soft); color: var(--app-text); }
@@ -927,7 +1174,7 @@ function entryTime(entry) {
 
 @media (prefers-reduced-motion: reduce) {
   .routine-view, .routine-view__empty, .routine-card, .routine-card__entry,
-  .routine-chart__bar, .routine-sheet, .routine-sheet__panel, .routine-manager, .routine-view__daybar {
+  .routine-chart__bar, .routine-insights__mbar, .routine-insights, .routine-sheet, .routine-sheet__panel, .routine-manager, .routine-view__daybar {
     animation: none;
   }
   .routine-view__btn, .routine-card, .routine-chart__bar, .routine-view__icon-btn,

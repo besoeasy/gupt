@@ -2,6 +2,7 @@
 // Local drop-in replacements: import { Check } from "@/icons";
 export { default as Activity } from "./Activity.vue";
 export { default as Bath } from "./Bath.vue";
+export { default as Briefcase } from "./Briefcase.vue";
 export { default as Droplets } from "./Droplets.vue";
 export { default as Lotus } from "./Lotus.vue";
 export { default as Utensils } from "./Utensils.vue";

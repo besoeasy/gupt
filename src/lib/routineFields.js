@@ -54,6 +54,7 @@ export const ROUTINE_PRESETS = [
   { id: "preset:food", key: "food", name: "Food", type: "text", unit: "", goal: 0 },
   { id: "preset:sleep", key: "sleep", name: "Sleep", type: "window", unit: "min", goal: 480 },
   { id: "preset:meditation", key: "meditation", name: "Meditate", type: "duration", unit: "min", goal: 10 },
+  { id: "preset:work", key: "work", name: "Work", type: "duration", unit: "min", goal: 480 },
 ];
 
 export const ROUTINE_PRESET_IDS = new Set(ROUTINE_PRESETS.map((p) => p.id));
