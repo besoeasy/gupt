@@ -57,7 +57,7 @@ import { House } from "@/icons";
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 40px;
+  height: var(--app-navbar-h);
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding-inline: var(--app-space-4);

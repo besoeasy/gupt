@@ -210,7 +210,7 @@ onUnmounted(() => sectionObserver?.disconnect());
   min-width: 0;
   padding-bottom: var(--app-space-6);
   border-bottom: 1px solid var(--app-border);
-  scroll-margin-top: calc(var(--app-space-4) + 56px);
+  scroll-margin-top: calc(var(--app-space-4) + var(--app-navbar-h) + 1px);
   animation: ledger-rise 460ms var(--app-ease-emphasized) backwards;
 }
 
@@ -248,7 +248,7 @@ onUnmounted(() => sectionObserver?.disconnect());
      one in view. */
   .settings-gutter {
     position: sticky;
-    top: calc(56px + var(--app-space-5));
+    top: calc(var(--app-navbar-h) + 1px + var(--app-space-5));
     display: flex;
     flex-direction: column;
     gap: 2px;
