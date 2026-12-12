@@ -9,7 +9,7 @@ import { getPasswordsCached, renewExpiringPasswords } from "@/lib/passwords";
 import { getContactsCached, renewExpiringContacts } from "@/lib/contacts";
 import { getTasksCached, renewExpiringTasks } from "@/lib/tasks";
 import { getRoutineCached, renewExpiringRoutineDefinitions } from "@/lib/routine";
-import { getSettingsPinsCached, renewExpiringSettingsPins } from "@/lib/settingsPins";
+import { getSettingsPinsCached, renewExpiringSettingsPins } from "@/lib/settings";
 import { getKnownRelays } from "@/lib/relay/selection";
 import { auditStreamItems, summarizeAudits } from "@/lib/durability";
 

@@ -12,7 +12,8 @@ import {
   fetchSettingsPins,
   setChatPinned,
   pinnedTargetIds,
-} from "@/lib/settingsPins";
+} from "@/lib/settings";
+import { loadAndApplyRelaysSetting } from "@/lib/relaySettingsSync";
 
 // Device-local cache of the last synced pins, so the list renders instantly
 // offline. The encrypted settings events on the relays are the truth; this
@@ -95,6 +96,11 @@ export function useConversations() {
   const initPromise = identity.init().then(async () => {
     void startAppSync(identity);
     await loadSyncedPins();
+    // Relays follow the account: apply the newest encrypted backup, or
+    // save the current list when there is none / it is over 30 days old.
+    if (identity.privkeyHex && identity.pubkeyHex) {
+      void loadAndApplyRelaysSetting(identity.privkeyHex, identity.pubkeyHex).catch(() => {});
+    }
   });
 
   const { data: rooms, loading: roomsLoading } = (() => {

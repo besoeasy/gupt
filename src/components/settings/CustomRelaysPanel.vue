@@ -10,6 +10,7 @@ import {
   removeCustomRelay,
 } from "@/lib/relay";
 import { DEFAULT_RELAYS, saveConfiguredRelays } from "@/config/servers";
+import { backupRelaysNow } from "@/lib/relaySettingsSync";
 import { getRelayHealthSummary, getRelayScores } from "@/lib/idb";
 import { RELAY_RECOMMENDED_MIN } from "@/lib/relayNudge";
 import RelayCard from "./RelayCard.vue";
@@ -124,6 +125,8 @@ function handleAdd() {
     newRelayUrl.value = "";
     load();
     loadStats();
+    // Save the new list encrypted, so it follows your account everywhere.
+    void backupRelaysNow(identityStore.privkeyHex, identityStore.pubkeyHex);
   } finally {
     adding.value = false;
   }
@@ -133,12 +136,14 @@ function handleRemove(url) {
   removeCustomRelay(url);
   load();
   loadStats();
+  void backupRelaysNow(identityStore.privkeyHex, identityStore.pubkeyHex);
 }
 
 function handleResetDefaults() {
   saveConfiguredRelays(DEFAULT_RELAYS);
   load();
   loadStats();
+  void backupRelaysNow(identityStore.privkeyHex, identityStore.pubkeyHex);
 }
 
 async function handleProbe() {
