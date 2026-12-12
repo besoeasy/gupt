@@ -1,14 +1,14 @@
 <script setup>
 import { RouterLink } from "vue-router";
-import { House } from "@/icons";
+import { ArrowLeft } from "@/icons";
 </script>
 
 <template>
   <header class="app-navbar">
     <RouterLink to="/home" class="app-navbar__link" aria-label="Back to home">
       <span class="app-navbar__inner">
-        <House class="app-navbar__icon" :stroke-width="1.8" aria-hidden="true" />
-        <span class="app-navbar__label">Home</span>
+        <ArrowLeft class="app-navbar__icon" :stroke-width="1.8" aria-hidden="true" />
+        <span class="app-navbar__label">Back to home</span>
       </span>
     </RouterLink>
   </header>
@@ -55,6 +55,7 @@ import { House } from "@/icons";
 .app-navbar__inner {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   width: 100%;
   height: var(--app-navbar-h);
@@ -96,7 +97,7 @@ import { House } from "@/icons";
 
   .app-navbar__link:hover .app-navbar__icon {
     color: var(--app-primary);
-    transform: translateY(-1px);
+    transform: translateX(-2px);
   }
 }
 
