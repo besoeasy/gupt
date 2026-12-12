@@ -7,7 +7,7 @@ import {
   normalizeSettingsPin,
   reduceSettingsPins,
   pinnedTargetIds,
-} from "../src/lib/settingsPinsFields.js";
+} from "../src/lib/settingsFields.js";
 
 test("settings pins constants", () => {
   assert.equal(SETTINGS_COLLECTION, "gupt/settings");
