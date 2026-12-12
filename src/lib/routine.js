@@ -18,6 +18,7 @@ import {
   normalizeRoutineNote,
   normalizeRoutineGoal,
   normalizeRoutineEntry,
+  normalizeRoutineSession,
   normalizeTracker,
   startOfRoutineDay,
   splitRoutineItems,
@@ -35,6 +36,7 @@ export {
   normalizeRoutineNote,
   normalizeRoutineGoal,
   normalizeRoutineEntry,
+  normalizeRoutineSession,
   startOfRoutineDay,
   toRoutineDateTimeLocalValue,
   routineTrackers,
@@ -228,6 +230,26 @@ export async function saveRoutineEntry(privkeyHex, pubkeyHex, rawEntry) {
     throw new Error("Pick a score from 1 to 5.");
   }
 
+  const now = Date.now();
+  const payload = {
+    v: 1,
+    kind: "entry",
+    id: `entry:${newId()}`,
+    entry,
+    createdAt: now,
+    updatedAt: now,
+  };
+  return publishRoutineEvent(privkeyHex, pubkeyHex, payload, STREAM_EXPIRY_SECONDS);
+}
+
+/**
+ * Finish a timed session: publish ONE entry carrying the measured span.
+ * Start is local-only (no event); Stop is the only write. `note` answers
+ * the tracker's prompt (e.g. Food: "what are you eating?").
+ */
+export async function finishRoutineSession(privkeyHex, pubkeyHex, { trackerId, startAt, endAt, note } = {}) {
+  const entry = normalizeRoutineSession({ trackerId, startAt, endAt, note });
+  if (!entry) throw new Error("Session needs a start before its stop.");
   const now = Date.now();
   const payload = {
     v: 1,
