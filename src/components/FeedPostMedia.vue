@@ -223,7 +223,7 @@ onBeforeUnmount(cleanupMedia);
   display: block;
   width: 100%;
   height: 100%;
-  max-height: 420px;
+  max-height: 360px;
   object-fit: cover;
   transition: transform var(--app-dur-xslow) var(--app-ease-swift);
 }
@@ -235,7 +235,7 @@ onBeforeUnmount(cleanupMedia);
 .post-media__video {
   display: block;
   width: 100%;
-  max-height: 420px;
+  max-height: 360px;
 }
 
 .post-media__wait {
@@ -420,12 +420,6 @@ onBeforeUnmount(cleanupMedia);
 @media (pointer: coarse) {
   .post-media__action {
     min-height: var(--app-control-h);
-  }
-}
-
-@media (max-width: 30rem) {
-  .post-media__grid--many {
-    grid-template-columns: 1fr;
   }
 }
 

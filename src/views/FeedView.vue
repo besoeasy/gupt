@@ -1,10 +1,12 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useRouter, RouterLink } from "vue-router";
-import { RefreshCw, Search, Plus } from "@/icons";
+import { RefreshCw, Plus } from "@/icons";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import FeedPostCard from "@/components/FeedPostCard.vue";
+import FeedToolbar from "@/components/feed/FeedToolbar.vue";
+import { groupPostsByDay } from "@/lib/feedDays";
 import FeedPaginationSentinel from "@/components/FeedPaginationSentinel.vue";
 import { useIdentityStore } from "@/stores/identity";
 import {
@@ -30,7 +32,11 @@ const error = ref("");
 const posts = ref([]);
 const trustedPosts = ref([]);
 const searchQuery = ref("");
+const filter = ref("all");
+const syncedAt = ref(0);
 const pendingDelete = ref(null);
+
+const EXPIRING_SOON_MS = 7 * 24 * 60 * 60 * 1000;
 const summaries = ref({});
 
 const myPubkey = computed(() => identity.pubkeyHex || "");
@@ -39,13 +45,47 @@ const visiblePosts = computed(() => {
   let list = tab.value === "trusted" ? (trustedPosts.value || []) : (posts.value || []);
   if (tab.value === "mine") list = (posts.value || []).filter((p) => p && p.pubkey === myPubkey.value);
   const q = searchQuery.value.trim().toLowerCase();
-  if (!q) return list || [];
-  return (list || []).filter(
-    (p) =>
-      p &&
-      ((p.text || "").toLowerCase().includes(q) || (p.pubkey || "").toLowerCase().includes(q)),
-  );
+  if (q) {
+    list = (list || []).filter(
+      (p) =>
+        p &&
+        ((p.text || "").toLowerCase().includes(q) || (p.pubkey || "").toLowerCase().includes(q)),
+    );
+  }
+  if (filter.value === "media") {
+    list = (list || []).filter((p) => p && p.media?.length);
+  } else if (filter.value === "expiring") {
+    const now = Date.now();
+    list = (list || []).filter((p) => {
+      const exp = Number(p?.expiresAt || 0);
+      return exp > 0 && exp - now <= EXPIRING_SOON_MS;
+    });
+  }
+  return list || [];
 });
+
+const globalCount = computed(() => posts.value?.length || 0);
+const trustedCount = computed(() => trustedPosts.value?.length || 0);
+const mineCount = computed(
+  () => (posts.value || []).filter((p) => p && p.pubkey === myPubkey.value).length,
+);
+const hasActiveFilters = computed(
+  () => filter.value !== "all" || Boolean(searchQuery.value.trim()),
+);
+
+const syncedLabel = computed(() => {
+  if (!syncedAt.value) return "";
+  const diff = Date.now() - syncedAt.value;
+  if (diff < 60_000) return "just now";
+  const minutes = Math.floor(diff / 60_000);
+  return minutes < 60 ? `${minutes}m ago` : `${Math.floor(minutes / 60)}h ago`;
+});
+
+const groupedPosts = computed(() => groupPostsByDay(visiblePosts.value));
+
+function clearSearch() {
+  searchQuery.value = "";
+}
 
 function isMine(post) {
   return Boolean(myPubkey.value && post.pubkey === myPubkey.value);
@@ -185,6 +225,7 @@ async function refreshFeed() {
   try {
     const fetched = await fetchGlobalFeed();
     posts.value = Array.isArray(fetched) ? fetched : [];
+    syncedAt.value = Date.now();
     if (identity.pubkeyHex) {
       const trusted = await fetchTrustedFeed(identity.pubkeyHex).catch(() => []);
       trustedPosts.value = Array.isArray(trusted) ? trusted : [];
@@ -274,21 +315,13 @@ async function switchTab(next) {
   <div class="feed-view">
     <main class="feed-view__main">
       <header class="feed-head">
-        <div class="feed-head__identity">
-          <p class="feed-head__eyebrow">Public feed</p>
-          <h1 class="feed-head__title">
-            Feed
-            <span
-              v-if="visiblePosts?.length"
-              class="feed-head__count"
-            >
-              {{ visiblePosts?.length || 0 }}
-            </span>
-          </h1>
-          <p class="feed-head__lede">
-            Public posts with auto-expiry. Media stays encrypted, keys ride in the event.
-          </p>
-        </div>
+        <h1 class="feed-head__title">
+          <span class="feed-head__name">Feed</span>
+          <span v-if="visiblePosts?.length" class="feed-head__meta">
+            · {{ visiblePosts.length }} post{{ visiblePosts.length === 1 ? "" : "s" }}
+          </span>
+          <span v-if="syncedLabel" class="feed-head__meta">· synced {{ syncedLabel }}</span>
+        </h1>
         <div class="feed-head__actions">
           <button
             type="button"
@@ -311,56 +344,31 @@ async function switchTab(next) {
 
       <AppAlertBanner v-if="error" :message="error" />
 
-      <nav class="feed-tabs" aria-label="Feed scope">
-        <button
-          type="button"
-          class="feed-tabs__tab"
-          :class="{ 'is-active': tab === 'global' }"
-          :aria-current="tab === 'global' ? 'page' : undefined"
-          @click="switchTab('global')"
-        >
-          Global
-          <span class="feed-tabs__count">{{ posts?.length || 0 }}</span>
-        </button>
-        <button
-          type="button"
-          class="feed-tabs__tab"
-          :class="{ 'is-active': tab === 'trusted' }"
-          :aria-current="tab === 'trusted' ? 'page' : undefined"
-          @click="switchTab('trusted')"
-        >
-          Trusted
-        </button>
-        <button
-          type="button"
-          class="feed-tabs__tab"
-          :class="{ 'is-active': tab === 'mine' }"
-          :aria-current="tab === 'mine' ? 'page' : undefined"
-          @click="switchTab('mine')"
-        >
-          Mine
-        </button>
-      </nav>
-
-      <label class="feed-search">
-        <Search class="feed-search__icon" aria-hidden="true" />
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Search posts…"
-          class="feed-search__field"
-        />
-      </label>
+      <FeedToolbar
+        v-model:search-query="searchQuery"
+        v-model:filter="filter"
+        :tab="tab"
+        :global-count="globalCount"
+        :trusted-count="trustedCount"
+        :mine-count="mineCount"
+        @switch-tab="switchTab"
+      />
 
       <div v-if="isLoading" class="feed-view__status" role="status">
         <span class="feed-loading__label">Loading posts…</span>
         <div
           v-for="n in 3"
           :key="n"
-          class="feed-skeleton-card"
+          class="feed-skeleton"
           aria-hidden="true"
         >
-          <div class="skeleton-shimmer feed-skeleton__title" />
+          <div class="feed-skeleton__head">
+            <div class="skeleton-shimmer feed-skeleton__avatar" />
+            <div class="feed-skeleton__headlines">
+              <div class="skeleton-shimmer feed-skeleton__line--name" />
+              <div class="skeleton-shimmer feed-skeleton__line--sub" />
+            </div>
+          </div>
           <div class="skeleton-shimmer feed-skeleton__line" />
           <div class="skeleton-shimmer feed-skeleton__line--short" />
         </div>
@@ -370,48 +378,82 @@ async function switchTab(next) {
         v-else-if="!visiblePosts?.length"
         class="feed-empty"
       >
-        <p class="feed-empty__eyebrow">
-          {{ tab === "trusted" ? "Trusted circle" : tab === "mine" ? "Your archive" : "Empty ledger" }}
-        </p>
-        <h2 class="feed-empty__title">
-          {{
-            tab === "trusted"
-              ? "No trusted posts yet"
-              : tab === "mine"
-                ? "No posts yet"
-                : "No posts yet"
-          }}
-        </h2>
-        <p class="feed-empty__lede">
-          {{
-            tab === "trusted"
-              ? "Posts from contacts you have messaged will appear here."
-              : "Publish the first post to your relays."
-          }}
-        </p>
-        <RouterLink
-          v-if="tab !== 'trusted'"
-          to="/feed/new"
-          class="feed-action feed-action--ink feed-empty__action"
-        >
-          <Plus class="feed-action__icon" :stroke-width="2.2" />
-          <span>Create post</span>
-        </RouterLink>
+        <template v-if="hasActiveFilters">
+          <p class="feed-empty__eyebrow">No matches</p>
+          <h2 class="feed-empty__title">Nothing here</h2>
+          <p class="feed-empty__lede">
+            {{
+              searchQuery.trim()
+                ? `No posts match “${searchQuery.trim()}”.`
+                : "No posts match these filters."
+            }}
+            Try a different search or clear the filters.
+          </p>
+          <div class="feed-empty__actions">
+            <button
+              v-if="searchQuery"
+              type="button"
+              class="feed-action"
+              @click="clearSearch"
+            >
+              Clear search
+            </button>
+            <button
+              v-if="filter !== 'all'"
+              type="button"
+              class="feed-action feed-action--ink"
+              @click="filter = 'all'"
+            >
+              Clear filters
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <p class="feed-empty__eyebrow">
+            {{ tab === "trusted" ? "Trusted circle" : tab === "mine" ? "Your archive" : "Empty ledger" }}
+          </p>
+          <h2 class="feed-empty__title">
+            {{ tab === "trusted" ? "No trusted posts yet" : "No posts yet" }}
+          </h2>
+          <p class="feed-empty__lede">
+            {{
+              tab === "trusted"
+                ? "Posts from contacts you have messaged will appear here."
+                : "Publish the first post to your relays."
+            }}
+          </p>
+          <RouterLink
+            v-if="tab !== 'trusted'"
+            to="/feed/new"
+            class="feed-action feed-action--ink feed-empty__action"
+          >
+            <Plus class="feed-action__icon" :stroke-width="2.2" />
+            <span>Create post</span>
+          </RouterLink>
+        </template>
       </div>
 
       <div v-else class="feed-view__list">
-        <FeedPostCard
-          v-for="post in visiblePosts"
-          :key="post.eventId"
-          :post="post"
-          :mine="isMine(post)"
-          :comment-count="commentCountFor(post)"
-          :reaction-counts="summaryFor(post).counts"
-          :my-reaction="summaryFor(post).myReaction"
-          @open="openPost"
-          @delete="askDelete"
-          @react="handleReact"
-        />
+        <template
+          v-for="group in groupedPosts"
+          :key="group.key"
+        >
+          <div class="feed-day">
+            <span>{{ group.label }}</span>
+          </div>
+          <FeedPostCard
+            v-for="post in group.posts"
+            :key="post.eventId"
+            :post="post"
+            :mine="isMine(post)"
+            :comment-count="commentCountFor(post)"
+            :reaction-counts="summaryFor(post).counts"
+            :my-reaction="summaryFor(post).myReaction"
+            @open="openPost"
+            @delete="askDelete"
+            @react="handleReact"
+          />
+        </template>
 
         <FeedPaginationSentinel
           v-if="visiblePosts?.length"
@@ -443,103 +485,100 @@ async function switchTab(next) {
 
 .feed-view__main {
   width: 100%;
-  max-width: 72rem;
+  max-width: 46rem;
   margin-inline: auto;
-  padding: 1.5rem 1rem;
+  padding: 1.25rem 1rem 3rem;
 }
 
 .feed-view__main > :not(:last-child) {
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .feed-view__status > :not(:last-child) {
   margin-bottom: 0.75rem;
 }
 
-.feed-view__list > :not(:last-child) {
-  margin-bottom: 1.25rem;
+.feed-skeleton {
+  padding: 1rem 0.125rem 1.125rem;
+  border-bottom: 1px solid var(--app-border);
 }
 
-.feed-skeleton-card {
-  padding: 1rem;
-  border: 1px solid var(--app-border-quiet);
-  border-radius: 18px;
-  background: var(--app-surface-inset);
+.feed-skeleton__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 0.75rem;
 }
 
-.feed-skeleton-card > :not(:last-child) {
-  margin-bottom: 0.5rem;
+.feed-skeleton__avatar {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
 }
 
-.feed-skeleton__title {
-  width: 12rem;
-  height: 1rem;
+.feed-skeleton__headlines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.feed-skeleton__line--name {
+  width: 10rem;
+  height: 0.75rem;
+}
+
+.feed-skeleton__line--sub {
+  width: 7rem;
+  height: 0.625rem;
 }
 
 .feed-skeleton__line {
   width: 100%;
   height: 0.75rem;
+  margin-left: 39px;
 }
 
 .feed-skeleton__line--short {
-  width: 80%;
+  width: 72%;
   height: 0.75rem;
+  margin-top: 0.5rem;
+  margin-left: 39px;
 }
 
 .feed-head {
   display: flex;
-  flex-direction: column;
-  gap: var(--app-space-5);
-  padding-bottom: var(--app-space-6);
-  border-bottom: 1px solid var(--app-border);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-4);
+  padding-bottom: var(--app-space-3);
   animation: ledger-rise 480ms var(--app-ease-emphasized) both;
-}
-.feed-head__identity {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-2);
-  min-width: 0;
-}
-.feed-head__eyebrow {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  line-height: 1.4;
-  text-transform: uppercase;
-  color: var(--app-muted-2);
 }
 .feed-head__title {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--app-space-3);
+  gap: 0.35em;
   margin: 0;
-  font-size: var(--app-text-display);
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--app-text-label);
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: var(--app-tracking-display);
+  letter-spacing: var(--app-tracking-label);
+  line-height: 1.4;
+  text-transform: uppercase;
   color: var(--app-text);
 }
-.feed-head__count {
-  font-family: var(--font-mono);
-  font-size: 11px;
+.feed-head__name {
+  color: var(--app-text);
+}
+.feed-head__meta {
   font-weight: 500;
-  letter-spacing: 0.04em;
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
-}
-.feed-head__count::before {
-  content: "·";
-  margin-right: var(--app-space-2);
-  color: var(--app-border-strong);
-}
-.feed-head__lede {
-  max-width: 56ch;
-  margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
-  color: var(--app-muted);
+  white-space: nowrap;
 }
 .feed-head__actions {
   display: flex;
@@ -585,88 +624,26 @@ async function switchTab(next) {
 .feed-action__icon--spin {
   animation: spin 1s linear infinite;
 }
-.feed-tabs {
+.feed-day {
   display: flex;
-  align-items: stretch;
-  gap: var(--app-space-6);
-  border-bottom: 1px solid var(--app-border);
-}
-.feed-tabs__tab {
-  position: relative;
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 12px 0;
-  border: 0;
-  background: none;
+  gap: var(--app-space-3);
+  margin: var(--app-space-5) 0 var(--app-space-1);
   font-family: var(--font-mono);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
-  cursor: pointer;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
-.feed-tabs__tab::after {
+.feed-day:first-child {
+  margin-top: var(--app-space-3);
+}
+.feed-day::after {
   content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
+  flex: 1;
   height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--app-dur-base) var(--app-ease-emphasized);
-}
-.feed-tabs__tab.is-active {
-  color: var(--app-text);
-}
-.feed-tabs__tab.is-active::after {
-  transform: scaleX(1);
-  animation: ledger-draw var(--app-dur-slow) var(--app-ease-emphasized) both;
-}
-.feed-tabs__count {
-  font-size: 10px;
-  color: var(--app-muted-2);
-  font-variant-numeric: tabular-nums;
-}
-.feed-tabs__tab.is-active .feed-tabs__count {
-  color: var(--app-muted);
-}
-.feed-search {
-  position: relative;
-  display: block;
-}
-.feed-search__icon {
-  position: absolute;
-  top: 50%;
-  left: 14px;
-  width: 14px;
-  height: 14px;
-  transform: translateY(-50%);
-  color: var(--app-muted-2);
-  pointer-events: none;
-}
-.feed-search__field {
-  width: 100%;
-  height: 40px;
-  padding: 0 16px 0 38px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: transparent;
-  font-size: var(--app-text-body);
-  color: var(--app-text);
-  transition: border-color var(--app-dur-fast) var(--app-ease-standard), box-shadow var(--app-dur-fast) var(--app-ease-standard);
-}
-.feed-search__field::placeholder {
-  color: var(--app-muted-2);
-}
-.feed-search__field:focus-visible {
-  outline: 2px solid transparent;
-  border-color: var(--app-border-strong);
-  box-shadow: var(--app-focus-ring);
+  background: var(--app-border);
 }
 .feed-empty {
   display: flex;
@@ -705,6 +682,13 @@ async function switchTab(next) {
 .feed-empty__action {
   margin-top: var(--app-space-3);
 }
+.feed-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--app-space-2);
+  margin-top: var(--app-space-3);
+}
 .feed-loading__label {
   position: absolute;
   width: 1px;
@@ -720,33 +704,14 @@ async function switchTab(next) {
   .feed-view__main {
     padding-inline: 1.5rem;
   }
-
-  .feed-head {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--app-space-6);
-  }
   .feed-head__actions {
     flex-shrink: 0;
-    padding-bottom: 2px;
   }
 }
-@media (min-width: 64rem) {
-  .feed-view__main {
-    padding-inline: 2rem;
-  }
-}
-
-@media (max-width: 26rem) {
-  .feed-head {
-    padding-bottom: var(--app-space-5);
-  }
-  .feed-head__title {
-    font-size: 26px;
-  }
-  .feed-tabs {
-    gap: var(--app-space-5);
+@media (max-width: 30rem) {
+  .feed-skeleton__line,
+  .feed-skeleton__line--short {
+    margin-left: 0;
   }
 }
 @media (hover: hover) {
@@ -759,23 +724,17 @@ async function switchTab(next) {
     background: color-mix(in oklab, var(--app-text) 86%, transparent);
     color: var(--app-bg);
   }
-  .feed-tabs__tab:hover {
-    color: var(--app-text);
-  }
 }
 @media (pointer: coarse) {
   .feed-action {
     min-height: var(--app-touch-h);
   }
-  .feed-tabs__tab {
-    min-height: var(--app-touch-h);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .feed-head, .feed-empty, .feed-tabs__tab.is-active::after {
+  .feed-head, .feed-empty {
     animation: none;
   }
-  .feed-action, .feed-tabs__tab, .feed-tabs__tab::after, .feed-search__field {
+  .feed-action {
     transition: none;
   }
 }

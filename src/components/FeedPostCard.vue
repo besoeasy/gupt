@@ -93,6 +93,11 @@ const expiryLabel = computed(() => {
   return `Expires ${new Date(exp).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 });
 
+const expiryUrgent = computed(() => {
+  const exp = Number(props.post.expiresAt || 0);
+  return exp > 0 && exp - Date.now() <= 48 * 60 * 60 * 1000;
+});
+
 function openThread() {
   emit("open", props.post);
 }
@@ -129,7 +134,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <article class="post-card" @click="openThread">
+  <article class="post-card">
     <header class="post-card__head">
       <div class="post-card__avatar" @click="openProfile">
         <RoboAvatar
@@ -160,15 +165,21 @@ onMounted(() => {
             {{ copied ? "copied!" : shortPubkey(post.pubkey) }}
           </button>
           <span class="post-card__sep" aria-hidden="true">·</span>
-          <time class="post-card__time" :title="fullDate(post.createdAt)">{{
-            timeAgo(post.createdAt)
-          }}</time>
+          <button
+            type="button"
+            class="post-card__time"
+            :title="fullDate(post.createdAt)"
+            @click="openThread"
+          >
+            {{ timeAgo(post.createdAt) }}
+          </button>
         </div>
       </div>
 
       <span
         v-if="expiryLabel"
         class="post-card__expiry"
+        :class="{ 'post-card__expiry--urgent': expiryUrgent }"
         :title="post.expiresAt ? fullDate(post.expiresAt) : ''"
       >
         <Clock class="post-card__expiry-icon" :stroke-width="1.8" aria-hidden="true" />
@@ -190,24 +201,26 @@ onMounted(() => {
       </button>
     </div>
 
-    <FeedPostMedia v-if="mediaList.length" :post="post" :media-list="mediaList" />
+    <FeedPostMedia
+      v-if="mediaList.length"
+      class="post-card__media"
+      :post="post"
+      :media-list="mediaList"
+    />
 
-    <div class="post-card__reactions" @click.stop>
-      <FeedReactionBar
-        :counts="reactionCounts"
-        :my-reaction="myReaction"
-        :disabled="reactionsDisabled"
-        @react="(emoji) => emit('react', { post, emoji })"
-      />
-    </div>
-
-    <footer class="post-card__foot" @click.stop>
+    <footer class="post-card__foot">
       <div class="post-card__foot-left">
         <button type="button" class="post-card__action" @click="openThread">
           <MessageCircle class="post-card__action-icon" :stroke-width="1.8" aria-hidden="true" />
           <span v-if="commentCount">{{ commentCount }} {{ commentCount === 1 ? "comment" : "comments" }}</span>
           <span v-else>Comment</span>
         </button>
+        <FeedReactionBar
+          :counts="reactionCounts"
+          :my-reaction="myReaction"
+          :disabled="reactionsDisabled"
+          @react="(emoji) => emit('react', { post, emoji })"
+        />
         <span v-if="mediaList.length" class="post-card__count">
           <Images class="post-card__action-icon" :stroke-width="1.8" aria-hidden="true" />
           <span>{{ mediaList.length }}</span>
@@ -215,7 +228,6 @@ onMounted(() => {
       </div>
 
       <div v-if="mine" class="post-card__foot-right">
-        <span class="post-card__you post-card__you--quiet">Your post</span>
         <button
           type="button"
           class="post-card__action post-card__action--danger"
@@ -225,7 +237,6 @@ onMounted(() => {
           <span>Delete</span>
         </button>
       </div>
-      <span v-else class="post-card__note">Public · auto-expires</span>
     </footer>
   </article>
 </template>
@@ -239,16 +250,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-3);
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background-color: var(--app-surface);
-  cursor: pointer;
+  padding: var(--app-space-4) var(--app-space-1) var(--app-space-5);
+  border-bottom: 1px solid var(--app-border);
+  background-color: transparent;
   animation: ledger-rise 440ms var(--app-ease-emphasized) backwards;
-  transition:
-    border-color var(--app-dur-base) var(--app-ease-standard),
-    background-color var(--app-dur-base) var(--app-ease-standard),
-    transform var(--app-dur-base) var(--app-ease-swift);
+  transition: background-color var(--app-dur-base) var(--app-ease-standard);
 }
 
 .post-card__head {
@@ -313,11 +319,6 @@ onMounted(() => {
   color: var(--app-success);
 }
 
-.post-card__you--quiet {
-  border-color: var(--app-border);
-  color: var(--app-muted-2);
-}
-
 .post-card__meta {
   flex-shrink: 0;
   font-size: 11px;
@@ -342,7 +343,8 @@ onMounted(() => {
   color: var(--app-muted-2);
 }
 
-.post-card__pubkey {
+.post-card__pubkey,
+.post-card__time {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -362,12 +364,20 @@ onMounted(() => {
   gap: 5px;
   flex-shrink: 0;
   margin-left: auto;
+  padding: 3px 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--app-muted-2);
+  color: var(--app-muted);
   white-space: nowrap;
+}
+.post-card__expiry--urgent {
+  border-color: color-mix(in oklab, var(--app-danger) 45%, transparent);
+  background: color-mix(in oklab, var(--app-danger) 8%, transparent);
+  color: var(--app-danger);
 }
 
 .post-card__expiry-icon {
@@ -379,6 +389,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-1);
+  margin-left: 39px;
+}
+.post-card__media {
+  display: block;
+  margin-left: 39px;
 }
 
 .post-card__text {
@@ -414,19 +429,14 @@ onMounted(() => {
   transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.post-card__reactions {
-  padding-top: var(--app-space-3);
-  border-top: 1px solid var(--app-border);
-}
-
 .post-card__foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--app-space-2) var(--app-space-4);
-  padding-top: var(--app-space-3);
-  border-top: 1px solid var(--app-border);
+  margin-left: 39px;
+  padding-top: var(--app-space-1);
 }
 
 .post-card__foot-left,
@@ -479,14 +489,6 @@ onMounted(() => {
   color: var(--app-muted-2);
 }
 
-.post-card__note {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
 .post-card__action:focus-visible,
 .post-card__name:focus-visible,
 .post-card__pubkey:focus-visible,
@@ -497,9 +499,7 @@ onMounted(() => {
 
 @media (hover: hover) {
   .post-card:hover {
-    border-color: var(--app-border-strong);
-    background-color: var(--app-surface-raised);
-    transform: translateY(-1px);
+    background-color: var(--app-surface-soft);
   }
 
   .post-card__name:hover,
@@ -526,11 +526,13 @@ onMounted(() => {
 
 @media (max-width: 30rem) {
   .post-card {
-    padding: var(--app-space-4);
+    padding: var(--app-space-4) 0 var(--app-space-5);
   }
 
-  .post-card__expiry {
-    display: none;
+  .post-card__body,
+  .post-card__media,
+  .post-card__foot {
+    margin-left: 0;
   }
 }
 
@@ -538,10 +540,6 @@ onMounted(() => {
   .post-card {
     animation: none;
     transition: none;
-  }
-
-  .post-card:hover {
-    transform: none;
   }
 }
 </style>
