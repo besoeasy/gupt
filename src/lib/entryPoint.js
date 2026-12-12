@@ -44,3 +44,45 @@ export function takePendingRoute() {
     return "";
   }
 }
+
+export const HOME_PATH = "/home";
+
+/**
+ * Landing pages are not destinations worth resuming. Bare `/chat` is the old
+ * default landing: a restored `#/chat` hash or a vault lock while sitting in
+ * the inbox both bounce through login with `?next=/chat`, and resuming that
+ * put every such login back in chat instead of on /home. A specific
+ * conversation (`/chat/dm:…`, `/chat/group:…`) is a real deep link and still
+ * resumes; only the bare inbox, `/` and `/home` itself normalise to /home.
+ */
+const LANDING_PATHS = new Set(["/", HOME_PATH, "/chat"]);
+
+function pathnameOf(path) {
+  const raw = String(path || "");
+  const cut = raw.search(/[?#]/);
+  const pathname = cut === -1 ? raw : raw.slice(0, cut);
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}
+
+function isLandingPath(path) {
+  return LANDING_PATHS.has(pathnameOf(path));
+}
+
+/**
+ * Where to land once an account exists. Honours the `?next=` bounce the guard
+ * added, but only for internal paths — anything else falls back to the entry
+ * point remembered when login was forced, then to /home. Landing paths
+ * (`/`, `/home`, bare `/chat`) always resolve to /home. A remembered route is
+ * consumed exactly once either way, so a stale one can never redirect a
+ * later login.
+ */
+export function resumeTarget(query) {
+  const next = String(query?.next || "");
+  if (validTarget(next)) {
+    takePendingRoute();
+    return isLandingPath(next) ? HOME_PATH : next;
+  }
+  const pending = takePendingRoute();
+  if (pending && !isLandingPath(pending)) return pending;
+  return HOME_PATH;
+}

@@ -2,29 +2,16 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import { getActivePinia } from "pinia";
 import { resolveRouteTransition } from "@/composables/useRouteTransition";
 import { confirmNavigation } from "@/composables/useDirtyGuard";
-import { rememberPendingRoute, takePendingRoute } from "@/lib/entryPoint";
+import { rememberPendingRoute } from "@/lib/entryPoint";
 import { hasStoredAccount, useIdentityStore } from "@/stores/identity";
 
-const WELCOME_PATHS = ["/welcome", "/welcome/secret", "/welcome/file"];
-
-function isWelcomePath(path) {
-  return WELCOME_PATHS.includes(path);
-}
+// The post-login landing decision lives in entryPoint (pure and unit-tested
+// there); re-exported so views keep importing it from the router.
+export { resumeTarget } from "@/lib/entryPoint";
 
 /** No account in this browser? Send them to /welcome instead of the app. */
 function homeForAccount() {
   return hasStoredAccount() ? "/home" : "/welcome";
-}
-
-/**
- * Where to land once an account exists. Honours the `?next=` bounce the guard
- * added, but only for internal paths — anything else falls back to the entry
- * point remembered when login was forced, then to /home via /.
- */
-export function resumeTarget(query) {
-  const next = String(query?.next || "");
-  if (next.startsWith("/") && !next.startsWith("//") && !isWelcomePath(next)) return next;
-  return takePendingRoute() || "/";
 }
 
 const router = createRouter({
