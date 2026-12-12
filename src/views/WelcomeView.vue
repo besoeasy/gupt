@@ -258,7 +258,7 @@ async function submit() {
             @click="goNext"
           >
             {{ busy
-              ? "Deriving Argon2id key in memory…"
+              ? "Unlocking your account… This can take a few seconds."
               : isLast
                 ? "Sign in"
                 : "Continue" }}

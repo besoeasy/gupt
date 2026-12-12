@@ -117,7 +117,7 @@ function sanitizeLiveFields({ title, username, email, password, uris, totp, note
   const totpRaw = String(totp || "").trim();
   const resolvedTotp = normalizeTotpSecret(totpRaw);
   if (totpRaw && !resolvedTotp) {
-    throw new Error("Invalid TOTP secret — use a Base32 secret (A–Z, 2–7).");
+    throw new Error("That verification key is not valid. Paste the key from your authenticator app (letters A to Z and numbers 2 to 7).");
   }
 
   return {

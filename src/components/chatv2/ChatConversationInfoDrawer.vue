@@ -184,7 +184,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
             aria-hidden="true"
           />
           <Copy v-else class="drawer__copy-icon" :stroke-width="1.9" aria-hidden="true" />
-          <span>{{ copiedKey ? "Public key copied" : "Copy Ed25519 pubkey" }}</span>
+          <span>{{ copiedKey ? "Public key copied" : "Copy public key" }}</span>
         </button>
 
         <div v-if="!isGroup && peerPubkey" class="drawer__actions">

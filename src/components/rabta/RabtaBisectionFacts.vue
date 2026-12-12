@@ -8,75 +8,75 @@ const rabtaSync = useRabtaSyncStore();
     <div class="mesh-bisection__head">
       <div class="mesh-bisection__title">
         <span class="mesh-bisection__dot" aria-hidden="true" />
-        Sequential ID repair active
+        Repairing missing copies
       </div>
-      <span class="mesh-bisection__mode">cursor-paginated inventory</span>
+      <span class="mesh-bisection__mode">Checking in parts</span>
     </div>
 
     <dl class="mesh-facts">
       <div
         class="mesh-fact"
-        :title="`${rabtaSync.repair?.rangesCompleted || 0} time ranges fully inventoried`"
+        :title="`${rabtaSync.repair?.rangesCompleted || 0} time periods fully checked`"
       >
-        <dt>Ranges audited</dt>
+        <dt>Periods checked</dt>
         <dd>{{ rabtaSync.repair?.rangesCompleted || 0 }}</dd>
       </div>
       <div
         class="mesh-fact"
-        :title="`${rabtaSync.repair?.inventoryPages || 0} cursor pages read`"
+        :title="`${rabtaSync.repair?.inventoryPages || 0} batches read`"
       >
-        <dt>Pages read</dt>
+        <dt>Batches read</dt>
         <dd>{{ rabtaSync.repair?.inventoryPages || 0 }}</dd>
       </div>
       <div
         class="mesh-fact"
-        :title="`${rabtaSync.repair?.missingEvents || 0} missing event copies found`"
+        :title="`${rabtaSync.repair?.missingEvents || 0} missing copies found`"
       >
-        <dt>Missing copies</dt>
+        <dt>Missing copies found</dt>
         <dd>{{ rabtaSync.repair?.missingEvents || 0 }}</dd>
       </div>
       <div
         class="mesh-fact"
-        :title="`${rabtaSync.repair?.repairsAttempted || 0} sequential POST attempts this round`"
+        :title="`${rabtaSync.repair?.repairsAttempted || 0} repair tries this round`"
       >
-        <dt>POST attempts</dt>
+        <dt>Repair tries</dt>
         <dd>{{ rabtaSync.repair?.repairsAttempted || 0 }}</dd>
       </div>
       <div
         class="mesh-fact"
-        :title="`${rabtaSync.repair?.pendingRepairs || 0} missing event/relay pairs waiting for retry`"
+        :title="`${rabtaSync.repair?.pendingRepairs || 0} missing copies waiting to be repaired`"
       >
-        <dt>Retry queue</dt>
+        <dt>Waiting to repair</dt>
         <dd>{{ rabtaSync.repair?.pendingRepairs || 0 }}</dd>
       </div>
       <div
         v-if="rabtaSync.repair?.incompleteRelays > 0"
         class="mesh-fact mesh-fact--warning"
-        :title="`${rabtaSync.repair?.incompleteRelays || 0} relay inventories were incomplete and will be revisited`"
+        :title="`${rabtaSync.repair?.incompleteRelays || 0} servers were not fully checked and will be checked again`"
       >
-        <dt>Incomplete scans</dt>
+        <dt>Not fully checked</dt>
         <dd>{{ rabtaSync.repair?.incompleteRelays || 0 }}</dd>
       </div>
       <div
         class="mesh-fact"
-        :title="`${rabtaSync.repair?.blobsSkippedQuota || 0} blobs quota protected`"
+        :title="`${rabtaSync.repair?.blobsSkippedQuota || 0} files kept safe because a server is full`"
       >
-        <dt>Quota safe</dt>
+        <dt>Kept safe (server full)</dt>
         <dd>{{ rabtaSync.repair?.blobsSkippedQuota || 0 }}</dd>
       </div>
       <div
         class="mesh-fact"
-        :title="`${rabtaSync.repair?.blobsResumed || 0} blob transfers resumed via HTTP Range`"
+        :title="`${rabtaSync.repair?.blobsResumed || 0} file downloads continued where they left off`"
       >
-        <dt>Range resumed</dt>
+        <dt>Downloads continued</dt>
         <dd>{{ rabtaSync.repair?.blobsResumed || 0 }}</dd>
       </div>
       <div
         v-if="rabtaSync.repair?.batteryBackoffs > 0"
         class="mesh-fact mesh-fact--warning"
-        :title="`${rabtaSync.repair?.batteryBackoffs} sync queries backed off for constrained battery`"
+        :title="`${rabtaSync.repair?.batteryBackoffs} checks paused to save battery`"
       >
-        <dt>Battery backoff</dt>
+        <dt>Paused to save battery</dt>
         <dd>{{ rabtaSync.repair?.batteryBackoffs }}</dd>
       </div>
     </dl>

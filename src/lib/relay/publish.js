@@ -15,7 +15,7 @@ export async function publish(event, _peerPubkey = null, options = {}) {
   const results = await publishToRelays(relays, event);
   const anyOk = Object.values(results).some((r) => r.ok);
   if (!anyOk) {
-    throw new Error("Failed to publish to any Rabta relay.");
+    throw new Error("We could not send this to any server. Please check your connection and try again.");
   }
   return event;
 }
@@ -46,7 +46,7 @@ export async function publishToRelays(relays, event) {
 
   const anyOk = Object.values(response).some((r) => r.ok);
   if (!anyOk) {
-    throw new Error("Failed to publish to any Rabta relay.");
+    throw new Error("We could not send this to any server. Please check your connection and try again.");
   }
 
   return response;

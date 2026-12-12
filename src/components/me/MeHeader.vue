@@ -51,7 +51,7 @@ const emit = defineEmits(["copy-pubkey", "copy-profile-link"]);
       >
         <Check v-if="pubkeyCopied" class="me-view__check" :stroke-width="2.5" />
         <Copy v-else class="me-view__copy" :stroke-width="2" />
-        <span>{{ pubkeyCopied ? "Copied" : "Copy Key" }}</span>
+        <span>{{ pubkeyCopied ? "Copied" : "Copy public key" }}</span>
       </button>
       <button
         v-if="profileLink"
