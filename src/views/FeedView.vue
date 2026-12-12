@@ -485,9 +485,9 @@ async function switchTab(next) {
 
 .feed-view__main {
   width: 100%;
-  max-width: 46rem;
+  max-width: 72rem;
   margin-inline: auto;
-  padding: 1.25rem 1rem 3rem;
+  padding: var(--app-space-6) var(--app-space-4) 3rem;
 }
 
 .feed-view__main > :not(:last-child) {
@@ -701,9 +701,6 @@ async function switchTab(next) {
   border: 0;
 }
 @media (min-width: 40rem) {
-  .feed-view__main {
-    padding-inline: 1.5rem;
-  }
   .feed-head__actions {
     flex-shrink: 0;
   }
