@@ -13,6 +13,7 @@ export { default as ChartColumn } from "./ChartColumn.vue";
 export { default as Check } from "./Check.vue";
 export { default as CheckCheck } from "./CheckCheck.vue";
 export { default as ChevronDown } from "./ChevronDown.vue";
+export { default as ChevronLeft } from "./ChevronLeft.vue";
 export { default as ChevronRight } from "./ChevronRight.vue";
 export { default as ChevronUp } from "./ChevronUp.vue";
 export { default as CircleAlert } from "./CircleAlert.vue";
