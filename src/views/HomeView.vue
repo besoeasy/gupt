@@ -78,7 +78,7 @@ const greeting = computed(() => {
 
 // Shortcuts onto the home page, grouped by kind: talking (chat, contacts,
 // feed), your personal items (notes, passwords, bookmarks, tasks, routine),
-// identity & automation, app setup (settings, sync, theme), and the project
+// identity & automation, app setup (settings, sync), and the project
 // itself (GitHub, donations).
 const sections = [
   { label: "Communication", items: [] },
@@ -202,16 +202,6 @@ sections[3].items.push(
     cta: "Open sync",
     syncStatus: true,
   },
-  {
-    name: "Theme",
-    description: "Light or dark, whichever suits the room.",
-    icon: Moon,
-    accent: "var(--app-primary)",
-    cta: "Switch theme",
-    themeToggle: true,
-    action: true,
-    onAction: () => theme.toggle(),
-  },
 );
 
 sections[4].items.push(
@@ -250,6 +240,23 @@ for (const section of sections) {
           Signed in on this device. Everything below is yours — jump back into
           a conversation or pick up where you left off.
         </p>
+        <template #actions>
+          <button
+            type="button"
+            class="home-theme-toggle"
+            :aria-pressed="theme.isDark"
+            :aria-label="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+            @click="theme.toggle()"
+          >
+            <component
+              :is="theme.isDark ? Moon : Sun"
+              class="home-theme-toggle__icon"
+              :stroke-width="1.8"
+              aria-hidden="true"
+            />
+            <span>{{ theme.isDark ? "Dark" : "Light" }}</span>
+          </button>
+        </template>
       </PageHeader>
 
       <section
@@ -260,25 +267,19 @@ for (const section of sections) {
         <h2 class="home-section__label">{{ section.label }}</h2>
         <div class="home-grid">
           <component
-            :is="shortcut.external ? 'a' : shortcut.action ? 'button' : RouterLink"
+            :is="shortcut.external ? 'a' : RouterLink"
             v-for="(shortcut, index) in section.items"
             :key="shortcut.name"
             v-bind="
               shortcut.external
                 ? { href: shortcut.href, target: '_blank', rel: 'noopener noreferrer' }
-                : shortcut.action
-                  ? { type: 'button' }
-                  : { to: shortcut.to }
+                : { to: shortcut.to }
             "
             :aria-label="
               shortcut.external
                 ? `${shortcut.name}. ${shortcut.description} ${shortcut.cta} (opens in a new tab)`
-                : shortcut.action
-                  ? `${shortcut.name}. ${shortcut.description} ${shortcut.cta}`
-                  : undefined
+                : undefined
             "
-            :aria-pressed="shortcut.action ? (shortcut.themeToggle ? theme.isDark : undefined) : undefined"
-            @click="shortcut.action && shortcut.onAction?.()"
             :style="{
               '--accent': shortcut.accent,
               '--app-item-delay': `${sections.slice(0, sectionIndex).reduce((sum, s) => sum + s.items.length, 0) * 40 + index * 40 + 80}ms`,
@@ -301,17 +302,12 @@ for (const section of sections) {
                 <span aria-hidden="true">·</span>
                 <span>{{ syncSummary }}</span>
               </p>
-              <p v-else-if="shortcut.themeToggle" class="home-sync__summary">
-                <span class="home-sync__state" aria-live="polite">{{ theme.isDark ? "Dark" : "Light" }}</span>
-                <span aria-hidden="true">·</span>
-                <span>Tap to switch</span>
-              </p>
             </div>
 
             <span class="home-row__side">
               <component
-                v-if="shortcut.syncStatus || shortcut.themeToggle || shortcut.heart"
-                :is="shortcut.themeToggle ? (theme.isDark ? Sun : Moon) : shortcut.icon"
+                v-if="shortcut.syncStatus || shortcut.heart"
+                :is="shortcut.icon"
                 class="home-row__state-icon"
                 :class="{
                   'home-row__state-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
@@ -364,6 +360,53 @@ for (const section of sections) {
   font-size: var(--app-text-body);
   line-height: 1.7;
   color: var(--app-muted);
+}
+
+/* Lightweight theme toggle in the page header: flat square chip with
+   the current mode named, icon showing the active state. */
+.home-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--app-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color var(--app-dur-fast) var(--app-ease-standard),
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-theme-toggle__icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform var(--app-dur-base) var(--app-ease-spring);
+}
+
+.home-theme-toggle:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .home-theme-toggle:hover {
+    border-color: var(--app-primary);
+    background: var(--app-surface-raised);
+    color: var(--app-text);
+  }
+
+  .home-theme-toggle:hover .home-theme-toggle__icon {
+    transform: rotate(-12deg);
+  }
 }
 
 .home-section {
@@ -668,6 +711,8 @@ for (const section of sections) {
     animation: none;
   }
 
+  .home-theme-toggle,
+  .home-theme-toggle__icon,
   .home-row,
   .home-row::before,
   .home-row__body,
