@@ -56,7 +56,8 @@ const isFullHeightRoute = computed(() => isCallRoute.value || isChatViewRoute.va
 
 const showNavbar = computed(() => {
   if (isCallRoute.value) return false;
-  return true;
+  // On /home itself a back-to-home bar has nowhere to go.
+  return route.path !== "/home";
 });
 
 const showCallPiP = computed(() => {
