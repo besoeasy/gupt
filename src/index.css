@@ -428,6 +428,8 @@
   --app-row-h: 56px;
   --app-control-h: 34px;
   --app-touch-h: 44px;
+  /* Every routed view caps its column here, aligned with the navbar. */
+  --app-content-max: 72rem;
   --app-focus-ring: 0 0 0 2px color-mix(in srgb, var(--app-primary) 55%, transparent);
   --app-glow-amber: 0 0 7px color-mix(in srgb, var(--app-warning) 55%, transparent);
   --app-glow-primary: 0 0 18px color-mix(in srgb, var(--app-primary) 35%, transparent);

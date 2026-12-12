@@ -378,7 +378,7 @@ function navigateTo(targetPath) {
   align-items: center;
   gap: 2px;
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   margin-inline: auto;
   padding-inline: var(--app-space-3);
   animation: ledger-fade var(--app-dur-slow) var(--app-ease-standard) both;

@@ -307,7 +307,7 @@ async function submit() {
 .welcome__main {
   position: relative;
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-8) var(--app-space-4) var(--app-space-8);
 }

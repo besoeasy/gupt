@@ -241,7 +241,7 @@ onUnmounted(() => {
 
 .hotlink__inner {
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
 }
 
 .hotlink-card {

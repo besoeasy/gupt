@@ -207,7 +207,7 @@ function handleSelect(conv) {
 
 .chat-sidebar__content {
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   margin-inline: auto;
   padding: 1.5rem 1rem;
 }
