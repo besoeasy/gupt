@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 20;
   width: 100%;
-  max-width: 60rem;
+  max-width: 72rem;
   margin-inline: auto;
   padding-inline: var(--app-space-4);
 }

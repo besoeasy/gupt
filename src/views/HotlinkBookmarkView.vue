@@ -241,13 +241,16 @@ onUnmounted(() => {
 
 .hotlink__inner {
   width: 100%;
-  max-width: 26rem;
+  max-width: 72rem;
 }
 
 .hotlink-card {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-3);
+  width: 100%;
+  max-width: 26rem;
+  margin-inline: auto;
   padding: var(--app-space-5);
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);

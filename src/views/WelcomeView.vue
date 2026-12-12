@@ -307,7 +307,7 @@ async function submit() {
 .welcome__main {
   position: relative;
   width: 100%;
-  max-width: 33rem;
+  max-width: 72rem;
   margin-inline: auto;
   padding: var(--app-space-8) var(--app-space-4) var(--app-space-8);
 }
@@ -397,7 +397,10 @@ async function submit() {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-4);
+  width: 100%;
+  max-width: 33rem;
   margin-top: var(--app-space-6);
+  margin-inline: auto;
 }
 
 .welcome__card {
