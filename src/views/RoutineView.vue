@@ -1,0 +1,938 @@
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import {
+  Activity,
+  Bath,
+  Clock,
+  Droplets,
+  EyeOff,
+  Eye,
+  Lotus,
+  Moon,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Trash2,
+  Utensils,
+  X,
+} from "@/icons";
+import AppAlertBanner from "@/components/AppAlertBanner.vue";
+import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
+import PageHeader from "@/components/PageHeader.vue";
+import { useIdentityStore } from "@/stores/identity";
+import { splitRoutineItems } from "@/lib/routine";
+import {
+  getRoutineCached,
+  fetchRoutine,
+  saveRoutineEntry,
+  deleteRoutineItem,
+  saveRoutineTracker,
+  visibleTrackers,
+  routineTrackers,
+  entriesForDay,
+  dayTotal,
+  dayGoalMet,
+  routineStreak,
+  routineAverage,
+  routineWeeklyChart,
+  startOfRoutineDay,
+  toRoutineDateTimeLocalValue,
+  formatRoutineValue,
+  routineSearchText,
+} from "@/lib/routine";
+
+const identity = useIdentityStore();
+
+const PRESET_ICONS = {
+  "preset:bath": Bath,
+  "preset:water": Droplets,
+  "preset:food": Utensils,
+  "preset:sleep": Moon,
+  "preset:meditation": Lotus,
+};
+
+const TYPE_LABELS = {
+  count: "Count",
+  duration: "Duration",
+  scale: "Score 1–5",
+  boolean: "Yes / no",
+  window: "Time window",
+  text: "Note",
+};
+
+const isLoading = ref(true);
+const isRefreshing = ref(false);
+const items = ref([]);
+const error = ref("");
+const searchQuery = ref("");
+const selectedDay = ref(startOfRoutineDay(Date.now()));
+const busyTracker = ref("");
+const pendingDeleteEntry = ref(null);
+const pendingDeleteTracker = ref(null);
+
+const draftOpen = ref(false);
+const draftTracker = ref(null);
+const draftValue = ref("");
+const draftNote = ref("");
+const draftStart = ref("");
+const draftEnd = ref("");
+const draftError = ref("");
+
+const showManager = ref(false);
+const trackerFormOpen = ref(false);
+const editingTracker = ref(null);
+const trackerForm = ref({ name: "", type: "count", unit: "", goal: "" });
+const trackerFormError = ref("");
+
+const definitions = computed(() => splitItems.value.trackers);
+const allTrackers = computed(() => routineTrackers(definitions.value));
+const visible = computed(() => visibleTrackers(definitions.value));
+
+const splitItems = computed(() => splitRoutineItems(items.value));
+const entries = computed(() => splitItems.value.entries);
+
+const filteredTrackers = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return visible.value;
+  return visible.value.filter((t) => routineSearchText(t, entries.value).includes(q));
+});
+
+function weeklyChart(tracker) {
+  return routineWeeklyChart(entries.value, tracker, { weeks: 15 });
+}
+
+function weekTitle(tracker, bucket) {
+  const start = new Date(bucket.startDay).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const end = new Date(bucket.endDay).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const avg = `${bucket.average}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
+  return bucket.hasData ? `${start} – ${end}: ${avg} (${bucket.loggedDays}/7 days)` : `${start} – ${end}: no entry`;
+}
+
+function weekHeight(bucket) {
+  return Math.max(bucket.hasData && bucket.height === 0 ? 4 : bucket.height, 0);
+}
+
+function trackerIcon(tracker) {
+  return PRESET_ICONS[tracker?.id] || Activity;
+}
+
+function isTodaySelected() {
+  return selectedDay.value === startOfRoutineDay(Date.now());
+}
+
+function dayLabel(dayMs) {
+  const today = startOfRoutineDay(Date.now());
+  if (dayMs === today) return "Today";
+  if (dayMs === today - 86400000) return "Yesterday";
+  return new Date(dayMs).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+function shiftDay(delta) {
+  selectedDay.value = startOfRoutineDay(selectedDay.value + delta * 86400000);
+}
+
+function progress(tracker) {
+  const goal = Number(tracker?.goal) || 0;
+  if (!goal) return entriesForDay(entries.value, tracker.id, selectedDay.value).length ? 1 : 0;
+  const total = dayTotal(entries.value, tracker.id, selectedDay.value);
+  return Math.min(1, total / goal);
+}
+
+function ringOffset(tracker) {
+  const circumference = 2 * Math.PI * 15.5;
+  return circumference * (1 - progress(tracker));
+}
+
+function todaySummary(tracker) {
+  const list = entriesForDay(entries.value, tracker.id, selectedDay.value);
+  if (!list.length) return tracker.goal ? `Goal ${tracker.goal}${tracker.unit ? ` ${tracker.unit}` : ""}` : "Nothing logged";
+  const total = dayTotal(entries.value, tracker.id, selectedDay.value);
+  if (tracker.type === "text") return list.map((e) => e.note).filter(Boolean).join(" · ") || "Logged";
+  if (tracker.type === "window") {
+    const last = list[list.length - 1];
+    return `${formatRoutineValue(tracker, last)}${tracker.goal ? ` of ${tracker.goal} min` : ""}`;
+  }
+  if (tracker.type === "scale") return `Last score ${list[list.length - 1].value}/5`;
+  if (tracker.goal) return `${total} / ${tracker.goal}${tracker.unit ? ` ${tracker.unit}` : ""}`;
+  return `${total}${tracker.unit ? ` ${tracker.unit}` : ""}`;
+}
+
+function streakLabel(tracker) {
+  const streak = routineStreak(entries.value, tracker.id);
+  if (!streak) return "";
+  return streak === 1 ? "1-day streak" : `${streak}-day streak`;
+}
+
+function averageLabel(tracker) {
+  const avg = routineAverage(entries.value, tracker.id);
+  if (avg == null) return "";
+  return `avg ${avg}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
+}
+
+
+onMounted(loadItems);
+
+async function loadItems() {
+  const cached = await getRoutineCached(identity.privkeyHex, identity.pubkeyHex);
+  if (cached) {
+    items.value = cached.items;
+    isLoading.value = false;
+    if (!cached.fresh) refreshFromRelay();
+    return;
+  }
+  isLoading.value = true;
+  await refreshFromRelay();
+}
+
+async function refreshFromRelay() {
+  isRefreshing.value = true;
+  try {
+    items.value = await fetchRoutine(identity.privkeyHex, identity.pubkeyHex);
+  } catch (err) {
+    error.value = err?.message || "Failed to load routine.";
+  } finally {
+    isLoading.value = false;
+    isRefreshing.value = false;
+  }
+}
+
+function upsertItem(item) {
+  if (!item?.id) return;
+  const rest = items.value.filter((i) => i.id !== item.id);
+  items.value = [...rest, item];
+}
+
+async function quickLog(tracker) {
+  if (!tracker || busyTracker.value === tracker.id) return;
+  busyTracker.value = tracker.id;
+  try {
+    error.value = "";
+    const base = { trackerId: tracker.id, type: tracker.type, occurredAt: selectedDay.value + 12 * 3600000 };
+    let entryInput;
+    if (tracker.type === "count") entryInput = { ...base, value: 1 };
+    else if (tracker.type === "boolean") entryInput = { ...base, value: 1 };
+    else if (tracker.type === "duration") entryInput = { ...base, value: tracker.id === "preset:meditation" ? 10 : 5 };
+    else {
+      openDraft(tracker);
+      return;
+    }
+    const saved = await saveRoutineEntry(identity.privkeyHex, identity.pubkeyHex, entryInput);
+    upsertItem({ ...saved, kind: "entry", entry: saved.entry });
+  } catch (err) {
+    error.value = err?.message || "Could not log that entry.";
+  } finally {
+    busyTracker.value = "";
+  }
+}
+
+function openDraft(tracker) {
+  draftTracker.value = tracker;
+  draftError.value = "";
+  draftNote.value = "";
+  if (tracker.type === "window") {
+    const end = new Date(selectedDay.value + 7 * 3600000);
+    const start = new Date(selectedDay.value - 86400000 + 23 * 3600000);
+    draftStart.value = toRoutineDateTimeLocalValue(tracker.id === "preset:sleep" ? start.getTime() : selectedDay.value + 9 * 3600000);
+    draftEnd.value = toRoutineDateTimeLocalValue(tracker.id === "preset:sleep" ? end.getTime() : selectedDay.value + 10 * 3600000);
+    draftValue.value = "";
+  } else if (tracker.type === "scale") {
+    draftValue.value = "";
+  } else if (tracker.type === "text") {
+    draftValue.value = "";
+  } else {
+    draftValue.value = tracker.type === "duration" && tracker.id === "preset:meditation" ? "10" : "";
+  }
+  draftOpen.value = true;
+}
+
+function closeDraft() {
+  draftOpen.value = false;
+  draftTracker.value = null;
+}
+
+async function submitDraft() {
+  const tracker = draftTracker.value;
+  if (!tracker) return;
+  draftError.value = "";
+  try {
+    error.value = "";
+    let raw;
+    if (tracker.type === "window") {
+      const startAt = new Date(draftStart.value).getTime();
+      const endAt = new Date(draftEnd.value).getTime();
+      if (!Number.isFinite(startAt) || !Number.isFinite(endAt) || endAt <= startAt) {
+        draftError.value = "End must be after start.";
+        return;
+      }
+      raw = { trackerId: tracker.id, type: "window", occurredAt: endAt, startAt, endAt, note: draftNote.value };
+    } else if (tracker.type === "text") {
+      if (!draftNote.value.trim()) {
+        draftError.value = "Write a short note first.";
+        return;
+      }
+      raw = { trackerId: tracker.id, type: "text", occurredAt: selectedDay.value + 12 * 3600000, note: draftNote.value };
+    } else if (tracker.type === "scale") {
+      const value = Number(draftValue.value);
+      if (!value) {
+        draftError.value = "Pick a score from 1 to 5.";
+        return;
+      }
+      raw = { trackerId: tracker.id, type: "scale", occurredAt: selectedDay.value + 12 * 3600000, value, note: draftNote.value };
+    } else if (tracker.type === "boolean") {
+      raw = { trackerId: tracker.id, type: "boolean", occurredAt: selectedDay.value + 12 * 3600000, value: 1, note: draftNote.value };
+    } else {
+      const value = Number(draftValue.value);
+      if (!(value > 0)) {
+        draftError.value = tracker.type === "duration" ? "Minutes must be above zero." : "Value must be above zero.";
+        return;
+      }
+      raw = { trackerId: tracker.id, type: tracker.type, occurredAt: selectedDay.value + 12 * 3600000, value, note: draftNote.value };
+    }
+    const saved = await saveRoutineEntry(identity.privkeyHex, identity.pubkeyHex, raw);
+    upsertItem({ ...saved, kind: "entry", entry: saved.entry });
+    closeDraft();
+  } catch (err) {
+    draftError.value = err?.message || "Could not save that entry.";
+  }
+}
+
+async function confirmDeleteEntry() {
+  const item = pendingDeleteEntry.value;
+  if (!item) return;
+  pendingDeleteEntry.value = null;
+  try {
+    await deleteRoutineItem(identity.privkeyHex, identity.pubkeyHex, item);
+    items.value = items.value.filter((i) => i.id !== item.id);
+  } catch (err) {
+    error.value = err?.message || "Failed to delete entry.";
+  }
+}
+
+function openTrackerForm(tracker = null) {
+  editingTracker.value = tracker;
+  trackerFormError.value = "";
+  trackerForm.value = tracker
+    ? { name: tracker.name, type: tracker.type, unit: tracker.unit || "", goal: tracker.goal ? String(tracker.goal) : "" }
+    : { name: "", type: "count", unit: "", goal: "" };
+  trackerFormOpen.value = true;
+}
+
+async function submitTrackerForm() {
+  trackerFormError.value = "";
+  try {
+    const payload = {
+      name: trackerForm.value.name,
+      type: editingTracker.value?.type || trackerForm.value.type,
+      unit: trackerForm.value.unit,
+      goal: trackerForm.value.goal === "" ? 0 : Number(trackerForm.value.goal),
+    };
+    const saved = await saveRoutineTracker(identity.privkeyHex, identity.pubkeyHex, payload, {
+      id: editingTracker.value?.id,
+      existingItems: items.value,
+    });
+    upsertItem({ ...saved, kind: "definition", tracker: saved.tracker });
+    trackerFormOpen.value = false;
+    editingTracker.value = null;
+  } catch (err) {
+    trackerFormError.value = err?.message || "Could not save that tracker.";
+  }
+}
+
+async function toggleHidden(tracker) {
+  try {
+    const saved = await saveRoutineTracker(
+      identity.privkeyHex,
+      identity.pubkeyHex,
+      { hidden: !tracker.hidden },
+      { id: tracker.id, existingItems: items.value },
+    );
+    upsertItem({ ...saved, kind: "definition", tracker: saved.tracker });
+  } catch (err) {
+    error.value = err?.message || "Could not update that tracker.";
+  }
+}
+
+async function confirmDeleteTracker() {
+  const tracker = pendingDeleteTracker.value;
+  if (!tracker) return;
+  pendingDeleteTracker.value = null;
+  try {
+    const target = items.value.find((i) => i.kind === "definition" && i.id === tracker.id) || tracker;
+    await deleteRoutineItem(identity.privkeyHex, identity.pubkeyHex, {
+      id: tracker.id,
+      kind: "definition",
+      eventId: target.eventId || tracker.eventId,
+      createdAt: tracker.createdAt,
+    });
+    items.value = items.value.filter((i) => i.id !== tracker.id);
+  } catch (err) {
+    error.value = err?.message || "Failed to delete tracker.";
+  }
+}
+
+function entryTitle(entry) {
+  const tracker = allTrackers.value.find((t) => t.id === entry.trackerId);
+  return tracker ? formatRoutineValue(tracker, entry) || (entry.note || tracker.name) : entry.note || "Entry";
+}
+
+function entryTime(entry) {
+  return new Date(entry.occurredAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+</script>
+
+<template>
+  <div class="routine-view">
+    <main class="routine-view__main">
+      <PageHeader eyebrow="Private vault" title="Routine" :count="entries.length">
+        <p class="routine-view__sub">
+          Baths, water, food, sleep and meditation — logged encrypted, gone after 100 days. Routine never renews itself.
+        </p>
+        <template #actions>
+          <button type="button" :disabled="isRefreshing" class="routine-view__btn" @click="refreshFromRelay">
+            <RefreshCw :class="{ spin: isRefreshing }" />
+            <span>Sync</span>
+          </button>
+          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="showManager = !showManager">
+            <Sparkles />
+            <span>{{ showManager ? "Hide trackers" : "Trackers" }}</span>
+          </button>
+        </template>
+      </PageHeader>
+
+      <AppAlertBanner v-if="error" :message="error" />
+
+      <div class="routine-view__daybar">
+        <button type="button" class="routine-view__daybtn" aria-label="Previous day" @click="shiftDay(-1)">←</button>
+        <div class="routine-view__daylabel">
+          <p class="routine-view__daytitle">{{ dayLabel(selectedDay) }}</p>
+          <p class="routine-view__daydate">{{ new Date(selectedDay).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) }}</p>
+        </div>
+        <button type="button" class="routine-view__daybtn" aria-label="Today" :disabled="isTodaySelected" @click="selectedDay = startOfRoutineDay(Date.now())">
+          Today
+        </button>
+        <button type="button" class="routine-view__daybtn" aria-label="Next day" :disabled="isTodaySelected" @click="shiftDay(1)">→</button>
+      </div>
+
+      <div class="routine-view__search">
+        <Search class="routine-view__search-icon" />
+        <input v-model="searchQuery" type="text" placeholder="Search trackers or notes…" class="routine-view__input" />
+        <button v-if="searchQuery" type="button" class="routine-view__clear" aria-label="Clear search" @click="searchQuery = ''">
+          <X />
+        </button>
+      </div>
+
+      <div v-if="isLoading" class="routine-view__empty" role="status">
+        <p class="routine-view__empty-eyebrow">Loading</p>
+        <p>Loading routine…</p>
+      </div>
+
+      <div v-else-if="!filteredTrackers.length" class="routine-view__empty">
+        <p class="routine-view__empty-eyebrow">Empty ledger</p>
+        <h2>{{ searchQuery ? "No matching trackers" : "No trackers visible" }}</h2>
+        <p>{{ searchQuery ? `Nothing matches "${searchQuery}".` : "Show a tracker from Trackers, or add your own." }}</p>
+        <button type="button" class="routine-view__btn routine-view__btn--primary" @click="showManager = true">
+          <Plus /><span>Manage trackers</span>
+        </button>
+      </div>
+
+      <div v-else class="routine-view__grid">
+        <article v-for="tracker in filteredTrackers" :key="tracker.id" class="routine-card" :style="{ '--routine-delay': `${filteredTrackers.indexOf(tracker) * 45}ms` }">
+          <div class="routine-card__top">
+            <span class="routine-card__icon"><component :is="trackerIcon(tracker)" /></span>
+            <div class="routine-card__ring" aria-hidden="true">
+              <svg viewBox="0 0 36 36">
+                <circle class="routine-card__ring-track" cx="18" cy="18" r="15.5" />
+                <circle class="routine-card__ring-fill" cx="18" cy="18" r="15.5" :stroke-dashoffset="ringOffset(tracker)" />
+              </svg>
+              <span class="routine-card__ring-label">{{ Math.round(progress(tracker) * 100) }}%</span>
+            </div>
+          </div>
+          <h2 class="routine-card__name">{{ tracker.name }}</h2>
+          <p class="routine-card__summary">{{ todaySummary(tracker) }}</p>
+          <p class="routine-card__meta">
+            <span v-if="streakLabel(tracker)">{{ streakLabel(tracker) }}</span>
+            <span v-if="averageLabel(tracker)">{{ averageLabel(tracker) }}</span>
+            <span>{{ TYPE_LABELS[tracker.type] || tracker.type }}</span>
+          </p>
+
+          <div class="routine-chart" role="img" :aria-label="`${tracker.name}, last 100 days by week`">
+            <div class="routine-chart__plot">
+              <span
+                v-for="(bucket, index) in weeklyChart(tracker)"
+                :key="bucket.startDay"
+                :class="[
+                  'routine-chart__bar',
+                  {
+                    'routine-chart__bar--met': bucket.metGoal,
+                    'routine-chart__bar--empty': !bucket.hasData,
+                    'routine-chart__bar--current': bucket.isCurrentWeek,
+                  },
+                ]"
+                :style="{ height: `${weekHeight(bucket)}%`, '--routine-bar-delay': `${index * 18}ms` }"
+                :title="weekTitle(tracker, bucket)"
+              />
+              <span v-if="tracker.goal" class="routine-chart__goalline" aria-hidden="true" />
+            </div>
+            <div class="routine-chart__axis" aria-hidden="true">
+              <span>100d ago</span>
+              <span>now</span>
+            </div>
+          </div>
+
+          <div class="routine-card__actions">
+            <button
+              v-if="tracker.type === 'count' || tracker.type === 'boolean' || tracker.type === 'duration'"
+              type="button"
+              class="routine-view__btn routine-view__btn--primary routine-card__log"
+              :disabled="busyTracker === tracker.id"
+              @click="quickLog(tracker)"
+            >
+              <Plus />
+              <span>{{ tracker.type === 'boolean' ? 'Mark done' : tracker.type === 'duration' ? `Log ${tracker.id === 'preset:meditation' ? '10' : '5'} min` : 'Log 1' }}</span>
+            </button>
+            <button type="button" class="routine-view__btn routine-card__more" :disabled="busyTracker === tracker.id" @click="openDraft(tracker)">
+              <Clock />
+              <span>{{ tracker.type === 'text' ? 'Add note' : tracker.type === 'scale' ? 'Score' : tracker.type === 'window' ? 'Add window' : 'Custom…' }}</span>
+            </button>
+          </div>
+
+          <ul v-if="entriesForDay(entries, tracker.id, selectedDay).length" class="routine-card__entries">
+            <li v-for="entry in entriesForDay(entries, tracker.id, selectedDay)" :key="entry.id" class="routine-card__entry">
+              <span class="routine-card__entry-main">
+                <span class="routine-card__entry-value">{{ entryTitle(entry) }}</span>
+                <span v-if="entry.note && tracker.type !== 'text'" class="routine-card__entry-note">{{ entry.note }}</span>
+              </span>
+              <span class="routine-card__entry-time">{{ entryTime(entry) }}</span>
+              <button type="button" class="routine-view__icon-btn routine-view__icon-btn--danger" aria-label="Delete entry" @click="pendingDeleteEntry = entry">
+                <Trash2 />
+              </button>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <p class="routine-view__hint">
+        Entries expire 100 days after they are written and are never renewed — unlike passwords, notes and tasks. Show Trackers to rename, hide, or add your own.
+      </p>
+
+      <section v-if="showManager" class="routine-manager">
+        <div class="routine-manager__head">
+          <h2>Trackers</h2>
+          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="openTrackerForm()">
+            <Plus /><span>New tracker</span>
+          </button>
+        </div>
+        <ul class="routine-manager__list">
+          <li v-for="tracker in allTrackers" :key="tracker.id" class="routine-manager__row">
+            <span class="routine-manager__icon"><component :is="trackerIcon(tracker)" /></span>
+            <span class="routine-manager__main">
+              <span class="routine-manager__name">{{ tracker.name }}</span>
+              <span class="routine-manager__meta">{{ TYPE_LABELS[tracker.type] || tracker.type }}<template v-if="tracker.goal"> · goal {{ tracker.goal }}{{ tracker.unit ? ` ${tracker.unit}` : "" }}</template><template v-if="tracker.hidden"> · hidden</template></span>
+            </span>
+            <span class="routine-manager__actions">
+              <button type="button" class="routine-view__icon-btn" :aria-label="tracker.hidden ? 'Show tracker' : 'Hide tracker'" @click="toggleHidden(tracker)">
+                <EyeOff v-if="!tracker.hidden" /><Eye v-else />
+              </button>
+              <button type="button" class="routine-view__icon-btn" aria-label="Edit tracker" @click="openTrackerForm(tracker)">
+                <Pencil />
+              </button>
+              <button v-if="!tracker.preset" type="button" class="routine-view__icon-btn routine-view__icon-btn--danger" aria-label="Delete tracker" @click="pendingDeleteTracker = tracker">
+                <Trash2 />
+              </button>
+            </span>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <div v-if="draftOpen && draftTracker" class="routine-sheet" role="dialog" aria-modal="true" :aria-label="`Log ${draftTracker.name}`">
+      <div class="routine-sheet__panel">
+        <div class="routine-sheet__head">
+          <h2>Log {{ draftTracker.name.toLowerCase() }}</h2>
+          <button type="button" class="routine-view__icon-btn" aria-label="Close" @click="closeDraft"><X /></button>
+        </div>
+
+        <template v-if="draftTracker.type === 'window'">
+          <label class="routine-sheet__field"><span>Start</span><input v-model="draftStart" type="datetime-local" class="routine-sheet__input" /></label>
+          <label class="routine-sheet__field"><span>End</span><input v-model="draftEnd" type="datetime-local" class="routine-sheet__input" /></label>
+        </template>
+        <template v-else-if="draftTracker.type === 'scale'">
+          <div class="routine-sheet__scale" role="radiogroup" aria-label="Score">
+            <button v-for="n in 5" :key="n" type="button" :class="['routine-sheet__score', { 'routine-sheet__score--on': Number(draftValue) === n }]" :aria-pressed="Number(draftValue) === n" @click="draftValue = String(n)">{{ n }}</button>
+          </div>
+        </template>
+        <template v-else-if="draftTracker.type === 'text'">
+          <label class="routine-sheet__field"><span>What did you eat?</span><textarea v-model="draftNote" rows="3" class="routine-sheet__input routine-sheet__textarea" placeholder="Oatmeal, toast, tea…" /></label>
+        </template>
+        <template v-else-if="draftTracker.type !== 'boolean'">
+          <label class="routine-sheet__field">
+            <span>{{ draftTracker.type === 'duration' ? 'Minutes' : 'Amount' }}</span>
+            <input v-model="draftValue" type="number" min="0" step="any" inputmode="decimal" class="routine-sheet__input" :placeholder="draftTracker.type === 'duration' ? '10' : '1'" />
+          </label>
+        </template>
+
+        <label v-if="draftTracker.type !== 'text'" class="routine-sheet__field">
+          <span>Note <em>(optional)</em></span>
+          <input v-model="draftNote" type="text" maxlength="500" class="routine-sheet__input" placeholder="Short note…" />
+        </label>
+
+        <AppAlertBanner v-if="draftError" :message="draftError" />
+        <div class="routine-sheet__foot">
+          <button type="button" class="routine-view__btn" @click="closeDraft">Cancel</button>
+          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="submitDraft">Save entry</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="trackerFormOpen" class="routine-sheet" role="dialog" aria-modal="true" aria-label="Tracker">
+      <div class="routine-sheet__panel">
+        <div class="routine-sheet__head">
+          <h2>{{ editingTracker ? "Edit tracker" : "New tracker" }}</h2>
+          <button type="button" class="routine-view__icon-btn" aria-label="Close" @click="trackerFormOpen = false"><X /></button>
+        </div>
+        <label class="routine-sheet__field"><span>Name</span><input v-model="trackerForm.name" type="text" maxlength="60" class="routine-sheet__input" placeholder="e.g. Vitamin D" /></label>
+        <label v-if="!editingTracker" class="routine-sheet__field">
+          <span>Type</span>
+          <select v-model="trackerForm.type" class="routine-sheet__input">
+            <option value="count">Count</option>
+            <option value="duration">Duration</option>
+            <option value="scale">Score 1–5</option>
+            <option value="boolean">Yes / no</option>
+            <option value="window">Time window</option>
+            <option value="text">Note</option>
+          </select>
+        </label>
+        <label class="routine-sheet__field"><span>Unit <em>(optional)</em></span><input v-model="trackerForm.unit" type="text" maxlength="16" class="routine-sheet__input" placeholder="glasses, min, km…" /></label>
+        <label class="routine-sheet__field"><span>Daily goal <em>(optional)</em></span><input v-model="trackerForm.goal" type="number" min="0" step="any" inputmode="decimal" class="routine-sheet__input" placeholder="8" /></label>
+        <p class="routine-sheet__note">Renaming the five starters works the same way. Hiding keeps history; deleting a custom tracker keeps its old entries in the stream, they just lose their label.</p>
+        <AppAlertBanner v-if="trackerFormError" :message="trackerFormError" />
+        <div class="routine-sheet__foot">
+          <button type="button" class="routine-view__btn" @click="trackerFormOpen = false">Cancel</button>
+          <button type="button" class="routine-view__btn routine-view__btn--primary" @click="submitTrackerForm">Save tracker</button>
+        </div>
+      </div>
+    </div>
+
+    <AppConfirmDialog
+      :open="Boolean(pendingDeleteEntry)"
+      title="Delete Entry?"
+      message="Delete this routine entry? An encrypted tombstone will be published to your relays."
+      confirm-label="Delete"
+      @confirm="confirmDeleteEntry"
+      @cancel="pendingDeleteEntry = null"
+    />
+    <AppConfirmDialog
+      :open="Boolean(pendingDeleteTracker)"
+      title="Delete Tracker?"
+      :message="`Delete the '${pendingDeleteTracker?.name || 'tracker'}' definition? Past entries stay in your stream but lose their label.`"
+      confirm-label="Delete"
+      @confirm="confirmDeleteTracker"
+      @cancel="pendingDeleteTracker = null"
+    />
+  </div>
+</template>
+
+<style scoped>
+.routine-view {
+  min-height: 100dvh;
+  padding-bottom: var(--app-space-8);
+  background: var(--app-bg);
+  color: var(--app-text);
+  animation: routine-fade 260ms var(--app-ease-standard) both;
+}
+
+.routine-view__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-5);
+  width: 100%;
+  max-width: var(--app-content-max);
+  margin-inline: auto;
+  padding: var(--app-space-6) var(--app-space-4);
+}
+
+.routine-view__sub {
+  max-width: 56ch;
+  margin: 0;
+  font-size: var(--app-text-meta);
+  line-height: 1.6;
+  color: var(--app-muted);
+}
+
+.routine-view__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding-inline: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.routine-view__btn svg { width: 13px; height: 13px; }
+.routine-view__btn:active { transform: translateY(1px); }
+.routine-view__btn:disabled { opacity: 0.5; cursor: default; }
+
+.routine-view__btn--primary {
+  border-color: var(--app-text);
+  background: var(--app-text);
+  color: var(--app-bg);
+}
+
+.routine-view__daybar {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3);
+  padding: var(--app-space-3) var(--app-space-4);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  animation: routine-rise 360ms var(--app-ease-emphasized) both;
+}
+
+.routine-view__daybtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--app-touch-h);
+  height: var(--app-touch-h);
+  padding-inline: 10px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted);
+  cursor: pointer;
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.routine-view__daybtn:disabled { opacity: 0.45; cursor: default; }
+.routine-view__daylabel { flex: 1; min-width: 0; text-align: center; }
+.routine-view__daytitle { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
+.routine-view__daydate { margin: 2px 0 0; font-size: var(--app-text-meta); color: var(--app-muted); }
+
+.routine-view__search { position: relative; }
+.routine-view__search-icon {
+  position: absolute; top: 50%; left: 14px; width: 14px; height: 14px;
+  transform: translateY(-50%); color: var(--app-muted-2); pointer-events: none;
+}
+.routine-view__input {
+  width: 100%; height: 40px; padding: 0 42px 0 38px;
+  border: 1px solid var(--app-border); border-radius: var(--app-radius-md);
+  background: transparent; font: inherit; font-size: var(--app-text-body); color: var(--app-text);
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard), box-shadow var(--app-dur-fast) var(--app-ease-standard);
+}
+.routine-view__input::placeholder { color: var(--app-muted-2); }
+.routine-view__input:focus-visible { outline: 2px solid transparent; border-color: var(--app-border-strong); box-shadow: var(--app-focus-ring); }
+.routine-view__clear {
+  position: absolute; top: 50%; right: 6px; display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; transform: translateY(-50%); border: 0; border-radius: var(--app-radius-sm);
+  background: transparent; color: var(--app-muted-2); cursor: pointer;
+}
+.routine-view__clear svg { width: 13px; height: 13px; }
+
+.routine-view__empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--app-space-3);
+  padding: var(--app-space-8) var(--app-space-5); border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md); background: var(--app-surface); text-align: center;
+  animation: routine-rise 420ms var(--app-ease-emphasized) both;
+}
+.routine-view__empty-eyebrow {
+  margin: 0; font-family: var(--font-mono); font-size: var(--app-text-label);
+  letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted-2);
+}
+.routine-view__empty p { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted); }
+.routine-view__empty h2 { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
+
+.routine-view__grid {
+  display: grid; grid-template-columns: 1fr; gap: var(--app-space-4);
+}
+@media (min-width: 40rem) { .routine-view__grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 64rem) { .routine-view__grid { grid-template-columns: repeat(3, 1fr); } }
+
+.routine-card {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: var(--app-space-4); border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md); background: var(--app-surface);
+  animation: routine-rise 420ms var(--app-ease-emphasized) backwards;
+  animation-delay: var(--routine-delay, 0ms);
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard), transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.routine-card__top { display: flex; align-items: flex-start; justify-content: space-between; }
+.routine-card__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border: 1px solid var(--app-border); border-radius: 50%;
+  color: var(--app-text); background: var(--app-surface-soft);
+}
+.routine-card__icon svg { width: 20px; height: 20px; }
+
+.routine-card__ring { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
+.routine-card__ring svg { width: 44px; height: 44px; transform: rotate(-90deg); }
+.routine-card__ring-track { fill: none; stroke: var(--app-border); stroke-width: 3; }
+.routine-card__ring-fill {
+  fill: none; stroke: var(--app-success); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 97.4;
+  transition: stroke-dashoffset 420ms var(--app-ease-emphasized);
+}
+.routine-card__ring-label {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 8.5px; color: var(--app-muted);
+}
+
+.routine-card__name { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
+.routine-card__summary { margin: 0; font-size: var(--app-text-body); color: var(--app-text-soft); overflow-wrap: anywhere; }
+.routine-card__meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.02em; color: var(--app-muted-2); text-transform: uppercase; }
+
+.routine-chart { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+.routine-chart__plot {
+  position: relative; display: flex; align-items: flex-end; gap: 3px;
+  height: 56px; padding: 4px 2px 0; border-bottom: 1px solid var(--app-border);
+}
+.routine-chart__bar {
+  flex: 1; min-width: 0; min-height: 3px; border-radius: 2px 2px 0 0;
+  background: color-mix(in oklab, var(--app-success) 55%, transparent);
+  transform-origin: bottom;
+  animation: routine-bar-grow 520ms var(--app-ease-emphasized) backwards;
+  animation-delay: var(--routine-bar-delay, 0ms);
+  transition: transform var(--app-dur-fast) var(--app-ease-standard);
+}
+.routine-chart__bar--met { background: var(--app-success); }
+.routine-chart__bar--empty { background: transparent; min-height: 3px; }
+.routine-chart__bar--current { outline: 1px dashed var(--app-border-strong); outline-offset: -1px; }
+.routine-chart__goalline {
+  position: absolute; left: 0; right: 0; top: 4px; height: 0;
+  border-top: 1px dashed color-mix(in oklab, var(--app-text) 45%, transparent);
+  pointer-events: none;
+}
+.routine-chart__axis {
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--app-muted-2);
+}
+
+.routine-card__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+.routine-card__log { flex: 1; }
+.routine-card__more { flex: 1; }
+
+.routine-card__entries { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--app-border); display: flex; flex-direction: column; gap: 2px; }
+.routine-card__entry { display: flex; align-items: center; gap: 8px; padding: 4px 0; animation: routine-rise 280ms var(--app-ease-standard) both; }
+.routine-card__entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.routine-card__entry-value { font-size: var(--app-text-meta); color: var(--app-text); overflow-wrap: anywhere; }
+.routine-card__entry-note { font-size: 11px; color: var(--app-muted); overflow-wrap: anywhere; }
+.routine-card__entry-time { font-family: var(--font-mono); font-size: 9.5px; color: var(--app-muted-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.routine-view__icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent;
+  color: var(--app-muted-2); cursor: pointer; flex-shrink: 0;
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard);
+}
+.routine-view__icon-btn svg { width: 13px; height: 13px; }
+.routine-view__icon-btn--danger { color: color-mix(in oklab, var(--app-danger) 70%, var(--app-muted)); }
+
+.routine-view__hint { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted-2); max-width: 62ch; }
+
+.routine-manager {
+  border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface);
+  padding: var(--app-space-4); animation: routine-rise 320ms var(--app-ease-emphasized) both;
+}
+.routine-manager__head { display: flex; align-items: center; justify-content: space-between; gap: var(--app-space-3); margin-bottom: var(--app-space-3); }
+.routine-manager__head h2 { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
+.routine-manager__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.routine-manager__row { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.routine-manager__row + .routine-manager__row { border-top: 1px solid var(--app-border); }
+.routine-manager__icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--app-border); border-radius: 50%; color: var(--app-muted); flex-shrink: 0; }
+.routine-manager__icon svg { width: 15px; height: 15px; }
+.routine-manager__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.routine-manager__name { font-size: var(--app-text-body); font-weight: 500; color: var(--app-text); }
+.routine-manager__meta { font-size: 11px; color: var(--app-muted); }
+.routine-manager__actions { display: flex; gap: 2px; }
+
+.routine-sheet {
+  position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center;
+  background: color-mix(in oklab, var(--app-bg) 70%, transparent); padding: var(--app-space-3);
+  animation: routine-fade 200ms var(--app-ease-standard) both;
+}
+.routine-sheet__panel {
+  width: 100%; max-width: 30rem; display: flex; flex-direction: column; gap: var(--app-space-3);
+  padding: var(--app-space-5); border: 1px solid var(--app-border); border-radius: var(--app-radius-lg);
+  background: var(--app-surface); color: var(--app-text);
+  animation: routine-sheet-in 320ms var(--app-ease-spring) both;
+}
+@media (min-width: 40rem) { .routine-sheet { align-items: center; } }
+.routine-sheet__head { display: flex; align-items: center; justify-content: space-between; }
+.routine-sheet__head h2 { margin: 0; font-size: var(--app-text-heading); font-weight: 600; }
+.routine-sheet__field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }
+.routine-sheet__field em { font-style: normal; color: var(--app-muted-2); }
+.routine-sheet__input {
+  height: 40px; padding: 0 12px; border: 1px solid var(--app-border); border-radius: var(--app-radius-md);
+  background: transparent; font: inherit; font-size: var(--app-text-body); color: var(--app-text); text-transform: none; letter-spacing: normal;
+}
+.routine-sheet__textarea { height: auto; padding-block: 10px; resize: vertical; }
+.routine-sheet__input:focus-visible { outline: 2px solid transparent; border-color: var(--app-border-strong); box-shadow: var(--app-focus-ring); }
+.routine-sheet__note { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted); }
+.routine-sheet__scale { display: flex; gap: 8px; }
+.routine-sheet__score {
+  flex: 1; height: var(--app-touch-h); border: 1px solid var(--app-border); border-radius: var(--app-radius-md);
+  background: transparent; font-family: var(--font-mono); font-size: 14px; color: var(--app-muted); cursor: pointer;
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard), background-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard), transform var(--app-dur-fast) var(--app-ease-standard);
+}
+.routine-sheet__score--on { border-color: var(--app-success); background: var(--app-success-soft); color: var(--app-text); transform: translateY(-1px); }
+.routine-sheet__foot { display: flex; gap: 8px; justify-content: flex-end; }
+
+.spin { animation: spin 1s linear infinite; }
+
+@keyframes routine-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes routine-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes routine-sheet-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes routine-bar-grow { from { transform: scaleY(0.2); opacity: 0.4; } to { transform: scaleY(1); opacity: 1; } }
+
+@media (hover: hover) {
+  .routine-view__btn:hover { border-color: var(--app-border-strong); color: var(--app-text); }
+  .routine-view__btn--primary:hover { border-color: var(--app-text); background: color-mix(in oklab, var(--app-text) 86%, transparent); color: var(--app-bg); }
+  .routine-view__daybtn:hover:not(:disabled) { border-color: var(--app-border-strong); color: var(--app-text); }
+  .routine-card:hover { border-color: var(--app-border-strong); }
+  .routine-chart__bar:hover { transform: translateY(-1px); }
+  .routine-view__icon-btn:hover { background: var(--app-surface-soft); color: var(--app-text); }
+  .routine-view__icon-btn--danger:hover { background: var(--app-danger-soft); color: var(--app-danger); }
+  .routine-view__clear:hover { background: var(--app-surface-soft); color: var(--app-text); }
+  .routine-sheet__score:hover { border-color: var(--app-border-strong); color: var(--app-text); }
+}
+
+@media (pointer: coarse) {
+  .routine-view__btn, .routine-view__clear, .routine-view__daybtn { min-height: var(--app-touch-h); }
+  .routine-view__icon-btn { width: var(--app-touch-h); height: var(--app-touch-h); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routine-view, .routine-view__empty, .routine-card, .routine-card__entry,
+  .routine-chart__bar, .routine-sheet, .routine-sheet__panel, .routine-manager, .routine-view__daybar {
+    animation: none;
+  }
+  .routine-view__btn, .routine-card, .routine-chart__bar, .routine-view__icon-btn,
+  .routine-card__ring-fill, .routine-sheet__score, .routine-view__input {
+    transition: none;
+  }
+}
+</style>
