@@ -1,9 +1,8 @@
 <script setup>
 import { computed, nextTick, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { useRoute } from "vue-router";
 
 import SettingsAccountPanel from "@/components/settings/SettingsAccountPanel.vue";
-import SettingsRow from "@/components/settings/SettingsRow.vue";
 import SettingsAppPanel from "@/components/settings/SettingsAppPanel.vue";
 import SettingsCachePanel from "@/components/settings/SettingsCachePanel.vue";
 import SettingsSyncPanel from "@/components/settings/SettingsSyncPanel.vue";
@@ -97,14 +96,6 @@ watch(
             aria-label="Account"
           >
             <SettingsAccountPanel />
-            <SettingsRow
-              title="Local backup node"
-              description="Run a Rabta node for an off-device backup — the Docker or Podman command is generated for your key on its own page."
-            >
-              <RouterLink to="/integrations/backup-node" class="settings-backup-link">
-                Set up
-              </RouterLink>
-            </SettingsRow>
           </section>
         </div>
       </div>
@@ -236,46 +227,6 @@ watch(
   scroll-margin-top: calc(var(--app-space-4) + 56px);
 }
 
-.settings-backup-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding-inline: var(--app-space-4);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background-color: transparent;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--app-text);
-  text-decoration: none;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-swift);
-}
-
-.settings-backup-link:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .settings-backup-link:hover {
-    border-color: var(--app-border-strong);
-    background-color: var(--app-surface-soft);
-    transform: translateX(2px);
-  }
-}
-
-@media (pointer: coarse) {
-  .settings-backup-link {
-    min-height: var(--app-touch-h);
-  }
-}
-
 @media (min-width: 40rem) {
   .settings-view__main {
     padding-inline: var(--app-space-6);
@@ -296,10 +247,6 @@ watch(
   .settings-pane__body,
   .settings-pane__body > * {
     animation: none;
-  }
-
-  .settings-backup-link {
-    transition: none;
   }
 }
 </style>
