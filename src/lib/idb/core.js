@@ -92,15 +92,6 @@ export const STORE_SPECS = {
       { name: "expiresAt", keyPath: "expiresAt" },
     ],
   },
-  // Public relay hints, aggregated per relay URL, plus the last verification
-  // result. Disposable like every other cache row.
-  relayHints: {
-    keyPath: "url",
-    indexes: [
-      { name: "updatedAt", keyPath: "updatedAt" },
-      { name: "expiresAt", keyPath: "expiresAt" },
-    ],
-  },
   rawEvents: {
     keyPath: "id",
     indexes: [

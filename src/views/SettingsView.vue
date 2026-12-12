@@ -8,7 +8,6 @@ import SettingsCachePanel from "@/components/settings/SettingsCachePanel.vue";
 import SettingsSyncPanel from "@/components/settings/SettingsSyncPanel.vue";
 import SettingsGitHubPanel from "@/components/settings/SettingsGitHubPanel.vue";
 import CustomRelaysPanel from "@/components/settings/CustomRelaysPanel.vue";
-import RelaySuggestionsPanel from "@/components/settings/RelaySuggestionsPanel.vue";
 
 import { shortId } from "@/lib/crypto";
 import { useIdentityStore } from "@/stores/identity";
@@ -78,7 +77,6 @@ watch(
         <div class="settings-pane__body">
           <section id="settings-section-relays" class="settings-section" aria-label="Relays">
             <CustomRelaysPanel />
-            <RelaySuggestionsPanel />
           </section>
 
           <section id="settings-section-sync" class="settings-section" aria-label="Sync">

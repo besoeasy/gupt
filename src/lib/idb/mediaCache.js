@@ -39,7 +39,6 @@ export async function purgeExpiredCache() {
     purgeExpiredEntriesForTable("profiles"),
     purgeExpiredEntriesForTable("messageSearch"),
     purgeExpiredEntriesForTable("relayStats"),
-    purgeExpiredEntriesForTable("relayHints"),
     purgeExpiredEntriesForTable("rawEvents"),
   ]);
   await purgeExpiredEntriesForTable("engineBlobs").catch(() => {});
@@ -167,7 +166,6 @@ export async function clearAllCaches() {
     db.syncCursors.clear(),
     db.messageSearch.clear(),
     db.relayStats.clear(),
-    db.relayHints.clear(),
     db.rawEvents.clear(),
     db.engineBlobs.clear(),
     db.meta.clear(),

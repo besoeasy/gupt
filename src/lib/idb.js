@@ -81,13 +81,10 @@ export {
   searchMessages,
 } from "./idb/rooms.js";
 export {
-  deleteRelayHints,
   deleteRelayStats,
   getRelayCapacityModes,
   getRelayHealthSummary,
   getRelayScores,
-  listRelayHints,
-  putRelayHints,
   recordRelayOutcomes,
 } from "./idb/relayStats.js";
 export {
