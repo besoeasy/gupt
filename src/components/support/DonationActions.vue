@@ -6,18 +6,21 @@ const GITHUB_SPONSORS_URL = "https://github.com/sponsors/besoeasy";
 
 defineProps({
   fundingAddress: { type: String, default: "" },
+  lightningAddress: { type: String, default: "" },
   copiedAddress: { type: Boolean, default: false },
+  copiedLightning: { type: Boolean, default: false },
   copyStatus: { type: String, default: "" },
 });
 
-const emit = defineEmits(["copy-address"]);
+const emit = defineEmits(["copy-address", "copy-lightning"]);
 </script>
 
 <template>
   <section class="support-actions" aria-label="Ways to support">
     <p class="support-actions__intro">
-      If you want to donate anonymously, use Bitcoin. If you’d like to support us monthly,
-      sponsor us on GitHub Sponsors. We’ll appreciate anything — every bit helps.
+      If you want to donate anonymously, use Bitcoin — Lightning is fastest and cheapest for
+      small amounts. If you’d like to support us monthly, sponsor us on GitHub Sponsors.
+      We’ll appreciate anything — every bit helps.
     </p>
 
     <article class="support-card support-card--primary">
@@ -90,6 +93,46 @@ const emit = defineEmits(["copy-address"]);
 
       <div v-else class="support-btc support-btc--loading" aria-live="polite">
         Loading Bitcoin address…
+      </div>
+    </article>
+
+    <article v-if="lightningAddress" class="support-card">
+      <div class="support-card__top">
+        <span class="support-card__mark support-card__mark--amber" aria-hidden="true">⚡</span>
+        <div class="support-card__intro">
+          <p class="support-card__eyebrow">Lightning</p>
+          <h2 class="support-card__title">Lightning donation</h2>
+          <p class="support-card__desc">Fast and cheap for small amounts. Paste this address in any Lightning wallet.</p>
+        </div>
+      </div>
+
+      <div class="support-btc">
+        <div class="support-btc__qr">
+          <QrCode
+            :text="`lightning:${lightningAddress}`"
+            :size="168"
+            :margin="1"
+            label="Lightning address QR code"
+          />
+        </div>
+
+        <div class="support-btc__body">
+          <label class="support-btc__label" for="support-lightning-address">Lightning address</label>
+          <p id="support-lightning-address" class="support-btc__address">{{ lightningAddress }}</p>
+
+          <div class="support-btc__actions">
+            <button type="button" class="support-btn" @click="emit('copy-lightning')">
+              <Check v-if="copiedLightning" class="support-btn__icon support-btn__icon--success" :stroke-width="2" aria-hidden="true" />
+              <Copy v-else class="support-btn__icon" :stroke-width="1.9" aria-hidden="true" />
+              <span>{{ copiedLightning ? "Copied" : "Copy address" }}</span>
+            </button>
+
+            <a :href="`lightning:${lightningAddress}`" class="support-btn support-btn--amber">
+              <Wallet class="support-btn__icon" :stroke-width="1.9" aria-hidden="true" />
+              <span>Open wallet</span>
+            </a>
+          </div>
+        </div>
       </div>
     </article>
   </section>

@@ -7,6 +7,7 @@ import DonationHero from "@/components/support/DonationHero.vue";
 import DonationStats from "@/components/support/DonationStats.vue";
 import {
   getFundingAddress,
+  getLightningAddress,
   getMonthlyStats,
   getCachedMonthlyStatsSync,
   getBtcUsdPrice,
@@ -17,7 +18,9 @@ import { copyToClipboard } from "@/lib/clipboard";
 const receivedSat = ref(0);
 const goalSat = ref(GOAL_SAT);
 const fundingAddress = ref("");
+const lightningAddress = ref("");
 const copiedAddress = ref(false);
+const copiedLightning = ref(false);
 const copyStatus = ref("");
 const usdRate = ref(0);
 
@@ -111,6 +114,22 @@ async function copyBtcAddress() {
   }
 }
 
+async function copyLightningAddress() {
+  if (!lightningAddress.value) return;
+  try {
+    await copyToClipboard(lightningAddress.value);
+    copiedLightning.value = true;
+    copyStatus.value = "Lightning address copied";
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
+      copiedLightning.value = false;
+      copyStatus.value = "";
+    }, 2000);
+  } catch {
+    copyStatus.value = "Could not copy Lightning address";
+  }
+}
+
 onMounted(async () => {
   const cached = getCachedMonthlyStatsSync();
   if (cached) {
@@ -120,6 +139,10 @@ onMounted(async () => {
 
   getFundingAddress().then((addr) => {
     if (addr) fundingAddress.value = addr;
+  });
+
+  getLightningAddress().then((addr) => {
+    if (addr) lightningAddress.value = addr;
   });
 
   getBtcUsdPrice().then((usd) => {
@@ -159,9 +182,12 @@ onBeforeUnmount(() => {
 
       <DonationActions
         :funding-address="fundingAddress"
+        :lightning-address="lightningAddress"
         :copied-address="copiedAddress"
+        :copied-lightning="copiedLightning"
         :copy-status="copyStatus"
         @copy-address="copyBtcAddress"
+        @copy-lightning="copyLightningAddress"
       />
     </div>
   </main>
