@@ -18,7 +18,8 @@ test("default retention is 100 days", () => {
   assert.equal(readConfiguredRetentionDays(), 100);
   assert.equal(readConfiguredRetentionMs(), 100 * DAY_SEC * 1000);
   assert.equal(STREAM_EXPIRY_SECONDS, 100 * DAY_SEC);
-  assert.equal(STREAM_DELETE_EXPIRY_SECONDS, 10 * 365 * DAY_SEC);
+  assert.equal(STREAM_DELETE_EXPIRY_SECONDS, 2 * STREAM_EXPIRY_SECONDS);
+  assert.equal(STREAM_DELETE_EXPIRY_SECONDS, 200 * DAY_SEC);
 });
 
 test("getExpiryTimestampSec points one retention window into the future", () => {

@@ -1,7 +1,13 @@
 export const RETENTION_DAYS = 100;
 
 export const STREAM_EXPIRY_SECONDS = RETENTION_DAYS * 24 * 60 * 60;
-export const STREAM_DELETE_EXPIRY_SECONDS = 10 * 365 * 24 * 60 * 60;
+/**
+ * Delete tombstones live twice the retention window (200 days). That is
+ * comfortably longer than the 130-day support window in compat.js, so a
+ * deleted item cannot resurrect from a lagging relay copy — without
+ * keeping deletion markers on relays for a decade.
+ */
+export const STREAM_DELETE_EXPIRY_SECONDS = 2 * STREAM_EXPIRY_SECONDS;
 
 export function readConfiguredRetentionDays() {
   return RETENTION_DAYS;
