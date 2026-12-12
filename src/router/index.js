@@ -114,6 +114,11 @@ const router = createRouter({
       meta: { title: "Ntfy", skeleton: "detail" },
     },
     {
+      path: "/integrations/dm-notifier",
+      component: () => import("@/views/DmNotifierIntegrationView.vue"),
+      meta: { title: "DM notifier", skeleton: "detail" },
+    },
+    {
       // Stats used to be its own page; relay health and cache now live in the
       // Relays and Data tabs of Settings.
       path: "/stats",
