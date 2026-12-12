@@ -276,7 +276,7 @@ onMounted(() => {
   margin-inline: auto;
   width: 100%;
   padding-inline: 1rem;
-  max-width: 760px;
+  max-width: 72rem;
   padding-block: var(--app-space-7) var(--app-space-8);
 }
 .me-view__skeleton-header {

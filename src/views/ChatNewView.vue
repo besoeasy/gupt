@@ -408,7 +408,7 @@ async function preResolve(domain) {
   flex-direction: column;
   gap: var(--app-space-6);
   width: 100%;
-  max-width: 720px;
+  max-width: 72rem;
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-space-4) var(--app-space-8);
 }
