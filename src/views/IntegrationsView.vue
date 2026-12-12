@@ -1,22 +1,10 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from "vue";
 import { RouterLink } from "vue-router";
-import {
-  Bell,
-  Bot,
-  Bookmark,
-  Check,
-  ChevronRight,
-  Copy,
-  ExternalLink,
-} from "@/icons";
+import { Bell, Bot, Bookmark, ChevronRight, ExternalLink, MessageCircle } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
-import { copyToClipboard } from "@/lib/clipboard";
-import { readConfiguredRelays } from "@/config/servers";
-import { useIdentityStore } from "@/stores/identity";
 
-// Every integration gets its own page; this index is the list that links to
+// Every integration gets its own page; this index is the grid that links to
 // them. Add new ones here and give them a route + view under /integrations/*.
 const integrations = [
   {
@@ -41,48 +29,22 @@ const integrations = [
     accent: "var(--app-primary)",
     cta: "Set up",
   },
+  {
+    id: "dm-notifier",
+    name: "DM notifier",
+    tagline: "For AI agents",
+    description:
+      "Hand your agent a prompt and it builds a notifier that sends you an encrypted DM — task finished, build failed, server down, anything.",
+    to: "/integrations/dm-notifier",
+    icon: MessageCircle,
+    accent: "var(--app-warning)",
+    cta: "Get prompt",
+  },
 ];
 
 // The bot template lives in its own repo, so agents can start from working
-// code instead of a spec. The source repo is what the notification prompt
-// points at — no gist in the middle.
+// code instead of a spec.
 const BOT_TEMPLATE_URL = "https://github.com/t3nklabs/gupt-bots";
-const GUPT_SOURCE_URL = "https://github.com/besoeasy/gupt";
-const identity = useIdentityStore();
-const relays = computed(() => readConfiguredRelays().map((r) => r.replace(/\/+$/, "")));
-
-const agentInstruction = computed(() => {
-  const relay = relays.value.length ? relays.value.join(",") : "https://rabta.gupt.app";
-  const key = identity.pubkeyHex
-    ? `ed25519:${identity.pubkeyHex}`
-    : "ed25519:<YOUR_GUPT_PUBKEY>";
-
-  return [
-    `Read ${GUPT_SOURCE_URL} — the source contains the Rabta wire format, event envelope and message encryption.`,
-    `Then design and build a small notifier I can call from any script: notify "deploy finished".`,
-    `It should send that text to me as an encrypted gupt DM.`,
-    `GUPT_RELAY="${relay}"`,
-    `GUPT_PUBKEY="${key}"`,
-  ].join("\n");
-});
-
-const promptCopied = ref(false);
-let copiedTimer = null;
-
-function copyAgentInstruction() {
-  promptCopied.value = true;
-  clearTimeout(copiedTimer);
-  copiedTimer = setTimeout(() => (promptCopied.value = false), 2000);
-  void copyToClipboard(agentInstruction.value).catch(() => {
-    promptCopied.value = false;
-  });
-}
-
-onUnmounted(() => clearTimeout(copiedTimer));
-onMounted(() => {
-  // Fills the prefilled pubkey in the agent prompt.
-  void identity.init();
-});
 </script>
 
 <template>
@@ -135,7 +97,7 @@ onMounted(() => {
             target="_blank"
             rel="noopener noreferrer"
             class="integration-card"
-            style="--accent: var(--app-primary); --app-item-delay: 160ms"
+            style="--accent: var(--app-primary); --app-item-delay: 200ms"
           >
             <span class="integration-row__mark" aria-hidden="true">
               <Bot class="integration-row__mark-icon" :stroke-width="1.8" />
@@ -168,49 +130,12 @@ onMounted(() => {
         </div>
       </section>
 
-      <section class="integrations-section">
-        <h2 class="integrations-section__label">For AI agents</h2>
-        <div class="integrations-list">
-          <div
-            class="integration-row integration-row--stack"
-            style="--accent: var(--app-warning); --app-item-delay: 280ms"
-          >
-            <div class="integration-row__head">
-              <span class="integration-row__mark" aria-hidden="true">
-                <Bell class="integration-row__mark-icon" :stroke-width="1.8" />
-              </span>
-              <div class="integration-row__body">
-                <div class="integration-row__titleline">
-                  <h3 class="integration-row__name">Get notifications in your DMs</h3>
-                  <span class="integration-row__badge">AI agents</span>
-                </div>
-                <p class="integration-row__tagline integration-row__tagline--plain">
-                  Your key, prefilled
-                </p>
-              </div>
-              <button type="button" class="integration-row__copy" @click="copyAgentInstruction">
-                <Check v-if="promptCopied" class="integration-row__copy-icon" :stroke-width="2.4" aria-hidden="true" />
-                <Copy v-else class="integration-row__copy-icon" :stroke-width="1.8" aria-hidden="true" />
-                <span>{{ promptCopied ? "Copied" : "Copy prompt" }}</span>
-              </button>
-            </div>
-
-            <p class="integration-row__description integration-row__description--inset">
-              Hand your agent this prompt. It reads the gupt source, then builds a notifier that
-              sends you an encrypted DM — task finished, build failed, server down, anything. Your
-              public key is already filled in.
-            </p>
-
-            <pre class="integration-code"><code>{{ agentInstruction }}</code></pre>
-          </div>
-        </div>
-      </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-/* Ledger pass: integrations are cards in a grid; agent prompts stay ruled rows. */
+/* Ledger pass: integrations are cards in a grid. */
 
 .integrations-view {
   min-height: 100dvh;
@@ -252,16 +177,6 @@ onMounted(() => {
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
-}
-
-.integrations-list {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
-  animation: ledger-rise 480ms var(--app-ease-emphasized) both;
 }
 
 .integrations-grid {
@@ -307,33 +222,6 @@ onMounted(() => {
   width: 11px;
   height: 11px;
   transition: transform var(--app-dur-fast) var(--app-ease-swift);
-}
-
-.integration-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--app-space-3);
-  padding: 14px;
-  color: var(--app-text);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.integration-row + .integration-row {
-  border-top: 1px solid var(--app-border);
-}
-
-.integration-row--stack {
-  flex-direction: column;
-  gap: var(--app-space-3);
-}
-
-.integration-row__head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--app-space-3);
-  width: 100%;
 }
 
 .integration-row__mark {
@@ -407,11 +295,6 @@ onMounted(() => {
   color: var(--app-muted);
 }
 
-.integration-row__description--inset {
-  margin: 0;
-  padding-left: 42px;
-}
-
 .integration-row__cta {
   display: inline-flex;
   flex-shrink: 0;
@@ -431,52 +314,6 @@ onMounted(() => {
   transition: transform var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.integration-row__copy {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 28px;
-  padding-inline: 9px;
-  border: 1px solid var(--app-border);
-  border-radius: 4px;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted);
-  cursor: pointer;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.integration-row__copy-icon {
-  width: 11px;
-  height: 11px;
-}
-
-.integration-code {
-  width: 100%;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface-soft);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.65;
-  color: var(--app-text-soft);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.integration-code code {
-  font: inherit;
-}
-
 @media (min-width: 40rem) {
   .integrations-view__main {
     padding-inline: var(--app-space-6);
@@ -488,10 +325,6 @@ onMounted(() => {
 
   .integration-card {
     padding: 20px;
-  }
-
-  .integration-row {
-    padding: 16px;
   }
 }
 
@@ -510,18 +343,6 @@ onMounted(() => {
     display: none;
   }
 
-  .integration-row__description--inset {
-    padding-left: 0;
-  }
-
-  .integration-row__copy span {
-    display: none;
-  }
-
-  .integration-row__copy {
-    width: 28px;
-    padding-inline: 0;
-  }
 }
 
 @media (hover: hover) {
@@ -543,42 +364,17 @@ onMounted(() => {
     color: var(--app-primary);
   }
 
-  .integration-row:hover {
-    background: var(--app-surface-soft);
-  }
-
-  .integration-row:hover .integration-row__chevron {
-    transform: translateX(2px);
-  }
-
-  .integration-row:hover .integration-row__name {
-    color: var(--app-primary);
-  }
-
-  .integration-row__copy:hover {
-    border-color: var(--app-border-strong);
-    color: var(--app-text);
-  }
-}
-
-@media (pointer: coarse) {
-  .integration-row__copy {
-    min-height: var(--app-touch-h);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .integrations-view,
-  .integrations-list,
   .integration-card {
     animation: none;
   }
 
-  .integration-row,
   .integration-card,
   .integration-card__external,
-  .integration-row__chevron,
-  .integration-row__copy {
+  .integration-row__chevron {
     transition: none;
   }
 }
