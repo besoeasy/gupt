@@ -308,7 +308,7 @@ onUnmounted(() => {
 .invite-view__main {
   margin-inline: auto;
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   padding-inline: 1rem;
   padding-block: 1.5rem;
 }

@@ -285,7 +285,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 22px;
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   margin: 0 auto;
   padding: 24px 16px;
 }
@@ -416,7 +416,7 @@ onMounted(() => {
 /* Ledger pass: one note sheet, mono labels, hairline metadata. */
 .note-page__inner {
   gap: var(--app-space-5);
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   padding: var(--app-space-6) var(--app-space-4);
 }
 .note-card {

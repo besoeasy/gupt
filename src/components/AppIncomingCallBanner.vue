@@ -94,7 +94,7 @@ function decline() {
   align-items: center;
   gap: var(--app-space-3);
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   margin-inline: auto;
   padding: 10px var(--app-space-4);
 }

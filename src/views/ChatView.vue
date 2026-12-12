@@ -51,7 +51,7 @@ const hasActiveConversation = computed(() => Boolean(activeType.value && activeR
   width: 100%;
   height: 100%;
   min-width: 0;
-  max-width: 72rem;
+  max-width: var(--app-content-max);
   margin-inline: auto;
   overflow: hidden;
 }
