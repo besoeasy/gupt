@@ -119,6 +119,11 @@ const router = createRouter({
       meta: { title: "DM notifier", skeleton: "detail" },
     },
     {
+      path: "/integrations/bots",
+      component: () => import("@/views/BotsIntegrationView.vue"),
+      meta: { title: "Build your own bot", skeleton: "detail" },
+    },
+    {
       // Stats used to be its own page; relay health and cache now live in the
       // Relays and Data tabs of Settings.
       path: "/stats",
