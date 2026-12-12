@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, watch } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import SettingsAccountPanel from "@/components/settings/SettingsAccountPanel.vue";
@@ -9,22 +9,27 @@ import SettingsSyncPanel from "@/components/settings/SettingsSyncPanel.vue";
 import SettingsGitHubPanel from "@/components/settings/SettingsGitHubPanel.vue";
 import CustomRelaysPanel from "@/components/settings/CustomRelaysPanel.vue";
 
-import { shortId } from "@/lib/crypto";
-import { useIdentityStore } from "@/stores/identity";
-
-const SECTIONS = ["relays", "sync", "data", "account"];
+const SECTIONS = [
+  { id: "relays", label: "Relays" },
+  { id: "sync", label: "Sync" },
+  { id: "device", label: "Device" },
+  { id: "account", label: "Account" },
+  { id: "about", label: "About" },
+];
 
 /** Old section deep links land on the section that absorbed them. */
 const LEGACY_FOCUS = {
   relays: "relays",
   analytics: "relays",
   sync: "sync",
-  "app-data": "data",
+  data: "device",
+  "app-data": "device",
   account: "account",
+  github: "about",
 };
 
 const route = useRoute();
-const identity = useIdentityStore();
+const activeSection = ref("relays");
 
 const buildDate = new Date(__APP_BUILD_TIME__).toLocaleString(undefined, {
   year: "numeric",
@@ -35,14 +40,21 @@ const buildDate = new Date(__APP_BUILD_TIME__).toLocaleString(undefined, {
 });
 const appVersion = __APP_VERSION__;
 
-const identityLabel = computed(() =>
-  identity.pubkeyHex ? shortId(identity.pubkeyHex, 8, 4) : "—",
-);
-
 function sectionFromQuery() {
-  const direct = String(route.query.tab || "");
-  if (SECTIONS.includes(direct)) return direct;
+  const tab = String(route.query.tab || "");
+  if (tab) {
+    if (SECTIONS.some((entry) => entry.id === tab)) return tab;
+    return LEGACY_FOCUS[tab] || null;
+  }
   return LEGACY_FOCUS[String(route.query.focus || "")] || null;
+}
+
+function scrollToSection(id) {
+  const el = document.getElementById(`settings-section-${id}`);
+  if (!el) return;
+  activeSection.value = id;
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
 }
 
 // One stacked page: deep links scroll to their section instead of switching tabs.
@@ -52,55 +64,89 @@ watch(
     const id = sectionFromQuery();
     if (!id) return;
     await nextTick();
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    document
-      .getElementById(`settings-section-${id}`)
-      ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    scrollToSection(id);
   },
   { immediate: true },
 );
+
+// The gutter is an outline, not tabs: it highlights whichever section owns
+// the middle of the screen as you scroll.
+let sectionObserver = null;
+
+onMounted(() => {
+  const elements = SECTIONS.map((entry) =>
+    document.getElementById(`settings-section-${entry.id}`),
+  ).filter(Boolean);
+
+  sectionObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .map((entry) => entry.target)
+        .sort((a, b) => a.offsetTop - b.offsetTop);
+      if (!visible.length) return;
+      activeSection.value = visible[0].id.replace("settings-section-", "");
+    },
+    { rootMargin: "-40% 0px -55% 0px" },
+  );
+
+  elements.forEach((el) => sectionObserver.observe(el));
+});
+
+onUnmounted(() => sectionObserver?.disconnect());
 </script>
 
 <template>
   <div class="settings-view">
     <main class="settings-view__main">
       <header class="settings-view__header">
-        <p class="settings-view__eyebrow">Preferences</p>
         <h1 class="settings-view__title">Settings</h1>
-        <p class="settings-view__subtitle">
-          Signed in as <span class="settings-view__key">{{ identityLabel }}</span> · v{{ appVersion }}
-          · built {{ buildDate }}
-        </p>
       </header>
 
-      <div class="settings-pane">
-        <div class="settings-pane__body">
+      <div class="settings-layout">
+        <nav class="settings-gutter" aria-label="Settings sections">
+          <button
+            v-for="section in SECTIONS"
+            :key="section.id"
+            type="button"
+            class="settings-gutter__item"
+            :class="{ 'settings-gutter__item--active': activeSection === section.id }"
+            :aria-current="activeSection === section.id ? 'true' : undefined"
+            @click="scrollToSection(section.id)"
+          >
+            {{ section.label }}
+          </button>
+        </nav>
+
+        <div class="settings-content">
           <section id="settings-section-relays" class="settings-section" aria-label="Relays">
+            <p class="settings-section__label">Relays</p>
             <CustomRelaysPanel />
           </section>
 
           <section id="settings-section-sync" class="settings-section" aria-label="Sync">
+            <p class="settings-section__label">Sync</p>
             <SettingsSyncPanel />
           </section>
 
-          <section id="settings-section-data" class="settings-section" aria-label="Data">
+          <section id="settings-section-device" class="settings-section" aria-label="Device">
+            <p class="settings-section__label">Device</p>
             <SettingsAppPanel />
             <SettingsCachePanel />
           </section>
 
-          <section
-            id="settings-section-account"
-            class="settings-section"
-            aria-label="Account"
-          >
+          <section id="settings-section-account" class="settings-section" aria-label="Account">
+            <p class="settings-section__label">Account</p>
             <SettingsAccountPanel />
+          </section>
+
+          <section id="settings-section-about" class="settings-section" aria-label="About">
+            <p class="settings-section__label">About</p>
+            <p class="settings-version">v{{ appVersion }} · built {{ buildDate }}</p>
+            <SettingsGitHubPanel />
           </section>
         </div>
       </div>
-
-      <section class="settings-github" aria-label="GitHub">
-        <SettingsGitHubPanel />
-      </section>
     </main>
   </div>
 </template>
@@ -128,17 +174,6 @@ watch(
   gap: var(--app-space-2);
 }
 
-.settings-view__eyebrow {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-  animation: ledger-rise 480ms var(--app-ease-emphasized) 40ms backwards;
-}
-
 .settings-view__title {
   margin: 0;
   font-size: var(--app-text-display);
@@ -149,85 +184,129 @@ watch(
   animation: ledger-rise 520ms var(--app-ease-emphasized) 90ms backwards;
 }
 
-.settings-view__subtitle {
-  margin: 0;
-  max-width: 60ch;
-  font-size: var(--app-text-body);
-  line-height: var(--app-leading-body);
-  color: var(--app-text-soft);
-  animation: ledger-rise 520ms var(--app-ease-emphasized) 150ms backwards;
-}
-
-.settings-view__key {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--app-text);
-}
-
-.settings-pane {
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-6);
   min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
 }
 
-.settings-pane__body {
+.settings-gutter {
+  display: none;
+}
+
+.settings-content {
   display: flex;
   flex-direction: column;
   gap: var(--app-space-6);
   min-width: 0;
-  animation: ledger-fade var(--app-dur-base) var(--app-ease-standard) both;
 }
 
-/* Each section settles in turn as the page arrives. */
-
-.settings-pane__body > * {
-  --stagger-base: 40ms;
-  --stagger-step: 50ms;
+/* Stacked sections; each settles in turn as the page arrives. */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  min-width: 0;
+  padding-bottom: var(--app-space-6);
+  border-bottom: 1px solid var(--app-border);
+  scroll-margin-top: calc(var(--app-space-4) + 56px);
   animation: ledger-rise 460ms var(--app-ease-emphasized) backwards;
 }
 
-/* Stagger by position; the literal time in @supports keeps older browsers
-   from accepting the declaration and then discarding it at computed-value time. */
-@supports (animation-delay: calc(sibling-index() * 0.1s)) {
-  .settings-pane__body > * {
-    animation-delay: calc(var(--stagger-base) + (sibling-index() - 1) * var(--stagger-step));
-  }
+.settings-section:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
-@supports not (animation-delay: calc(sibling-index() * 0.1s)) {
-  .settings-pane__body > *:nth-child(1) {
-    animation-delay: 40ms;
-  }
-
-  .settings-pane__body > *:nth-child(2) {
-    animation-delay: 90ms;
-  }
-
-  .settings-pane__body > *:nth-child(3) {
-    animation-delay: 140ms;
-  }
-
-  .settings-pane__body > *:nth-child(4) {
-    animation-delay: 190ms;
-  }
+.settings-section__label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--app-text-label);
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
 }
 
-/* Stacked sections, no titles: panels group under an aria-label, and deep
-   links scroll here clear of the sticky navbar. */
-.settings-section,
-.settings-github {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-6);
-  min-width: 0;
-  scroll-margin-top: calc(var(--app-space-4) + 56px);
+.settings-version {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--app-muted-2);
 }
 
-@media (min-width: 40rem) {
-  .settings-view__main {
-    padding-inline: var(--app-space-6);
+@media (min-width: 64rem) {
+  .settings-layout {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--app-space-7);
+    align-items: start;
+  }
+
+  /* An outline, not tabs: every section stays visible, the rule tracks the
+     one in view. */
+  .settings-gutter {
+    position: sticky;
+    top: calc(56px + var(--app-space-5));
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .settings-gutter__item {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: var(--app-touch-h);
+    padding: var(--app-space-2) var(--app-space-4);
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: var(--app-muted-2);
+    font-family: var(--font-mono);
+    font-size: var(--app-text-label);
+    font-weight: 500;
+    letter-spacing: var(--app-tracking-label);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color var(--app-dur-fast) var(--app-ease-standard);
+  }
+
+  .settings-gutter__item::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 2px;
+    border-radius: 1px;
+    background-color: var(--app-text);
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform var(--app-dur-slow) var(--app-ease-emphasized);
+  }
+
+  .settings-gutter__item:hover {
+    color: var(--app-text);
+  }
+
+  .settings-gutter__item:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+    outline-offset: -2px;
+    border-radius: var(--app-radius-sm);
+  }
+
+  .settings-gutter__item--active {
+    color: var(--app-text);
+  }
+
+  .settings-gutter__item--active::after {
+    transform: scaleY(1);
+  }
+
+  .settings-section__label {
+    display: none;
   }
 }
 
@@ -239,12 +318,14 @@ watch(
 
 @media (prefers-reduced-motion: reduce) {
   .settings-view,
-  .settings-view__eyebrow,
   .settings-view__title,
-  .settings-view__subtitle,
-  .settings-pane__body,
-  .settings-pane__body > * {
+  .settings-section {
     animation: none;
+  }
+
+  .settings-gutter__item,
+  .settings-gutter__item::after {
+    transition: none;
   }
 }
 </style>
