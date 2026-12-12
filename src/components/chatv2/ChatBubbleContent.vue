@@ -77,7 +77,7 @@ const linkifyText = computed(() => {
         :disabled="isMediaBusy"
       >
         <Mic class="chat-message-bubble__mic" :stroke-width="1.8" />
-        <span>{{ isMediaBusy ? "Decrypting…" : "Play voice note" }}</span>
+        <span>{{ isMediaBusy ? "Opening…" : "Play voice note" }}</span>
       </button>
     </div>
   </template>

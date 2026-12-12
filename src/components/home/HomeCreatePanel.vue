@@ -157,9 +157,9 @@ function fp(hex) {
       >
         <TriangleAlert class="home-create-panel__triangle-alert" aria-hidden="true" />
         <span>
-          This domain's key changed since your last chat.
+          This website's key has changed since you last talked.
           <span class="home-create-panel__result-warning-text"
-            >old {{ fp(resolution.pinnedKey) }} → new {{ fp(resolution.pubkey) }}</span
+            >Old key: {{ fp(resolution.pinnedKey) }} → New key: {{ fp(resolution.pubkey) }}</span
           >
         </span>
       </div>
@@ -168,7 +168,7 @@ function fp(hex) {
         class="home-create-panel__result-primary"
       >
         <ShieldCheck class="home-create-panel__shield-check-2" aria-hidden="true" />
-        <span>First contact — this key will be pinned to this device to catch future changes.</span>
+        <span>First time talking — we will remember this key on this device, so we can warn you if it ever changes.</span>
       </div>
       <div
         v-if="resolution.stale"

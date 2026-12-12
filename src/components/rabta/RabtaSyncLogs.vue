@@ -29,7 +29,7 @@ function levelClass(level) {
     <header class="mesh-logs__head">
       <div class="mesh-logs__title">
         <Terminal class="mesh-logs__icon" :stroke-width="1.8" aria-hidden="true" />
-        <h3 class="mesh-logs__heading">Live worker sync audit</h3>
+        <h3 class="mesh-logs__heading">What the copy job is doing now</h3>
         <span class="mesh-logs__count">{{ logs.length }}</span>
       </div>
 

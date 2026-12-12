@@ -140,7 +140,7 @@ const failing = computed(
         <dd :title="connectTitle">{{ connectText }}</dd>
       </div>
       <div class="relay-card__stat">
-        <dt>latency</dt>
+        <dt>how fast</dt>
         <dd>{{ latencyText }}</dd>
       </div>
     </dl>
