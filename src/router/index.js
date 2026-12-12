@@ -96,8 +96,7 @@ const router = createRouter({
     },
     {
       path: "/notifications",
-      component: () => import("@/views/NotificationsView.vue"),
-      meta: { title: "Notifications", skeleton: "list" },
+      redirect: "/integrations/ntfy",
     },
     {
       path: "/integrations",
@@ -108,6 +107,11 @@ const router = createRouter({
       path: "/integrations/gupt-mark",
       component: () => import("@/views/GuptMarkIntegrationView.vue"),
       meta: { title: "gupt-mark", skeleton: "detail" },
+    },
+    {
+      path: "/integrations/ntfy",
+      component: () => import("@/views/NtfyIntegrationView.vue"),
+      meta: { title: "Ntfy", skeleton: "detail" },
     },
     {
       // Stats used to be its own page; relay health and cache now live in the

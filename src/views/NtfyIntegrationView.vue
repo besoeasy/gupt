@@ -53,7 +53,7 @@ async function copyPubKey() {
 
 function continueToApp() {
   dismissNtfyOnboarding();
-  if (router.currentRoute.value.path === "/notifications") {
+  if (router.currentRoute.value.path === "/integrations/ntfy") {
     void router.push("/");
   }
 }
@@ -62,7 +62,7 @@ function continueToApp() {
 <template>
   <main class="notifications-view">
     <div class="notifications-view__main">
-      <PageHeader eyebrow="Offline notifications" title="Get pinged when you're away">
+      <PageHeader eyebrow="Offline notifications" title="Ntfy">
         <p class="notifications-view__lede">
           Gupt has no central server and can't use normal push alerts on encrypted chats. Use the
           free, open-source

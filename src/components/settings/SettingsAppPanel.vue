@@ -107,7 +107,7 @@ onMounted(load);
       title="Push notifications"
       description="Delivered through ntfy while the app is closed."
     >
-      <RouterLink to="/notifications" class="app-panel__link">Set up</RouterLink>
+      <RouterLink to="/integrations/ntfy" class="app-panel__link">Set up</RouterLink>
     </SettingsRow>
 
     <SettingsRow title="Cached media" :description="cacheSub">
