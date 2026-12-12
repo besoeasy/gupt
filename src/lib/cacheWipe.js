@@ -1,5 +1,6 @@
 import { CACHE_DB_REGISTRY_KEY, clearAllCaches } from "./idb.js";
 import { clearDecryptCache } from "./decryptCache.js";
+import { PENDING_ROUTE_KEY } from "./entryPoint.js";
 import { clearEngineCache } from "./engine/core.js";
 import { clearRabtaHttpCache } from "./rabta/index.js";
 
@@ -7,17 +8,27 @@ import { clearRabtaHttpCache } from "./rabta/index.js";
  * Clear all localStorage items, preserving the user's theme preference. The
  * unsent-message outbox lives in IndexedDB (not localStorage), so a storage
  * wipe cannot strand it.
+ *
+ * The pending post-login route is preserved too, like the theme and the DB
+ * registry: it is not cache, it is written before login (forced sign-in,
+ * signed-out profile message) and consumed once after it by
+ * `resumeTarget()`. Clearing it here — inside the login it precedes — made
+ * that resume dead code. Its TTL and validity checks stay in entryPoint.js.
  */
 export function clearLocalCache({ preserveTheme = true } = {}) {
   if (typeof localStorage === "undefined") return;
   const theme = preserveTheme ? localStorage.getItem("gupt-theme") : null;
   const dbRegistry = localStorage.getItem(CACHE_DB_REGISTRY_KEY);
+  const pendingRoute = localStorage.getItem(PENDING_ROUTE_KEY);
   localStorage.clear();
   if (theme) {
     localStorage.setItem("gupt-theme", theme);
   }
   if (dbRegistry) {
     localStorage.setItem(CACHE_DB_REGISTRY_KEY, dbRegistry);
+  }
+  if (pendingRoute) {
+    localStorage.setItem(PENDING_ROUTE_KEY, pendingRoute);
   }
 }
 
@@ -94,7 +105,8 @@ export async function wipeAllCachesForFreshLogin() {
     console.warn("Failed to clear IndexedDB caches:", err);
   }
 
-  // 5. Clear application localStorage (preserves gupt-theme)
+  // 5. Clear application localStorage (preserves gupt-theme and the pending
+  //    post-login route, which resumeTarget consumes right after this wipe)
   clearLocalCache({ preserveTheme: true });
 
   // 6. Clear browser Cache Storage API caches

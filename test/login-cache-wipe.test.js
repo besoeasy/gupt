@@ -13,6 +13,7 @@ import {
   clearBrowserCacheStorage,
   wipeAllCachesForFreshLogin,
 } from "../src/lib/cacheWipe.js";
+import { PENDING_ROUTE_KEY, rememberPendingRoute, resumeTarget } from "../src/lib/entryPoint.js";
 
 function createMockStorage() {
   const map = new Map();
@@ -55,6 +56,8 @@ test("clearLocalCache wipes all cached items while preserving gupt-theme", () =>
     mock.setItem("gupt:conversations:pinned", JSON.stringify(["room-1"]));
     mock.setItem("funding_btc_price_cache", "100000");
     mock.setItem("gupt_pins", JSON.stringify({ "test.eth": "123" }));
+    const pending = JSON.stringify({ path: "/profile/abc123", ts: Date.now() });
+    mock.setItem(PENDING_ROUTE_KEY, pending);
 
     clearLocalCache({ preserveTheme: true });
 
@@ -62,6 +65,9 @@ test("clearLocalCache wipes all cached items while preserving gupt-theme", () =>
     assert.equal(mock.getItem("gupt:conversations:pinned"), null);
     assert.equal(mock.getItem("funding_btc_price_cache"), null);
     assert.equal(mock.getItem("gupt_pins"), null);
+    // The pending post-login route is not cache: it is written before login
+    // and consumed after it, so the wipe must not delete it.
+    assert.equal(mock.getItem(PENDING_ROUTE_KEY), pending);
   } finally {
     globalThis.localStorage = originalStorage;
   }
@@ -131,12 +137,43 @@ test("wipeAllCachesForFreshLogin completes end-to-end without rejection", async 
   try {
     globalThis.localStorage.setItem("gupt-theme", "dark");
     globalThis.localStorage.setItem("stale_cache", "abc");
+    const pending = JSON.stringify({ path: "/profile/abc123", ts: Date.now() });
+    globalThis.localStorage.setItem(PENDING_ROUTE_KEY, pending);
 
     await wipeAllCachesForFreshLogin();
 
     // Verifications:
     assert.equal(globalThis.localStorage.getItem("gupt-theme"), "dark");
     assert.equal(globalThis.localStorage.getItem("stale_cache"), null);
+    assert.equal(globalThis.localStorage.getItem(PENDING_ROUTE_KEY), pending);
+  } finally {
+    globalThis.localStorage = originalStorage;
+    globalThis.caches = originalCaches;
+  }
+});
+
+test("pending route survives the fresh-login wipe and resumes once after it", async () => {
+  const originalStorage = globalThis.localStorage;
+  const originalCaches = globalThis.caches;
+
+  globalThis.localStorage = createMockStorage();
+  globalThis.caches = {
+    keys: async () => ["cache-1"],
+    delete: async () => true,
+  };
+
+  try {
+    // ProfileView's signed-out "Send message" flow: remember where to return,
+    // then sign in. The wipe inside login must not eat the remembered route.
+    assert.equal(rememberPendingRoute("/profile/abc123"), true);
+    await wipeAllCachesForFreshLogin();
+    assert.equal(resumeTarget({}), "/profile/abc123");
+    assert.equal(resumeTarget({}), "/home");
+
+    // Bare /chat preserved through the wipe still lands on /home, not chat.
+    assert.equal(rememberPendingRoute("/chat"), true);
+    await wipeAllCachesForFreshLogin();
+    assert.equal(resumeTarget({}), "/home");
   } finally {
     globalThis.localStorage = originalStorage;
     globalThis.caches = originalCaches;
