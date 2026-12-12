@@ -101,7 +101,7 @@ sections[0].items.push(
     description: "People you chat and share with.",
     to: "/contacts",
     icon: Users,
-    accent: "var(--app-primary)",
+    accent: "var(--app-accent-share)",
     cta: "View contacts",
   },
   {
@@ -109,7 +109,7 @@ sections[0].items.push(
     description: "Posts from your people.",
     to: "/feed",
     icon: Newspaper,
-    accent: "var(--app-primary)",
+    accent: "var(--app-info)",
     cta: "Read feed",
   },
 );
@@ -128,7 +128,7 @@ sections[1].items.push(
     description: "Your vault, unlocked by your secret.",
     to: "/passwords",
     icon: KeyRound,
-    accent: "var(--app-warning)",
+    accent: "var(--app-warning-strong)",
     cta: "Open vault",
   },
   {
@@ -136,7 +136,7 @@ sections[1].items.push(
     description: "Pages you saved to come back to.",
     to: "/bookmarks",
     icon: Bookmark,
-    accent: "var(--app-warning)",
+    accent: "var(--app-accent-heart)",
     cta: "View bookmarks",
   },
   {
@@ -152,7 +152,7 @@ sections[1].items.push(
     description: "Your day, on a rhythm.",
     to: "/routine",
     icon: Activity,
-    accent: "var(--app-success)",
+    accent: "var(--app-info)",
     cta: "See routine",
   },
 );
@@ -179,7 +179,7 @@ sections[2].items.push(
     description: "Connect gupt to other tools.",
     to: "/integrations",
     icon: Plug,
-    accent: "var(--app-muted)",
+    accent: "var(--app-primary)",
     cta: "Browse connections",
   },
 );
@@ -279,19 +279,28 @@ sections[4].items.push(
             }"
             class="home-card"
           >
-            <span class="home-row__mark" aria-hidden="true">
-              <component
-                :is="shortcut.themeToggle ? (theme.isDark ? Sun : Moon) : shortcut.icon"
-                class="home-row__mark-icon"
-                :class="{
-                  'home-row__mark-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
-                  'home-row__mark-icon--heart': shortcut.heart,
-                }"
-                :stroke-width="1.8"
-              />
-              <span v-if="shortcut.syncStatus" class="home-sync__badge">
-                <span v-if="rabtaSync.isSyncing" class="home-sync__pulse" />
-                <span class="home-sync__dot" :class="syncDotClass" />
+            <span class="home-card__top">
+              <span class="home-row__mark" aria-hidden="true">
+                <component
+                  :is="shortcut.themeToggle ? (theme.isDark ? Sun : Moon) : shortcut.icon"
+                  class="home-row__mark-icon"
+                  :class="{
+                    'home-row__mark-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
+                    'home-row__mark-icon--heart': shortcut.heart,
+                  }"
+                  :stroke-width="1.6"
+                />
+                <span v-if="shortcut.syncStatus" class="home-sync__badge">
+                  <span v-if="rabtaSync.isSyncing" class="home-sync__pulse" />
+                  <span class="home-sync__dot" :class="syncDotClass" />
+                </span>
+              </span>
+              <span class="home-card__arrow" aria-hidden="true">
+                <component
+                  :is="shortcut.external ? ArrowUpRight : ChevronRight"
+                  class="home-card__arrow-icon"
+                  :stroke-width="2"
+                />
               </span>
             </span>
 
@@ -310,15 +319,7 @@ sections[4].items.push(
               </p>
             </div>
 
-            <span class="home-row__cta">
-              {{ shortcut.cta }}
-              <component
-                :is="shortcut.external ? ArrowUpRight : ChevronRight"
-                class="home-row__chevron"
-                :stroke-width="2"
-                aria-hidden="true"
-              />
-            </span>
+            <span class="home-row__cta">{{ shortcut.cta }}</span>
           </component>
         </div>
       </section>
@@ -327,7 +328,11 @@ sections[4].items.push(
 </template>
 
 <style scoped>
+/* Sharp editorial home cards: flat solid fills, square corners, hard
+   offset shadows. Every tint is mixed from the card's --accent token,
+   so both themes pick up the same recipe. No gradients, no rounding. */
 .home-view {
+  position: relative;
   min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
@@ -348,65 +353,98 @@ sections[4].items.push(
 .home-view__lede {
   max-width: 60ch;
   margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.65;
+  font-size: var(--app-text-body);
+  line-height: 1.7;
   color: var(--app-muted);
 }
 
 .home-section {
   display: flex;
   flex-direction: column;
-  gap: var(--app-space-3);
+  gap: var(--app-space-4);
 }
 
 .home-section__label {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3);
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--app-text-label);
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--app-muted-2);
+  color: var(--app-muted);
+}
+
+.home-section__label::before {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--app-primary);
+}
+
+.home-section__label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--app-border-strong);
 }
 
 .home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--app-space-3);
+  gap: var(--app-space-4);
 }
 
 .home-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--app-space-3);
-  padding: 16px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
+  gap: var(--app-space-4);
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--app-border-strong));
+  border-radius: 0;
   background: var(--app-surface);
   color: var(--app-text);
   font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  animation: ledger-rise 480ms var(--app-ease-emphasized) backwards;
+  animation: home-card-in 480ms var(--app-ease-emphasized) backwards;
   animation-delay: var(--app-item-delay, 0ms);
   transition:
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-swift);
+    transform 300ms var(--app-ease-spring),
+    border-color var(--app-dur-slow) var(--app-ease-standard),
+    box-shadow 300ms var(--app-ease-spring),
+    background-color var(--app-dur-slow) var(--app-ease-standard);
 }
 
-.home-card .home-row__mark {
-  align-self: flex-start;
+/* Solid accent bar across the top edge; grows on hover. */
+.home-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: height var(--app-dur-base) var(--app-ease-standard);
+  pointer-events: none;
 }
 
-.home-card .home-row__cta {
-  align-self: flex-start;
+.home-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-space-3);
 }
 
 .home-card:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -416,30 +454,27 @@ sections[4].items.push(
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--app-radius-sm);
-  background: color-mix(in oklab, var(--accent) 12%, var(--app-surface));
-  color: var(--accent);
+  width: 50px;
+  height: 50px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--app-border));
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 14%, var(--app-surface));
+  color: color-mix(in srgb, var(--accent) 85%, var(--app-text));
+  transition:
+    transform 300ms var(--app-ease-spring),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .home-row__mark-icon {
-  width: 14px;
-  height: 14px;
+  width: 23px;
+  height: 23px;
 }
 
+/* Fill the donate heart solid instead of tinting it. */
 .home-row__mark-icon--heart {
-  fill: color-mix(in srgb, var(--app-accent-heart) 30%, transparent);
-}
-
-.home-card:hover .home-row__mark-icon--heart {
-  animation: donate-heart-beat 900ms var(--app-ease-spring) both;
-}
-
-/* The theme card's sun/moon turns a quarter turn on hover, like the
-   navbar utility. */
-button.home-card:hover svg {
-  transform: rotate(-12deg);
+  fill: currentColor;
 }
 
 .home-row__mark-icon--spinning {
@@ -447,25 +482,51 @@ button.home-card:hover svg {
   animation: spin 1s linear infinite;
 }
 
-/* Live sync badge, same language as the navbar status: dot carries the
-   state, a soft pulse while a run is in flight. */
+/* Corner arrow block: the card's affordance, inverts on hover. */
+.home-card__arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 0;
+  background: var(--app-surface);
+  color: var(--app-muted);
+  transition:
+    transform 300ms var(--app-ease-spring),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-card__arrow-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--app-dur-base) var(--app-ease-spring);
+}
+
+/* Live sync badge, same language as the navbar status: the square swatch
+   carries the state, a hard pulse while a run is in flight. */
 .home-sync__badge {
   position: absolute;
-  top: -2px;
-  right: -3px;
+  top: -5px;
+  right: -5px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 10px;
-  height: 10px;
+  width: 15px;
+  height: 15px;
+  background: var(--app-surface);
+  box-shadow: 0 0 0 1px var(--app-border-strong);
 }
 
 .home-sync__pulse {
   position: absolute;
   display: inline-flex;
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
+  width: 8px;
+  height: 8px;
   background: var(--app-warning);
   opacity: 0.6;
   animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
@@ -474,9 +535,8 @@ button.home-card:hover svg {
 .home-sync__dot {
   position: relative;
   display: inline-flex;
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
+  width: 8px;
+  height: 8px;
   transition: background-color var(--app-dur-base) var(--app-ease-standard);
 }
 
@@ -497,11 +557,15 @@ button.home-card:hover svg {
 }
 
 .home-sync__summary {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 6px;
-  margin: 8px 0 0;
+  margin: var(--app-space-3) 0 0;
+  padding: 6px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 0;
+  background: var(--app-surface-raised);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: var(--app-tracking-label);
@@ -521,36 +585,41 @@ button.home-card:hover svg {
 
 .home-row__name {
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   color: var(--app-text);
 }
 
 .home-row__description {
   margin: 6px 0 0;
-  font-size: 11.5px;
-  line-height: 1.65;
+  font-size: 13.5px;
+  line-height: 1.6;
   color: var(--app-muted);
 }
 
+/* Flat bordered tag pinned to the card's foot; inverts on hover. */
 .home-row__cta {
+  align-self: flex-start;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 4px;
-  padding-top: 1px;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--app-border));
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 12%, var(--app-surface));
+  color: color-mix(in srgb, var(--accent) 82%, var(--app-text));
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: var(--app-tracking-label);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.home-row__chevron {
-  width: 11px;
-  height: 11px;
-  transition: transform var(--app-dur-fast) var(--app-ease-standard);
+  transition:
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 @media (min-width: 40rem) {
@@ -560,46 +629,92 @@ button.home-card:hover svg {
 
   .home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--app-space-4);
   }
 
   .home-card {
-    padding: 20px;
+    min-height: 178px;
+    padding: 24px;
   }
 }
 
 @media (min-width: 64rem) {
   .home-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--app-space-5);
   }
 }
 
 @media (max-width: 30rem) {
-  .home-row__cta {
-    align-self: center;
+  .home-card {
+    padding: 18px;
   }
 
-  .home-row__cta span {
-    display: none;
+  .home-row__mark {
+    width: 46px;
+    height: 46px;
+  }
+
+  .home-row__name {
+    font-size: 15.5px;
   }
 }
 
 @media (hover: hover) {
   .home-card:hover {
-    background: var(--app-surface-soft);
-    border-color: var(--app-border-strong);
+    border-color: var(--accent);
+    background: var(--app-surface-raised);
+    box-shadow: 6px 6px 0 0 color-mix(in srgb, var(--accent) 85%, transparent);
+    transform: translate(-3px, -3px);
+  }
+
+  .home-card:hover::after {
+    height: 5px;
+  }
+
+  .home-card:hover .home-row__mark {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--app-bg);
     transform: translateY(-2px);
   }
 
-  .home-card:hover .home-row__chevron {
-    transform: translateX(2px);
-  }
-
-  .home-card[href^="http"]:hover .home-row__chevron {
+  .home-card:hover .home-card__arrow {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--app-bg);
     transform: translate(2px, -2px);
   }
 
-  .home-card:hover .home-row__name {
-    color: var(--app-primary);
+  .home-card:hover .home-card__arrow-icon {
+    transform: scale(1.12);
+  }
+
+  .home-card:hover .home-row__cta {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--app-bg);
+  }
+
+  .home-card:hover .home-row__mark-icon--heart {
+    animation: donate-heart-beat 900ms var(--app-ease-spring) both;
+  }
+}
+
+.home-card:focus-visible .home-card__arrow {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--app-bg);
+}
+
+@keyframes home-card-in {
+  from {
+    opacity: 0;
+    transform: translate(10px, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -623,7 +738,11 @@ button.home-card:hover svg {
   }
 
   .home-card,
-  .home-row__chevron,
+  .home-card::after,
+  .home-card__arrow,
+  .home-card__arrow-icon,
+  .home-row__mark,
+  .home-row__cta,
   .home-sync__dot {
     transition: none;
   }
@@ -635,3 +754,5 @@ button.home-card:hover svg {
   }
 }
 </style>
+
+
