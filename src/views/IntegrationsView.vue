@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink } from "vue-router";
-import { Bell, Bot, Bookmark, ChevronRight, ExternalLink, MessageCircle } from "@/icons";
+import { Bell, Bot, Bookmark, ChevronRight, MessageCircle } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
 
@@ -40,11 +40,18 @@ const integrations = [
     accent: "var(--app-warning)",
     cta: "Get prompt",
   },
+  {
+    id: "bots",
+    name: "Build your own bot",
+    tagline: "Bot template",
+    description:
+      "Start from working bots — media downloads, prices, music, torrents — that already speak the gupt wire format. Fork it, point your agent at it, and it fills in your own commands.",
+    to: "/integrations/bots",
+    icon: Bot,
+    accent: "var(--app-primary)",
+    cta: "View template",
+  },
 ];
-
-// The bot template lives in its own repo, so agents can start from working
-// code instead of a spec.
-const BOT_TEMPLATE_URL = "https://github.com/t3nklabs/gupt-bots";
 </script>
 
 <template>
@@ -91,42 +98,6 @@ const BOT_TEMPLATE_URL = "https://github.com/t3nklabs/gupt-bots";
               <ChevronRight class="integration-row__chevron" :stroke-width="2" aria-hidden="true" />
             </span>
           </RouterLink>
-
-          <a
-            :href="BOT_TEMPLATE_URL"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="integration-card"
-            style="--accent: var(--app-primary); --app-item-delay: 200ms"
-          >
-            <span class="integration-row__mark" aria-hidden="true">
-              <Bot class="integration-row__mark-icon" :stroke-width="1.8" />
-            </span>
-
-            <div class="integration-row__body">
-              <div class="integration-row__titleline">
-                <h3 class="integration-row__name">Build your own bot</h3>
-                <span class="integration-row__badge">Template</span>
-              </div>
-              <p class="integration-row__tagline integration-row__tagline--plain">
-                Two-way bots in a Docker app
-              </p>
-              <p class="integration-row__description">
-                Start from working bots — media downloads, prices, music, torrents — that already
-                speak the gupt wire format. Fork it, point your agent at it, and it fills in your
-                own commands.
-              </p>
-            </div>
-
-            <span class="integration-row__cta">
-              Fork it
-              <ExternalLink
-                class="integration-card__external"
-                :stroke-width="2"
-                aria-hidden="true"
-              />
-            </span>
-          </a>
         </div>
       </section>
 
@@ -218,12 +189,6 @@ const BOT_TEMPLATE_URL = "https://github.com/t3nklabs/gupt-bots";
   outline-offset: 2px;
 }
 
-.integration-card__external {
-  width: 11px;
-  height: 11px;
-  transition: transform var(--app-dur-fast) var(--app-ease-swift);
-}
-
 .integration-row__mark {
   display: inline-flex;
   flex-shrink: 0;
@@ -267,25 +232,6 @@ const BOT_TEMPLATE_URL = "https://github.com/t3nklabs/gupt-bots";
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--app-muted-2);
-}
-
-.integration-row__tagline--plain {
-  display: block;
-  margin: 2px 0 0;
-  text-transform: none;
-  letter-spacing: 0.02em;
-  font-size: 9.5px;
-}
-
-.integration-row__badge {
-  padding: 1px 5px;
-  border: 1px solid var(--app-border);
-  border-radius: 3px;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--app-muted);
 }
 
 .integration-row__description {
@@ -356,10 +302,6 @@ const BOT_TEMPLATE_URL = "https://github.com/t3nklabs/gupt-bots";
     transform: translateX(2px);
   }
 
-  .integration-card:hover .integration-card__external {
-    transform: translate(2px, -2px);
-  }
-
   .integration-card:hover .integration-row__name {
     color: var(--app-primary);
   }
@@ -373,7 +315,6 @@ const BOT_TEMPLATE_URL = "https://github.com/t3nklabs/gupt-bots";
   }
 
   .integration-card,
-  .integration-card__external,
   .integration-row__chevron {
     transition: none;
   }
