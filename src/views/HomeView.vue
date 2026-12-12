@@ -76,13 +76,16 @@ const greeting = computed(() => {
   return `${part}, ${displayName.value}`;
 });
 
-// The signed-in surfaces, in navbar order, as shortcuts onto the home page,
-// grouped by kind: app surfaces first, then profile/automation/connections,
-// then setup destinations (Settings, server sync) in their own section.
+// Shortcuts onto the home page, grouped by kind: talking (chat, contacts,
+// feed), your personal items (notes, passwords, bookmarks, tasks, routine),
+// identity & automation, app setup (settings, sync, theme), and the project
+// itself (GitHub, donations).
 const sections = [
-  { label: "Your space", items: [] },
+  { label: "Communication", items: [] },
+  { label: "Your items", items: [] },
   { label: "Profile & automation", items: [] },
-  { label: "Setup", items: [] },
+  { label: "App setup", items: [] },
+  { label: "About gupt", items: [] },
 ];
 sections[0].items.push(
   {
@@ -109,6 +112,9 @@ sections[0].items.push(
     accent: "var(--app-primary)",
     cta: "Read feed",
   },
+);
+
+sections[1].items.push(
   {
     name: "Notes",
     description: "Private notes, kept on your devices.",
@@ -151,7 +157,7 @@ sections[0].items.push(
   },
 );
 
-sections[1].items.push(
+sections[2].items.push(
   {
     name: "Me",
     description: "Your profile and public key.",
@@ -178,7 +184,7 @@ sections[1].items.push(
   },
 );
 
-sections[2].items.push(
+sections[3].items.push(
   {
     name: "Settings",
     description: "Relays, profile, and app preferences.",
@@ -197,6 +203,19 @@ sections[2].items.push(
     syncStatus: true,
   },
   {
+    name: "Theme",
+    description: "Light or dark, whichever suits the room.",
+    icon: Moon,
+    accent: "var(--app-primary)",
+    cta: "Switch theme",
+    themeToggle: true,
+    action: true,
+    onAction: () => theme.toggle(),
+  },
+);
+
+sections[4].items.push(
+  {
     name: "GitHub",
     description: "besoeasy/gupt — source, issues, and releases.",
     href: "https://github.com/besoeasy/gupt",
@@ -213,16 +232,6 @@ sections[2].items.push(
     accent: "var(--app-accent-heart)",
     cta: "Donate",
     heart: true,
-  },
-  {
-    name: "Theme",
-    description: "Light or dark, whichever suits the room.",
-    icon: Moon,
-    accent: "var(--app-primary)",
-    cta: "Switch theme",
-    themeToggle: true,
-    action: true,
-    onAction: () => theme.toggle(),
   },
 );
 </script>
