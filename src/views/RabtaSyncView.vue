@@ -43,7 +43,7 @@ watch(
 <template>
   <div class="rabta-sync">
     <main class="rabta-sync__main">
-      <PageHeader eyebrow="Mesh" title="Rabta sync">
+      <PageHeader eyebrow="Your servers" title="Copy data between servers">
         <p class="rabta-sync__lede">
           Independent background worker syncing events and blobs between all Rabta servers.
         </p>

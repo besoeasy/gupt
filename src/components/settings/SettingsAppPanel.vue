@@ -124,7 +124,7 @@ onMounted(load);
     <AppConfirmDialog
       :open="confirmOpen"
       title="Clear cached media?"
-      message="Downloaded images and file blobs are removed from this device. Messages, rooms, and relays stay as they are, and media downloads again when you open it."
+      message="Photos and files you downloaded will be removed from this device. Your messages and chats stay as they are, and photos and files download again when you open them."
       confirm-label="Clear media"
       @confirm="handleClear"
       @cancel="confirmOpen = false"
