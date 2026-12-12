@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { Check, Copy, Globe, LoaderCircle, Plus, RefreshCw, RotateCcw, TriangleAlert } from "@/icons";
-import { copyToClipboard } from "@/lib/clipboard";
+import { Globe, LoaderCircle, Plus, RefreshCw, RotateCcw, TriangleAlert } from "@/icons";
 import { useIdentityStore } from "@/stores/identity";
 import {
   addCustomRelay,
@@ -10,7 +9,7 @@ import {
   probeRelayConnections,
   removeCustomRelay,
 } from "@/lib/relay";
-import { DEFAULT_RELAYS, RABTA_DOCKER_IMAGE, saveConfiguredRelays } from "@/config/servers";
+import { DEFAULT_RELAYS, saveConfiguredRelays } from "@/config/servers";
 import { getRelayHealthSummary, getRelayScores } from "@/lib/idb";
 import { RELAY_RECOMMENDED_MIN } from "@/lib/relayNudge";
 import RelayCard from "./RelayCard.vue";
@@ -23,39 +22,6 @@ const errorKey = ref("");
 const healthByUrl = ref({});
 const scoresByUrl = ref({});
 const identityStore = useIdentityStore();
-const copiedPolicy = ref(false);
-let copiedPolicyTimer = null;
-
-const policyEnv = computed(() => {
-  const pubkey = identityStore.pubkeyHex;
-  if (!pubkey) return "";
-  return `POLICY='${JSON.stringify({ rules: [{ owner: [`ed25519:${pubkey}`] }, { labels: [pubkey] }] })}'`;
-});
-
-const selfHostCommand = computed(() => {
-  if (!policyEnv.value) return "";
-  const suffix = identityStore.pubkeyHex.slice(-5);
-  return [
-    "docker run -d \\",
-    `  --name rabta-${suffix} \\`,
-    "  -p 3232:3232 \\",
-    `  -v rabta-${suffix}:/data \\`,
-    "  --restart unless-stopped \\",
-    "  -e STORAGE=20GB \\",
-    `  -e ${policyEnv.value} \\`,
-    `  ${RABTA_DOCKER_IMAGE}`,
-  ].join("\n");
-});
-
-function copyPolicyCommand() {
-  if (!selfHostCommand.value) return;
-  copiedPolicy.value = true;
-  clearTimeout(copiedPolicyTimer);
-  copiedPolicyTimer = setTimeout(() => (copiedPolicy.value = false), 2000);
-  void copyToClipboard(selfHostCommand.value).catch(() => {
-    copiedPolicy.value = false;
-  });
-}
 
 function load() {
   customRelays.value = getCustomRelays();
@@ -126,7 +92,6 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  clearTimeout(copiedPolicyTimer);
   if (typeof window !== "undefined") {
     window.removeEventListener("gupt:relays-changed", handleRelaysChanged);
   }
@@ -294,27 +259,6 @@ async function handleProbe() {
       This relay is already in the list.
     </p>
 
-    <div v-if="selfHostCommand" class="relays-panel__selfhost">
-      <div class="relays-panel__selfhost-head">
-        <div class="relays-panel__selfhost-copy">
-          <p class="relays-panel__selfhost-title">Run your own relay</p>
-          <p class="relays-panel__selfhost-hint">
-            Prefilled with a POLICY filter that prioritises your Gupt account.
-          </p>
-        </div>
-        <button
-          type="button"
-          class="relays-panel__action"
-          :aria-label="copiedPolicy ? 'Copied command' : 'Copy command'"
-          @click="copyPolicyCommand"
-        >
-          <Check v-if="copiedPolicy" :stroke-width="2" aria-hidden="true" />
-          <Copy v-else :stroke-width="1.9" aria-hidden="true" />
-          {{ copiedPolicy ? "Copied" : "Copy" }}
-        </button>
-      </div>
-      <pre class="relays-panel__code"><code>{{ selfHostCommand }}</code></pre>
-    </div>
   </div>
 </template>
 
@@ -574,62 +518,6 @@ async function handleProbe() {
   text-decoration-color: color-mix(in oklab, var(--app-primary) 35%, transparent);
   text-underline-offset: 2px;
   transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.relays-panel__selfhost {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-3);
-  padding-top: var(--app-space-5);
-  border-top: 1px solid var(--app-border);
-}
-
-.relays-panel__selfhost-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--app-space-3);
-}
-
-.relays-panel__selfhost-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.relays-panel__selfhost-title {
-  margin: 0;
-  font-size: var(--app-text-body);
-  font-weight: 500;
-  color: var(--app-text);
-}
-
-.relays-panel__selfhost-hint {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: var(--app-leading-body);
-  color: var(--app-muted);
-}
-
-.relays-panel__code {
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface-soft);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.8;
-  color: var(--app-text-soft);
-  overflow-x: auto;
-  white-space: pre;
-  tab-size: 2;
-}
-
-.relays-panel__code code {
-  font: inherit;
 }
 
 .relays-panel__spin {
