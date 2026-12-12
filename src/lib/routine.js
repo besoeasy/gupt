@@ -3,6 +3,7 @@ import { hexToBytes } from "@noble/hashes/utils.js";
 import { encryptDm, decryptDm, normalizePubkey } from "./crypto.js";
 import { getRawEventsByOrigin, deleteRawEvent } from "./idb";
 import { publishLocal, requestEngineSync } from "./engine";
+import { renewStreamItems } from "./streamRenewal.js";
 import {
   STREAM_EXPIRY_SECONDS,
   STREAM_DELETE_EXPIRY_SECONDS,
@@ -56,12 +57,18 @@ const ROUTINE_KIND = 1;
 const ROUTINE_ORIGIN = "routine";
 
 /**
- * Routine never renews. Vault items (passwords, notes, bookmarks, tasks,
- * contacts) republish themselves before their 100-day expiry; routine
- * entries are deliberately excluded from that sweep in the replication
- * store, so a log line lives for one retention window from the moment it
- * was written and then fades. Tracker *definitions* are configuration, not
- * health data, and follow the same rule — simple, uniform, expiry-only.
+ * Routine has two lifecycles sharing one collection:
+ *
+ * - Entries (daily logs) are health data: published once with the default
+ *   100-day expiry and NEVER renewed. The replication sweep only ever sees
+ *   definitions (see renewExpiringRoutineDefinitions), so a log line lives
+ *   for one retention window and then fades, exactly like chat history.
+ * - Definitions (tracker setup incl. the user's own goals) are
+ *   configuration: edited through saveRoutineTracker with prevEventId
+ *   chaining and renewed per-item by the same policy as every vault
+ *   stream (aged >= RETENTION_DAYS/2, or audited missing on all relays),
+ *   so a goal the user set once survives indefinitely while they stay
+ *   active — no re-creation after 100 days of silence.
  */
 
 function newId() {
@@ -158,9 +165,10 @@ function sanitizeTrackerFields(fields, existing = null) {
 }
 
 /**
- * Create or update a tracker definition. Definitions do not renew either —
- * editing one writes a new event with a fresh 100-day expiry, which is the
- * only way a routine item's clock ever resets.
+ * Create or update a tracker definition — name, type, unit, and the user's
+ * own daily goal. Definitions are renewed per-item by the replication
+ * sweep (see renewExpiringRoutineDefinitions), so a goal set once
+ * survives indefinitely; editing chains prevEventId like every vault item.
  */
 export async function saveRoutineTracker(privkeyHex, pubkeyHex, fields, { id, existingItems } = {}) {
   const items =
@@ -255,6 +263,37 @@ export async function deleteRoutineItem(privkeyHex, pubkeyHex, item) {
     await deleteRawEvent(item.eventId).catch(() => {});
   }
   return result;
+}
+
+/** Renew one live definition (same id, new expiry, prevEventId chain). */
+export async function renewRoutineDefinition(privkeyHex, pubkeyHex, item) {
+  const tracker = item?.tracker ? normalizeTracker(item.tracker, item.id) : null;
+  if (!tracker?.id) throw new Error("Invalid routine definition.");
+  const now = Date.now();
+  const renewed = {
+    ...tracker,
+    updatedAt: now,
+  };
+  const payload = {
+    v: 1,
+    kind: "definition",
+    id: tracker.id,
+    tracker: renewed,
+    createdAt: tracker.createdAt || now,
+    updatedAt: now,
+    prevEventId: item.eventId || null,
+  };
+  return publishRoutineEvent(privkeyHex, pubkeyHex, payload, STREAM_EXPIRY_SECONDS);
+}
+
+/**
+ * Renew expiring definitions via the shared vault policy — aged items and
+ * audited-missing items first, budget-capped. Entries are never passed in,
+ * so they can never be renewed by accident.
+ */
+export async function renewExpiringRoutineDefinitions(privkeyHex, pubkeyHex, items, opts = {}) {
+  const definitions = (items || []).filter((i) => i?.kind === "definition" && !i?.deleted);
+  return renewStreamItems(definitions, (item) => renewRoutineDefinition(privkeyHex, pubkeyHex, item), opts);
 }
 
 /** Local day start for a timestamp — re-exported for the view's convenience. */

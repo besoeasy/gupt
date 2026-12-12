@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { selectStreamRenewals } from "../src/lib/streamRenewal.js";
 import {
   ROUTINE_COLLECTION,
   ROUTINE_TAG,
@@ -31,9 +32,9 @@ test("routine collection constants", () => {
   assert.equal(ROUTINE_TAG, "gupt_routine");
 });
 
-test("the five presets exist with sensible defaults", () => {
+test("the six presets exist with sensible defaults", () => {
   const keys = ROUTINE_PRESETS.map((p) => p.key);
-  assert.deepEqual(keys, ["bath", "water", "food", "sleep", "meditation"]);
+  assert.deepEqual(keys, ["bath", "water", "food", "sleep", "meditation", "work"]);
   const byKey = Object.fromEntries(ROUTINE_PRESETS.map((p) => [p.key, p]));
   assert.equal(byKey.bath.type, "count");
   assert.equal(byKey.water.goal, 8);
@@ -41,6 +42,8 @@ test("the five presets exist with sensible defaults", () => {
   assert.equal(byKey.sleep.type, "window");
   assert.equal(byKey.sleep.goal, 480);
   assert.equal(byKey.meditation.type, "duration");
+  assert.equal(byKey.work.type, "duration");
+  assert.equal(byKey.work.goal, 480);
 });
 
 test("normalizeRoutineType falls back to count", () => {
@@ -66,15 +69,15 @@ test("routineTrackers merges definitions over presets and appends customs", () =
     { id: "preset:water", name: "H2O", type: "count", unit: "glasses", goal: 6 },
     { id: "custom:x", name: "Read", type: "duration", unit: "min", goal: 20 },
   ]);
-  assert.equal(all.length, 6);
+  assert.equal(all.length, 7);
   assert.equal(all[1].name, "H2O");
   assert.equal(all[1].goal, 6);
-  assert.equal(all[5].name, "Read");
+  assert.equal(all[6].name, "Read");
   const vis = visibleTrackers([
     { id: "preset:bath", name: "Bath", type: "count", unit: "times", goal: 1, hidden: true },
   ]);
   assert.equal(vis.some((t) => t.id === "preset:bath"), false);
-  assert.equal(vis.length, 4);
+  assert.equal(vis.length, 5);
 });
 
 test("normalizeRoutineEntry handles count, window, text, scale and junk", () => {
@@ -184,6 +187,23 @@ test("routineWeeklyChart folds 100 days into weekly buckets scaled to goal", () 
   assert.equal(chart[13].average, 1.1);
   assert.equal(chart[0].hasData, false);
   assert.equal(chart[0].height, 0);
+});
+
+test("definition renewal policy: aged definitions renew, entries never do", () => {
+  const now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+  // Exactly what renewExpiringRoutineDefinitions passes to the shared
+  // policy: kind === "definition" && !deleted. Entries are filtered out
+  // before selection, so they can never be picked for renewal.
+  const items = [
+    { id: "preset:water", kind: "definition", eventId: "a".repeat(64), expiresAt: now + DAY, updatedAt: now - 60 * DAY },
+    { id: "entry:1", kind: "entry", eventId: "b".repeat(64), expiresAt: now + DAY, updatedAt: now - 60 * DAY },
+    { id: "custom:x", kind: "definition", eventId: "c".repeat(64), expiresAt: now + DAY, updatedAt: now - 2 * DAY },
+  ];
+  const definitions = items.filter((i) => i.kind === "definition" && !i.deleted);
+  const picked = selectStreamRenewals(definitions, { now });
+  assert.deepEqual(picked.map((p) => p.id), ["preset:water"]);
+  assert.equal(picked.some((p) => p.kind === "entry"), false);
 });
 
 test("formatRoutineValue words windows, counts and text", () => {

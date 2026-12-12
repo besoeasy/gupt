@@ -8,6 +8,7 @@ import { getNotesCached, renewExpiringNotes } from "@/lib/notes";
 import { getPasswordsCached, renewExpiringPasswords } from "@/lib/passwords";
 import { getContactsCached, renewExpiringContacts } from "@/lib/contacts";
 import { getTasksCached, renewExpiringTasks } from "@/lib/tasks";
+import { getRoutineCached, renewExpiringRoutineDefinitions } from "@/lib/routine";
 import { getKnownRelays } from "@/lib/relay/selection";
 import { auditStreamItems, summarizeAudits } from "@/lib/durability";
 
@@ -90,6 +91,9 @@ export const useReplicationStore = defineStore("replication", () => {
       ["passwords", getPasswordsCached, renewExpiringPasswords],
       ["contacts", getContactsCached, renewExpiringContacts],
       ["tasks", getTasksCached, renewExpiringTasks],
+      // Routine entries deliberately never renew (health data fades at
+      // 100 days); only tracker definitions/goals ride the vault policy.
+      ["routine", getRoutineCached, renewExpiringRoutineDefinitions],
     ];
     let renewed = 0;
     let errorCount = 0;
