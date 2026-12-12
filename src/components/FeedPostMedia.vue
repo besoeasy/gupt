@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Download, FileHeadphone, FileText, Images, RefreshCw } from "@/icons";
 import MediaDecryptStatus from "@/components/chat/MediaDecryptStatus.vue";
+import ChatImageLightbox from "@/components/chatv2/ChatImageLightbox.vue";
 import { useChatMedia } from "@/composables/useChatMedia";
 import { MEDIA_PHASE } from "@/lib/mediaDecrypt";
 import { feedFilesToMediaMessages, formatBytes } from "@/lib/feed";
@@ -57,6 +58,22 @@ async function download(idx, event) {
   await downloadMedia(messageAt(idx)).catch(() => {});
 }
 
+const lightboxOpen = ref(false);
+const lightboxIdx = ref(-1);
+const lightboxSrc = computed(() => (lightboxIdx.value >= 0 ? blobAt(lightboxIdx.value) : null));
+const lightboxMessage = computed(() =>
+  lightboxIdx.value >= 0 ? messageAt(lightboxIdx.value) : null,
+);
+
+function openLightbox(idx) {
+  lightboxIdx.value = idx;
+  lightboxOpen.value = true;
+}
+
+function downloadLightbox() {
+  if (lightboxIdx.value >= 0) void download(lightboxIdx.value);
+}
+
 onMounted(() => {
   for (const message of mediaMessages.value) preloadMedia(message);
 });
@@ -76,13 +93,20 @@ onBeforeUnmount(cleanupMedia);
         :key="`${post.eventId}:${idx}`"
         class="post-media__cell"
       >
-        <img
+        <button
           v-if="blobAt(idx) && isImage(file.mime)"
-          :src="blobAt(idx)"
-          :alt="file.name"
-          class="post-media__image"
-          loading="lazy"
-        />
+          type="button"
+          class="post-media__image-btn"
+          :aria-label="`View ${file.name}`"
+          @click.stop="openLightbox(idx)"
+        >
+          <img
+            :src="blobAt(idx)"
+            :alt="file.name"
+            class="post-media__image"
+            loading="lazy"
+          />
+        </button>
         <video
           v-else-if="blobAt(idx) && isVideo(file.mime)"
           :src="blobAt(idx)"
@@ -181,6 +205,14 @@ onBeforeUnmount(cleanupMedia);
         </div>
       </div>
     </div>
+
+    <ChatImageLightbox
+      :open="lightboxOpen"
+      :src="lightboxSrc"
+      :message="lightboxMessage"
+      @close="lightboxOpen = false"
+      @download="downloadLightbox"
+    />
   </div>
 </template>
 
@@ -219,6 +251,22 @@ onBeforeUnmount(cleanupMedia);
   overflow: hidden;
 }
 
+.post-media__image-btn {
+  display: block;
+  justify-self: stretch;
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.post-media__image-btn:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  box-shadow: var(--app-focus-ring);
+}
 .post-media__image {
   display: block;
   width: 100%;
