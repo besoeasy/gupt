@@ -301,64 +301,62 @@ function navigateTo(targetPath) {
         </div>
       </div>
 
-      <div class="app-navbar__utilities">
-        <RabtaNavStatus />
+      <RabtaNavStatus />
 
-        <button
-          @click="toggle"
-          class="app-navbar__utility"
-          :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
-          :title="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
-        >
-          <Transition name="theme-icon" mode="out-in">
-            <Sun
-              v-if="isDark"
-              key="sun"
-              class="app-navbar__utility-icon app-navbar__utility-icon--sun"
-              :stroke-width="1.8"
-              aria-hidden="true"
-            />
-            <Moon
-              v-else
-              key="moon"
-              class="app-navbar__utility-icon app-navbar__utility-icon--moon"
-              :stroke-width="1.8"
-              aria-hidden="true"
-            />
-          </Transition>
-        </button>
-
-        <a
-          href="https://github.com/besoeasy/gupt"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="app-navbar__utility"
-          aria-label="GitHub Repository"
-          title="GitHub Repository"
-        >
-          <svg class="app-navbar__github" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-            />
-          </svg>
-        </a>
-
-        <RouterLink
-          v-if="donateRevealed"
-          to="/donate"
-          class="app-navbar__utility app-navbar__utility--donate"
-          aria-label="Donate"
-          title="Donate"
-        >
-          <Heart
-            class="app-navbar__utility-icon app-navbar__utility-icon--donate"
+      <button
+        @click="toggle"
+        class="app-navbar__utility"
+        :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+        :title="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+      >
+        <Transition name="theme-icon" mode="out-in">
+          <Sun
+            v-if="isDark"
+            key="sun"
+            class="app-navbar__utility-icon app-navbar__utility-icon--sun"
             :stroke-width="1.8"
             aria-hidden="true"
           />
-        </RouterLink>
-      </div>
+          <Moon
+            v-else
+            key="moon"
+            class="app-navbar__utility-icon app-navbar__utility-icon--moon"
+            :stroke-width="1.8"
+            aria-hidden="true"
+          />
+        </Transition>
+      </button>
+
+      <a
+        href="https://github.com/besoeasy/gupt"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="app-navbar__utility"
+        aria-label="GitHub Repository"
+        title="GitHub Repository"
+      >
+        <svg class="app-navbar__github" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            clip-rule="evenodd"
+            d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+          />
+        </svg>
+      </a>
+
+      <RouterLink
+        v-if="donateRevealed"
+        to="/donate"
+        class="app-navbar__utility app-navbar__utility--donate"
+        aria-label="Donate"
+        title="Donate"
+      >
+        <Heart
+          class="app-navbar__utility-icon app-navbar__utility-icon--donate"
+          :stroke-width="1.8"
+          aria-hidden="true"
+        />
+      </RouterLink>
     </div>
   </header>
 </template>
@@ -382,8 +380,8 @@ function navigateTo(targetPath) {
 
 .app-navbar__inner {
   display: flex;
-  align-items: stretch;
-  gap: var(--app-space-4);
+  align-items: center;
+  gap: 2px;
   width: 100%;
   max-width: 72rem;
   margin-inline: auto;
@@ -402,6 +400,7 @@ function navigateTo(targetPath) {
   display: flex;
   flex: 1;
   min-width: 0;
+  margin-inline-end: var(--app-space-3);
 }
 
 /* Edge fades are the only affordance the rail has: they appear when there is
@@ -611,14 +610,6 @@ function navigateTo(targetPath) {
   animation: ledger-dot-pulse 2.4s var(--app-ease-standard) infinite;
 }
 
-.app-navbar__utilities {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-  padding-left: var(--app-space-3);
-}
-
 .app-navbar__utility {
   position: relative;
   display: inline-flex;
@@ -752,16 +743,11 @@ function navigateTo(targetPath) {
 
   .app-navbar__inner {
     gap: 0;
-    padding-inline: 0;
+    padding-inline: 0 var(--app-space-2);
   }
 
   .app-navbar__scroll {
     padding-left: var(--app-space-2);
-  }
-
-  .app-navbar__utilities {
-    padding-right: var(--app-space-2);
-    background: var(--app-bg);
   }
 }
 
