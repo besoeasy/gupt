@@ -8,7 +8,12 @@
  * account, consumed exactly once after the first successful sign-in. A TTL
  * keeps a long-abandoned path from generating a surprising redirect much later.
  */
-const KEY = "gupt.pendingRoute";
+/**
+ * Stable storage key (never rename: it is the contract with the fresh-login
+ * wipe in cacheWipe.js, which preserves it across `localStorage.clear()` so
+ * the route written before login is still there to consume after it).
+ */
+export const PENDING_ROUTE_KEY = "gupt.pendingRoute";
 const TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
 function validTarget(path) {
@@ -24,7 +29,7 @@ export function rememberPendingRoute(fullPath) {
   const path = String(fullPath || "");
   if (!validTarget(path)) return false;
   try {
-    localStorage.setItem(KEY, JSON.stringify({ path, ts: Date.now() }));
+    localStorage.setItem(PENDING_ROUTE_KEY, JSON.stringify({ path, ts: Date.now() }));
     return true;
   } catch {
     return false;
@@ -34,9 +39,9 @@ export function rememberPendingRoute(fullPath) {
 /** Returns the remembered path and clears it — single use. */
 export function takePendingRoute() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(PENDING_ROUTE_KEY);
     if (!raw) return "";
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(PENDING_ROUTE_KEY);
     const entry = JSON.parse(raw);
     if (!Number.isFinite(entry?.ts) || Date.now() - entry.ts > TTL_MS) return "";
     return validTarget(entry.path) ? entry.path : "";
