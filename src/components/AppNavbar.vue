@@ -1,28 +1,8 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import {
-  Moon,
-  Settings,
-  Sun,
-  UserRound,
-  MessageCircle,
-  Heart,
-  Bookmark,
-  KeyRound,
-  FileText,
-  Users,
-  CircleCheckBig,
-  Activity,
-  Newspaper,
-  Bot,
-  Shield,
-  Plug,
-  House,
-} from "@/icons";
+import { Heart, House, MessageCircle, Moon, Shield, Sun } from "@/icons";
 
-import { useKnownRelays } from "@/composables/useKnownRelays";
-import { RELAY_RECOMMENDED_MIN } from "@/lib/relayNudge";
 import { useThemeStore } from "@/stores/theme";
 import { useIdentityStore } from "@/stores/identity";
 import RabtaNavStatus from "@/components/rabta/RabtaNavStatus.vue";
@@ -31,21 +11,6 @@ const route = useRoute();
 const router = useRouter();
 const { isDark, toggle } = useThemeStore();
 const identity = useIdentityStore();
-const { count: relayCount } = useKnownRelays();
-
-const needsMoreRelays = computed(
-  () => identity.isReady && relayCount.value < RELAY_RECOMMENDED_MIN,
-);
-
-// Settings sits on the right of the navbar, outside the scrolling rail:
-// always visible, never scrolled away — except on /settings itself.
-const isSettingsRoute = computed(() => route.path === "/settings");
-
-const settingsTitle = computed(() =>
-  needsMoreRelays.value
-    ? `Settings — ${relayCount.value} of ${RELAY_RECOMMENDED_MIN} recommended relays`
-    : "Settings",
-);
 
 const DONATE_REVEAL_DELAY_MS = 15000;
 
@@ -62,186 +27,18 @@ function startDonateReveal() {
   }, DONATE_REVEAL_DELAY_MS);
 }
 
-const primaryNavItems = computed(() => {
-  const items = [];
+onMounted(startDonateReveal);
 
-  if (identity.isReady) {
-    items.push(
-      { to: "/home", label: "Home", icon: House },
-      { to: "/chat", label: "Chat", icon: MessageCircle },
-      { to: "/contacts", label: "Contacts", icon: Users },
-      { to: "/feed", label: "Feed", icon: Newspaper },
-      { to: "/notes", label: "Notes", icon: FileText },
-      { to: "/passwords", label: "Passwords", icon: KeyRound },
-      { to: "/bookmarks", label: "Bookmarks", icon: Bookmark },
-      { to: "/tasks", label: "Tasks", icon: CircleCheckBig },
-      { to: "/routine", label: "Routine", icon: Activity },
-      { to: "/bots", label: "Bots", icon: Bot },
-      { to: "/me", label: "Me", icon: UserRound },
-      { to: "/integrations", label: "Integrations", icon: Plug },
-    );
-  } else {
-    // Surfaced while there is no account, as the way in to /welcome.
-    items.push({ to: "/welcome", label: "Account", icon: Shield, isSwitch: true });
-  }
+/**
+ * Minimal bar, navigation lives on /home: a House button back to the hub,
+ * the current page's name, and Chat kept one tap away as the primary surface.
+ * Everything else is reachable from the Home cards (and Settings via Rabta).
+ */
+const isHomeRoute = computed(() => route.path === "/home");
+const isChatRoute = computed(() => route.path.startsWith("/chat"));
+const isWelcomeRoute = computed(() => route.meta.welcomeOnly);
 
-  return items;
-});
-
-// The rail is icon-only, so it fits a desktop but not a phone. It scrolls
-// horizontally: native swipe on touch, pointer drag with a mouse, and the
-// active item is centred whenever the route changes.
-const scrollEl = ref(null);
-const navEl = ref(null);
-const canScrollLeft = ref(false);
-const canScrollRight = ref(false);
-const isDragging = ref(false);
-
-let dragStartX = 0;
-let dragStartScroll = 0;
-let dragMoved = false;
-let suppressClick = false;
-let revealTimer = 0;
-let railObserver = null;
-
-function updateScrollState() {
-  const el = scrollEl.value;
-  if (!el) return;
-  const max = el.scrollWidth - el.clientWidth;
-  canScrollLeft.value = el.scrollLeft > 1;
-  canScrollRight.value = max > 1 && el.scrollLeft < max - 1;
-}
-
-function reducedMotion() {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-}
-
-function revealItem(item) {
-  const el = scrollEl.value;
-  if (!el || !item) return;
-
-  const itemRect = item.getBoundingClientRect();
-  const railRect = el.getBoundingClientRect();
-  if (itemRect.left >= railRect.left && itemRect.right <= railRect.right) return;
-
-  const target =
-    el.scrollLeft + itemRect.left - railRect.left - (railRect.width - itemRect.width) / 2;
-  el.scrollTo({
-    left: Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth)),
-    behavior: reducedMotion() ? "auto" : "smooth",
-  });
-}
-
-function revealActiveItem() {
-  revealItem(scrollEl.value?.querySelector(".nav-item--active"));
-}
-
-// The active label grows over a transition, so centre after it settles.
-function scheduleReveal() {
-  window.clearTimeout(revealTimer);
-  revealTimer = window.setTimeout(() => {
-    revealActiveItem();
-    updateScrollState();
-  }, 240);
-}
-
-// Keyboard focus also expands a label, so bring that item fully into view.
-function onRailFocusIn(event) {
-  const item = event.target.closest?.(".nav-item");
-  if (!item) return;
-  window.clearTimeout(revealTimer);
-  revealTimer = window.setTimeout(() => {
-    revealItem(item);
-    updateScrollState();
-  }, 240);
-}
-
-function onPointerDown(event) {
-  // A new interaction starts here, so a drag that never produced a click
-  // cannot swallow this one.
-  suppressClick = false;
-  if (event.pointerType !== "mouse" || event.button !== 0) return;
-  const el = scrollEl.value;
-  if (!el || el.scrollWidth <= el.clientWidth) return;
-  isDragging.value = true;
-  dragMoved = false;
-  dragStartX = event.clientX;
-  dragStartScroll = el.scrollLeft;
-  window.addEventListener("pointermove", onPointerMove);
-  window.addEventListener("pointerup", endDrag, { once: true });
-  window.addEventListener("pointercancel", endDrag, { once: true });
-}
-
-function onPointerMove(event) {
-  if (!isDragging.value) return;
-  const el = scrollEl.value;
-  if (!el) return;
-  const dx = event.clientX - dragStartX;
-  if (!dragMoved && Math.abs(dx) < 4) return;
-  dragMoved = true;
-  event.preventDefault();
-  el.scrollLeft = dragStartScroll - dx;
-}
-
-function endDrag() {
-  if (!isDragging.value) return;
-  isDragging.value = false;
-  window.removeEventListener("pointermove", onPointerMove);
-  window.removeEventListener("pointerup", endDrag);
-  window.removeEventListener("pointercancel", endDrag);
-  if (dragMoved) suppressClick = true;
-  dragMoved = false;
-  updateScrollState();
-}
-
-// Consume the click that follows a drag, once. Keyboard and programmatic
-// clicks carry detail 0 and must never be swallowed.
-function onRailClickCapture(event) {
-  if (!suppressClick) return;
-  suppressClick = false;
-  if (event.detail === 0) return;
-  event.preventDefault();
-  event.stopPropagation();
-}
-
-watch(
-  () => route.path,
-  () => scheduleReveal(),
-);
-
-watch(
-  () => primaryNavItems.value.length,
-  () => {
-    nextTick(() => {
-      updateScrollState();
-      scheduleReveal();
-    });
-  },
-);
-
-onMounted(() => {
-  startDonateReveal();
-  updateScrollState();
-  railObserver = new ResizeObserver(updateScrollState);
-  if (scrollEl.value) railObserver.observe(scrollEl.value);
-  if (navEl.value) railObserver.observe(navEl.value);
-  nextTick(() => {
-    updateScrollState();
-    scheduleReveal();
-  });
-});
-
-onUnmounted(() => {
-  railObserver?.disconnect();
-  window.clearTimeout(revealTimer);
-  window.removeEventListener("pointermove", onPointerMove);
-  window.removeEventListener("pointerup", endDrag);
-  window.removeEventListener("pointercancel", endDrag);
-});
-
-function isNavActive(targetPath) {
-  return route.path === targetPath || route.path.startsWith(targetPath + "/");
-}
+const pageTitle = computed(() => route.meta.title || "gupt");
 
 function navigateTo(targetPath) {
   if (route.path === targetPath) return;
@@ -252,70 +49,65 @@ function navigateTo(targetPath) {
 <template>
   <header class="app-navbar">
     <div class="app-navbar__inner">
-      <div
-        class="app-navbar__rail"
-        :class="{
-          'app-navbar__rail--start': canScrollLeft,
-          'app-navbar__rail--end': canScrollRight,
-          'app-navbar__rail--scrollable': canScrollLeft || canScrollRight,
-          'app-navbar__rail--dragging': isDragging,
-        }"
-      >
-        <div
-          ref="scrollEl"
-          class="app-navbar__scroll"
-          @scroll.passive="updateScrollState"
-          @pointerdown="onPointerDown"
-          @focusin="onRailFocusIn"
-          @click.capture="onRailClickCapture"
+      <div class="app-navbar__left">
+        <button
+          v-if="identity.isReady && !isHomeRoute"
+          @click="navigateTo('/home')"
+          class="nav-item nav-item--home"
+          aria-label="Home"
+          title="Home"
         >
-          <nav ref="navEl" class="app-navbar__nav" aria-label="Primary navigation">
-            <TransitionGroup tag="div" class="app-navbar__items" name="nav-item" appear>
-              <button
-                v-for="(item, index) in primaryNavItems"
-                :key="item.to"
-                @click="navigateTo(item.to)"
-                class="nav-item"
-                :class="{
-                  'nav-item--active': isNavActive(item.to),
-                  'nav-item--switch': item.isSwitch,
-                }"
-                :style="{ '--nav-index': index }"
-                :aria-label="item.label"
-                :title="item.label"
-                :aria-current="isNavActive(item.to) ? 'page' : undefined"
-              >
-                <span class="nav-item__mark">
-                  <component
-                    :is="item.icon"
-                    class="nav-item__icon"
-                    :class="{
-                      'nav-item__icon--switch': item.isSwitch,
-                    }"
-                    :stroke-width="isNavActive(item.to) ? 2.2 : 1.8"
-                    aria-hidden="true"
-                  />
-                </span>
-                <span class="nav-item__label">{{ item.label }}</span>
-              </button>
-            </TransitionGroup>
-          </nav>
-        </div>
-      </div>
+          <span class="nav-item__mark">
+            <House class="nav-item__icon" :stroke-width="1.8" aria-hidden="true" />
+          </span>
+          <span class="nav-item__label nav-item__label--home">Home</span>
+        </button>
 
-      <button
-        v-if="identity.isReady && !isSettingsRoute"
-        @click="navigateTo('/settings')"
-        class="nav-item app-navbar__settings"
-        :style="{ '--nav-index': primaryNavItems.length }"
-        :aria-label="settingsTitle"
-        :title="settingsTitle"
-      >
-        <span class="nav-item__mark">
-          <Settings class="nav-item__icon" :stroke-width="1.8" aria-hidden="true" />
-        </span>
-        <span class="nav-item__label">Settings</span>
-      </button>
+        <button
+          v-else-if="!identity.isReady"
+          @click="navigateTo('/welcome')"
+          class="nav-item nav-item--switch"
+          :class="{ 'nav-item--active': isWelcomeRoute }"
+          aria-label="Account"
+          title="Account"
+          :aria-current="isWelcomeRoute ? 'page' : undefined"
+        >
+          <span class="nav-item__mark">
+            <Shield
+              class="nav-item__icon nav-item__icon--switch"
+              :stroke-width="1.8"
+              aria-hidden="true"
+            />
+          </span>
+          <span class="nav-item__label">Account</span>
+        </button>
+
+        <span v-if="identity.isReady && !isHomeRoute" class="app-navbar__divider" aria-hidden="true" />
+
+        <Transition name="page-title" mode="out-in">
+          <span
+            v-if="identity.isReady && !isHomeRoute"
+            :key="pageTitle"
+            class="app-navbar__page-title"
+            aria-hidden="true"
+          >
+            {{ pageTitle }}
+          </span>
+        </Transition>
+
+        <button
+          v-if="identity.isReady && !isChatRoute"
+          @click="navigateTo('/chat')"
+          class="nav-item nav-item--chat"
+          aria-label="Chat"
+          title="Chat"
+        >
+          <span class="nav-item__mark">
+            <MessageCircle class="nav-item__icon" :stroke-width="1.8" aria-hidden="true" />
+          </span>
+          <span class="nav-item__label">Chat</span>
+        </button>
+      </div>
 
       <RabtaNavStatus />
 
@@ -361,10 +153,10 @@ function navigateTo(targetPath) {
 </template>
 
 <style scoped>
-
 /* ---------------------------------------------------------------
-   Primary navigation — Ledger chrome: opaque, one hairline, text
-   labels always visible, active state is a rule that draws itself.
+   Minimal bar — Ledger chrome: opaque, one hairline. Navigation
+   lives on /home; here it's just the way back, where you are,
+   and Chat. Utilities stay on the right.
    --------------------------------------------------------------- */
 
 .app-navbar {
@@ -393,82 +185,53 @@ function navigateTo(targetPath) {
   }
 }
 
-.app-navbar__rail {
-  position: relative;
+.app-navbar__left {
   display: flex;
+  align-items: center;
   flex: 1;
   min-width: 0;
   margin-inline-end: var(--app-space-3);
 }
 
-/* Settings sits with the right-side controls, clear of the Rabta status. */
-.app-navbar__settings {
-  margin-inline-end: var(--app-space-2);
-}
-
-/* Edge fades are the only affordance the rail has: they appear when there is
-   more to slide to, and stay out of the way when everything fits. */
-.app-navbar__rail::before,
-.app-navbar__rail::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  width: 28px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--app-dur-base) var(--app-ease-standard);
-}
-
-.app-navbar__rail::before {
-  left: 0;
-  background: linear-gradient(to right, var(--app-bg) 20%, transparent);
-}
-
-.app-navbar__rail::after {
-  right: 0;
-  background: linear-gradient(to left, var(--app-bg) 20%, transparent);
-}
-
-.app-navbar__rail--start::before,
-.app-navbar__rail--end::after {
-  opacity: 1;
-}
-
-.app-navbar__rail--scrollable {
-  cursor: grab;
-}
-
-.app-navbar__rail--dragging {
-  cursor: grabbing;
-}
-
-.app-navbar__scroll {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: stretch;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: var(--app-space-4);
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  user-select: none;
-}
-
-.app-navbar__scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.app-navbar__nav,
-.app-navbar__items {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
+.app-navbar__divider {
+  width: 1px;
+  height: 20px;
+  margin-inline: var(--app-space-2);
   flex-shrink: 0;
+  background: var(--app-border-strong);
+}
+
+.app-navbar__page-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--app-text);
+}
+
+.page-title-enter-active {
+  transition:
+    opacity var(--app-dur-base) var(--app-ease-standard),
+    transform var(--app-dur-base) var(--app-ease-swift);
+}
+
+.page-title-leave-active {
+  transition:
+    opacity 120ms var(--app-ease-in),
+    transform 120ms var(--app-ease-in);
+}
+
+.page-title-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.page-title-leave-to {
+  opacity: 0;
+  transform: translateY(-3px);
 }
 
 .nav-item {
@@ -492,16 +255,15 @@ function navigateTo(targetPath) {
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  scroll-snap-align: center;
   animation: ledger-rise 420ms var(--app-ease-emphasized) backwards;
-  animation-delay: calc(var(--nav-index, 0) * 28ms + 40ms);
+  animation-delay: 40ms;
   transition:
     color var(--app-dur-base) var(--app-ease-swift),
     background-color var(--app-dur-base) var(--app-ease-swift),
     padding var(--app-dur-base) var(--app-ease-swift);
 }
 
-/* The rule under the route you are on: it draws from the middle out. */
+/* The rule under the button for the page you're on (Account on /welcome). */
 
 .nav-item::after {
   content: "";
@@ -545,6 +307,13 @@ function navigateTo(targetPath) {
 
 .nav-item--switch::after {
   background-color: var(--app-success);
+}
+
+/* Home is the way back: its label is always out, not revealed on hover. */
+.nav-item--home .nav-item__label--home {
+  max-width: 120px;
+  margin-left: 7px;
+  opacity: 1;
 }
 
 .nav-item__mark {
@@ -595,6 +364,7 @@ function navigateTo(targetPath) {
 }
 
 .nav-item--active .nav-item__label,
+.nav-item:hover .nav-item__label,
 .nav-item:focus-visible .nav-item__label {
   max-width: 120px;
   margin-left: 7px;
@@ -666,32 +436,6 @@ function navigateTo(targetPath) {
   animation: donate-heart-beat 900ms var(--app-ease-spring) both;
 }
 
-.nav-item-enter-active {
-  transition:
-    opacity 200ms var(--app-ease-swift),
-    transform 200ms var(--app-ease-swift);
-}
-
-.nav-item-leave-active {
-  transition:
-    opacity 150ms var(--app-ease-in),
-    transform 150ms var(--app-ease-in);
-}
-
-.nav-item-enter-from {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.96);
-}
-
-.nav-item-leave-to {
-  opacity: 0;
-  transform: translateY(4px) scale(0.96);
-}
-
-.nav-item-move {
-  transition: transform 200ms var(--app-ease-swift);
-}
-
 @keyframes donate-heart-beat {
   0%,
   100% {
@@ -725,10 +469,6 @@ function navigateTo(targetPath) {
     gap: 0;
     padding-inline: 0 var(--app-space-2);
   }
-
-  .app-navbar__scroll {
-    padding-left: var(--app-space-2);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -737,13 +477,9 @@ function navigateTo(targetPath) {
     animation: none;
   }
 
-  .app-navbar__scroll {
-    scroll-behavior: auto;
-  }
-
-  .app-navbar__rail::before,
-  .app-navbar__rail::after,
-  .nav-item__label {
+  .nav-item__label,
+  .page-title-enter-active,
+  .page-title-leave-active {
     transition: none;
   }
 }
