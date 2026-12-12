@@ -1,11 +1,35 @@
 <script setup>
-import { ref } from "vue";
-import { Check, Film, Image, LoaderCircle, Music, Paperclip, X } from "@/icons";
+import { computed, ref } from "vue";
+import { Check, Clock, Film, Image, LoaderCircle, Music, Paperclip, X } from "@/icons";
 import { FEED_MAX_FILES, FEED_MAX_TEXT_CHARS, formatBytes } from "@/lib/feed";
+import {
+  FEED_EXPIRY_DEFAULT_SECONDS,
+  FEED_EXPIRY_PRESETS,
+  normalizeFeedExpirySeconds,
+} from "@/lib/feedExpiry";
 
 const text = defineModel("text", { type: String, default: "" });
 const keepMedia = defineModel("keepMedia", { type: Array, default: () => [] });
 const newFiles = defineModel("newFiles", { type: Array, default: () => [] });
+const expirySec = defineModel("expirySec", {
+  type: Number,
+  default: FEED_EXPIRY_DEFAULT_SECONDS,
+});
+
+const normalizedExpirySec = computed(() => normalizeFeedExpirySeconds(expirySec.value));
+const isDefaultExpiry = computed(
+  () => normalizedExpirySec.value === FEED_EXPIRY_DEFAULT_SECONDS,
+);
+const expiryPreview = computed(() => {
+  const expiresAt = Date.now() + normalizedExpirySec.value * 1000;
+  return new Date(expiresAt).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+});
 
 defineProps({
   isNew: { type: Boolean, default: false },
@@ -105,6 +129,38 @@ function pickIcon(mime) {
 
       <p class="feed-detail__hint">
         Up to {{ FEED_MAX_FILES }} files: images, video, audio (music). Encrypted before upload.
+      </p>
+    </div>
+
+    <div class="feed-detail__field">
+      <div class="feed-detail__field-head">
+        <span id="feed-expiry-label" class="feed-detail__label">Expires</span>
+        <span class="feed-detail__count">{{ expiryPreview }}</span>
+      </div>
+      <div class="feed-detail__expiry-group" role="group" aria-labelledby="feed-expiry-label">
+        <button
+          v-for="preset in FEED_EXPIRY_PRESETS"
+          :key="preset.seconds"
+          type="button"
+          class="feed-detail__expiry-option"
+          :class="{
+            'feed-detail__expiry-option--selected': normalizedExpirySec === preset.seconds,
+          }"
+          :aria-pressed="normalizedExpirySec === preset.seconds"
+          :title="`Post expires after ${preset.label}`"
+          :disabled="isSaving"
+          @click="expirySec = preset.seconds"
+        >
+          {{ preset.short }}{{ preset.isDefault ? " · default" : "" }}
+        </button>
+      </div>
+      <p class="feed-detail__hint feed-detail__expiry-hint">
+        <Clock class="feed-detail__expiry-icon" :stroke-width="1.9" aria-hidden="true" />
+        <span>
+          Relays drop this post after it expires{{
+            isDefaultExpiry ? " (default)" : ""
+          }}.
+        </span>
       </p>
     </div>
 
@@ -308,6 +364,60 @@ function pickIcon(mime) {
   line-height: 1.6;
   color: var(--app-muted-2);
 }
+.feed-detail__expiry-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.feed-detail__expiry-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding-inline: 11px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+.feed-detail__expiry-option--selected {
+  border-color: var(--app-text);
+  background: var(--app-text);
+  color: var(--app-bg);
+}
+.feed-detail__expiry-option:active {
+  transform: translateY(1px);
+}
+.feed-detail__expiry-option:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.feed-detail__expiry-option:focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--app-border-strong);
+  box-shadow: var(--app-focus-ring);
+}
+.feed-detail__expiry-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.feed-detail__expiry-icon {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+}
 .feed-detail__status {
   margin: 0;
   font-family: var(--font-mono);
@@ -329,9 +439,15 @@ function pickIcon(mime) {
   }
 }
 @media (hover: hover) {
-  .feed-detail__btn:hover {
+  .feed-detail__btn:hover,
+  .feed-detail__expiry-option:not(.feed-detail__expiry-option--selected):hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
+  }
+  .feed-detail__expiry-option--selected:hover {
+    border-color: var(--app-text);
+    background: color-mix(in oklab, var(--app-text) 86%, transparent);
+    color: var(--app-bg);
   }
   .feed-detail__btn--ink:hover {
     border-color: var(--app-text);
@@ -344,7 +460,8 @@ function pickIcon(mime) {
   }
 }
 @media (pointer: coarse) {
-  .feed-detail__btn {
+  .feed-detail__btn,
+  .feed-detail__expiry-option {
     min-height: var(--app-touch-h);
   }
   .feed-detail__file-remove {
@@ -361,7 +478,8 @@ function pickIcon(mime) {
   .feed-detail__btn {
     transition: none;
   }
-  .feed-detail__textarea {
+  .feed-detail__textarea,
+  .feed-detail__expiry-option {
     transition: none;
   }
 }

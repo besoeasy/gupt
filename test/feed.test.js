@@ -8,6 +8,13 @@ import {
   FEED_KIND,
   FEED_TAG,
 } from "../src/lib/feed.js";
+import {
+  FEED_EXPIRY_DEFAULT_SECONDS,
+  FEED_EXPIRY_MIN_SECONDS,
+  FEED_EXPIRY_PRESETS,
+  normalizeFeedExpirySeconds,
+} from "../src/lib/feedExpiry.js";
+import { STREAM_EXPIRY_SECONDS } from "../src/config/retention.js";
 
 test("mergeRawEventsByOrigin returns array and handles empty input", async () => {
   const res = await mergeRawEventsByOrigin("feed", []);
@@ -47,6 +54,31 @@ test("fetchTrustedFeed supports until cursor parameter", async () => {
     },
   );
   assert.ok(Array.isArray(posts));
+});
+
+test("feed expiry defaults to the retention window when not set", () => {
+  assert.equal(FEED_EXPIRY_DEFAULT_SECONDS, STREAM_EXPIRY_SECONDS);
+  assert.equal(FEED_EXPIRY_DEFAULT_SECONDS, 100 * 24 * 60 * 60);
+  for (const unset of [undefined, null, "", 0, NaN, "abc"]) {
+    assert.equal(normalizeFeedExpirySeconds(unset), FEED_EXPIRY_DEFAULT_SECONDS);
+  }
+});
+
+test("feed expiry presets end at the default and stay inside the window", () => {
+  assert.deepEqual(
+    FEED_EXPIRY_PRESETS.map((preset) => preset.seconds),
+    [3600, 86400, 604800, 2592000, 8640000],
+  );
+  const last = FEED_EXPIRY_PRESETS.at(-1);
+  assert.equal(last.seconds, FEED_EXPIRY_DEFAULT_SECONDS);
+  assert.equal(last.isDefault, true);
+  assert.equal(normalizeFeedExpirySeconds(3600), 3600);
+  assert.equal(normalizeFeedExpirySeconds(7 * 24 * 60 * 60), 7 * 24 * 60 * 60);
+  assert.equal(normalizeFeedExpirySeconds(1), FEED_EXPIRY_MIN_SECONDS);
+  assert.equal(
+    normalizeFeedExpirySeconds(FEED_EXPIRY_DEFAULT_SECONDS * 2),
+    FEED_EXPIRY_DEFAULT_SECONDS,
+  );
 });
 
 test("getFeedCached returns structured cache object with items array", async () => {

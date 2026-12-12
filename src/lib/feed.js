@@ -12,6 +12,7 @@ import {
   deleteRawEvent,
 } from "./idb.js";
 import { getRetentionCutoffSec } from "../config/retention.js";
+import { normalizeFeedExpirySeconds } from "./feedExpiry.js";
 import { STREAM_EXPIRY_SECONDS, STREAM_DELETE_EXPIRY_SECONDS } from "../config/retention.js";
 import { publishLocal } from "./engine/index.js";
 import { api } from "./api.js";
@@ -311,7 +312,11 @@ async function publishFeedEvent(privkeyHex, pubkeyHex, payload, expirySeconds, e
   return { ...payload, eventId: event.id, pubkey: pubkeyHex, expiresAt: expiryTimestamp * 1000 };
 }
 
-export async function publishFeedPost(privkeyHex, pubkeyHex, { text, files, onProgress } = {}) {
+export async function publishFeedPost(
+  privkeyHex,
+  pubkeyHex,
+  { text, files, expirySeconds, onProgress } = {},
+) {
   const clean = sanitizeFeedText(text);
   const list = Array.from(files || []);
   if (!clean && !list.length) throw new Error("Write something or attach media first.");
@@ -329,14 +334,19 @@ export async function publishFeedPost(privkeyHex, pubkeyHex, { text, files, onPr
     createdAt: now,
     updatedAt: now,
   };
-  return publishFeedEvent(privkeyHex, pubkeyHex, payload, STREAM_EXPIRY_SECONDS);
+  return publishFeedEvent(
+    privkeyHex,
+    pubkeyHex,
+    payload,
+    normalizeFeedExpirySeconds(expirySeconds),
+  );
 }
 
 /** Create or edit a post. Edits keep existing media entries and append newly uploaded files. */
 export async function saveFeedPost(
   privkeyHex,
   pubkeyHex,
-  { text, files, keepMedia } = {},
+  { text, files, keepMedia, expirySeconds } = {},
   { id, existingItems } = {},
 ) {
   const clean = sanitizeFeedText(text);
@@ -387,7 +397,12 @@ export async function saveFeedPost(
     updatedAt: now,
     prevEventId: existing?.eventId || null,
   };
-  return publishFeedEvent(privkeyHex, pubkeyHex, payload, STREAM_EXPIRY_SECONDS);
+  return publishFeedEvent(
+    privkeyHex,
+    pubkeyHex,
+    payload,
+    normalizeFeedExpirySeconds(expirySeconds),
+  );
 }
 
 /** Delete own post via never-renewed tombstone (same logical id, long expiry). */

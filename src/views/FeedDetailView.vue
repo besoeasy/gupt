@@ -20,6 +20,7 @@ import {
   validateFeedFiles,
   FEED_MAX_FILES,
 } from "@/lib/feed";
+import { FEED_EXPIRY_DEFAULT_SECONDS } from "@/lib/feedExpiry";
 
 const route = useRoute();
 const router = useRouter();
@@ -40,11 +41,13 @@ const isEditing = ref(isNew.value);
 const text = ref("");
 const keepMedia = ref([]);
 const newFiles = ref([]);
+const expirySec = ref(FEED_EXPIRY_DEFAULT_SECONDS);
 const fileInput = ref(null);
 
 
 const dirtySnapshot = computed(() => ({
   text: text.value,
+  expirySec: expirySec.value,
   keepMedia: keepMedia.value.map((m) => m?.hash || m?.id || m?.url || ""),
   // Files are not serializable: the identity of a picked file is enough.
   newFiles: newFiles.value.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
@@ -149,6 +152,7 @@ async function handleSave() {
       await publishFeedPost(identity.privkeyHex, identity.pubkeyHex, {
         text: text.value,
         files: newFiles.value,
+        expirySeconds: expirySec.value,
         onProgress(p) {
           if (p?.phase === "uploading" && typeof p.percent === "number") {
             uploadStatus.value = `Uploading… ${p.percent}%`;
@@ -161,7 +165,12 @@ async function handleSave() {
       await saveFeedPost(
         identity.privkeyHex,
         identity.pubkeyHex,
-        { text: text.value, files: newFiles.value, keepMedia: keepMedia.value },
+        {
+          text: text.value,
+          files: newFiles.value,
+          keepMedia: keepMedia.value,
+          expirySeconds: expirySec.value,
+        },
         { id: post.value.id },
       );
     }
@@ -208,7 +217,7 @@ onMounted(loadPost);
         <p class="feed-detail__lede">
           {{
             isNew
-              ? "Public for anyone to read. Auto-expires with retention, media stays encrypted with keys in the event."
+              ? "Public for anyone to read. Expires after the lifetime you pick (100 days by default); media stays encrypted with keys in the event."
               : "Anyone can read this post until it expires."
           }}
         </p>
@@ -255,6 +264,7 @@ onMounted(loadPost);
           v-model:text="text"
           v-model:keep-media="keepMedia"
           v-model:new-files="newFiles"
+          v-model:expiry-sec="expirySec"
           :is-new="isNew"
           :is-saving="isSaving"
           :upload-status="uploadStatus"
