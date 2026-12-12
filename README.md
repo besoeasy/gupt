@@ -10,7 +10,8 @@
   <a href="https://gupt.app">Website</a> ·
   <a href="https://github.com/besoeasy/gupt/issues">Issues</a> ·
   <a href="https://github.com/besoeasy/gupt/pkgs/container/gupt">Docker</a> ·
-  <a href="./LICENSE">License</a>
+  <a href="./LICENSE">License</a> ·
+  <a href="https://github.com/sponsors/besoeasy"><strong>❤️ Sponsor on GitHub</strong></a>
 </p>
 
 <p align="center">
@@ -286,10 +287,11 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 
 ### ❤️ Support
 
-- Donate page with a monthly sats goal (1,250,000 sats), animated progress and a live BTC/USD estimate when a price feed answers.
-- Bitcoin QR, select-all address, copy address and an Open Wallet link.
-- GitHub Sponsors card marked recommended.
-- Donate appears in the navbar after a short delay.
+GUPT is built full time, in the open, with no company behind it. If it keeps your messages, passwords and notes safe, please help keep it that way:
+
+- **[Sponsor on GitHub](https://github.com/sponsors/besoeasy)** — monthly support that keeps development going. This is the fastest way to help if you already have a GitHub account.
+- **[Donate with Bitcoin](https://gupt.app/#/donate)** — anonymous, no account needed. The donate page shows a live progress bar toward the monthly goal, a QR code, copyable address and an Open Wallet link.
+- Donate also appears in the navbar after a short delay once you're signed in.
 
 ---
 
