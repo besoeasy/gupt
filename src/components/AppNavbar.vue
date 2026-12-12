@@ -313,7 +313,6 @@ function navigateTo(targetPath) {
             :stroke-width="isNavActive('/settings') ? 2.2 : 1.8"
             aria-hidden="true"
           />
-          <span v-if="needsMoreRelays" class="nav-item__dot" aria-hidden="true" />
         </span>
         <span class="nav-item__label">Settings</span>
       </button>
@@ -620,18 +619,6 @@ function navigateTo(targetPath) {
   opacity: 1;
 }
 
-.nav-item__dot {
-  position: absolute;
-  top: -2px;
-  right: -3px;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background-color: var(--app-warning);
-  color: var(--app-warning);
-  animation: ledger-dot-pulse 2.4s var(--app-ease-standard) infinite;
-}
-
 .app-navbar__utility {
   position: relative;
   display: inline-flex;
@@ -775,7 +762,6 @@ function navigateTo(targetPath) {
 
 @media (prefers-reduced-motion: reduce) {
   .nav-item,
-  .nav-item__dot,
   .app-navbar__utility:hover .app-navbar__utility-icon--donate {
     animation: none;
   }
