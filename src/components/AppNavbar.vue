@@ -84,7 +84,7 @@ function navigateTo(targetPath) {
 
         <span v-if="identity.isReady && !isHomeRoute" class="app-navbar__divider" aria-hidden="true" />
 
-        <Transition name="page-title" mode="out-in">
+        <Transition name="page-title" appear>
           <span
             v-if="identity.isReady && !isHomeRoute"
             :key="pageTitle"
@@ -96,7 +96,7 @@ function navigateTo(targetPath) {
         </Transition>
 
         <button
-          v-if="identity.isReady && !isChatRoute"
+          v-if="identity.isReady && !isChatRoute && !isHomeRoute"
           @click="navigateTo('/chat')"
           class="nav-item nav-item--chat"
           aria-label="Chat"
@@ -218,20 +218,9 @@ function navigateTo(targetPath) {
     transform var(--app-dur-base) var(--app-ease-swift);
 }
 
-.page-title-leave-active {
-  transition:
-    opacity 120ms var(--app-ease-in),
-    transform 120ms var(--app-ease-in);
-}
-
 .page-title-enter-from {
   opacity: 0;
   transform: translateY(3px);
-}
-
-.page-title-leave-to {
-  opacity: 0;
-  transform: translateY(-3px);
 }
 
 .nav-item {
@@ -478,8 +467,7 @@ function navigateTo(targetPath) {
   }
 
   .nav-item__label,
-  .page-title-enter-active,
-  .page-title-leave-active {
+  .page-title-enter-active {
     transition: none;
   }
 }
