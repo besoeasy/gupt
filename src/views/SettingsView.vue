@@ -6,7 +6,6 @@ import SettingsAccountPanel from "@/components/settings/SettingsAccountPanel.vue
 import SettingsAppPanel from "@/components/settings/SettingsAppPanel.vue";
 import SettingsCachePanel from "@/components/settings/SettingsCachePanel.vue";
 import SettingsSyncPanel from "@/components/settings/SettingsSyncPanel.vue";
-import SettingsGitHubPanel from "@/components/settings/SettingsGitHubPanel.vue";
 import CustomRelaysPanel from "@/components/settings/CustomRelaysPanel.vue";
 
 const SECTIONS = [
@@ -143,7 +142,6 @@ onUnmounted(() => sectionObserver?.disconnect());
           <section id="settings-section-about" class="settings-section" aria-label="About">
             <p class="settings-section__label">About</p>
             <p class="settings-version">v{{ appVersion }} · built {{ buildDate }}</p>
-            <SettingsGitHubPanel />
           </section>
         </div>
       </div>
