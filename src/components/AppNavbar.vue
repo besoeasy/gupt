@@ -617,7 +617,6 @@ function navigateTo(targetPath) {
   gap: 2px;
   flex-shrink: 0;
   padding-left: var(--app-space-3);
-  border-left: 1px solid var(--app-border);
 }
 
 .app-navbar__utility {
