@@ -1,18 +1,14 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { ChevronRight } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
-import { copyToClipboard } from "@/lib/clipboard";
 
-// Right rail of Home: identity, sync status, integrations and support
-// as compact text rows. Flat and quiet by design — hairline-separated
+// Right rail of Home: sync status, integrations and support as
+// compact text rows. Flat and quiet by design — hairline-separated
 // sections, mono labels, no cards or boxes competing with the main
 // destination list. Stacks below the list on narrow screens (the
-// parent grid handles that).
-const props = defineProps({
-  name: { type: String, default: "" },
-  pubkey: { type: String, default: "" },
+// parent grid handles that). Identity/key display lives on Me.
+defineProps({
   syncState: { type: String, default: "muted" },
   syncStatusLabel: { type: String, default: "" },
   syncSummary: { type: String, default: "" },
@@ -27,45 +23,10 @@ const integrations = [
   { name: "Backup node", to: "/integrations/backup-node" },
 ];
 
-// First five + last five characters — enough to recognise the key at
-// a glance without spending a block of the rail on it.
-const truncatedKey = computed(() => {
-  const key = props.pubkey || "";
-  return key.length > 10 ? `${key.slice(0, 5)}…${key.slice(-5)}` : key || "—";
-});
-
-const copied = ref(false);
-let copyTimer = 0;
-
-async function copyKey() {
-  if (!props.pubkey) return;
-  try {
-    await copyToClipboard(props.pubkey);
-    copied.value = true;
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => {
-      copied.value = false;
-    }, 2000);
-  } catch {}
-}
-
-onBeforeUnmount(() => {
-  clearTimeout(copyTimer);
-});
 </script>
 
 <template>
-  <aside class="home-rail" aria-label="Account, sync and support">
-    <div class="home-rail__identity">
-      <p class="home-rail__name">{{ name }}</p>
-      <p class="home-rail__key">
-        <span>{{ truncatedKey }}</span>
-        <button type="button" class="home-rail__copy" @click="copyKey">
-          {{ copied ? "Copied" : "Copy" }}
-        </button>
-      </p>
-    </div>
-
+  <aside class="home-rail" aria-label="Sync, integrations and support">
     <div class="home-rail__section">
       <h2 class="home-rail__label">Sync</h2>
       <p class="home-rail__sync">
@@ -120,52 +81,15 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.home-rail__name {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--app-text);
-  overflow-wrap: anywhere;
-}
-
-.home-rail__key {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-2);
-  margin: 6px 0 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--app-muted-2);
-}
-
-.home-rail__copy {
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  color: var(--app-muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.home-rail__copy:hover {
-  color: var(--app-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.home-rail__copy:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
-}
-
 .home-rail__section {
   border-top: 1px solid var(--app-border);
   padding-top: var(--app-space-4);
+}
+
+/* Sync is the rail's first section now — no divider above it. */
+.home-rail__section:first-child {
+  border-top: none;
+  padding-top: 0;
 }
 
 .home-rail__label {
@@ -264,7 +188,6 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-rail__copy,
   .home-rail__row,
   .home-rail__bar span {
     transition: none;

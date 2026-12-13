@@ -94,8 +94,8 @@ const todayLabel = computed(() =>
 
 // Destination groups for the main column, quietest first: talking,
 // your personal items, then profile & system. Integrations and
-// support live in the right rail (HomeRail); identity and sync are
-// in the header and rail, not rows.
+// support live in the right rail (HomeRail); sync status is in the
+// header and rail, not a row.
 const groups = [
   {
     label: null,
@@ -236,8 +236,6 @@ function rowDelay(groupIndex, itemIndex) {
         </div>
 
         <HomeRail
-          :name="displayName"
-          :pubkey="identity.pubkeyHex"
           :sync-state="syncState"
           :sync-status-label="syncStatusLabel"
           :sync-summary="syncSummary"
