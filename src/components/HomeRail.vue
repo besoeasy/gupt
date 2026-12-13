@@ -1,16 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import {
-  ArrowUpRight,
-  Bell,
-  Bookmark,
-  Bot,
-  ChevronRight,
-  Container,
-  Github,
-  MessageCircle,
-} from "@/icons";
+import { ArrowUpRight, ChevronRight, Github } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
 
 // Right rail of Home: sync status, one random integration spotlight,
@@ -37,6 +28,8 @@ const ringOffset = computed(() => {
   return RING_C * (1 - Math.min(1, Math.max(0, pct)));
 });
 
+// Text-only spotlight entries: no icons or accents here — the rail
+// theme is flat monochrome rows (colour lives on the detail pages).
 const integrations = [
   {
     name: "gupt-mark",
@@ -44,8 +37,6 @@ const integrations = [
     description:
       "Save the page you're on straight from your bookmarks bar.",
     to: "/integrations/gupt-mark",
-    icon: Bookmark,
-    accent: "var(--app-warning)",
   },
   {
     name: "Ntfy",
@@ -53,8 +44,6 @@ const integrations = [
     description:
       "Push pings when someone pings you while you're away.",
     to: "/integrations/ntfy",
-    icon: Bell,
-    accent: "var(--app-primary)",
   },
   {
     name: "DM notifier",
@@ -62,8 +51,6 @@ const integrations = [
     description:
       "A prompt that builds an encrypted DM notifier for your agent.",
     to: "/integrations/dm-notifier",
-    icon: MessageCircle,
-    accent: "var(--app-warning)",
   },
   {
     name: "Bot template",
@@ -71,16 +58,12 @@ const integrations = [
     description:
       "Working bots — media, prices, music — to copy and extend.",
     to: "/integrations/bots",
-    icon: Bot,
-    accent: "var(--app-primary)",
   },
   {
     name: "Backup node",
     tagline: "Local backup server",
     description: "Run your own off-device backup, made for your key.",
     to: "/integrations/backup-node",
-    icon: Container,
-    accent: "var(--app-success)",
   },
 ];
 
@@ -154,14 +137,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 
     <div class="home-rail__section">
       <h2 class="home-rail__label">Integrations</h2>
-      <RouterLink
-        :to="featured.to"
-        class="home-rail__spotlight"
-        :style="{ '--accent': featured.accent }"
-      >
-        <span class="home-rail__spotlight-icon" aria-hidden="true">
-          <component :is="featured.icon" :size="17" :stroke-width="1.8" />
-        </span>
+      <RouterLink :to="featured.to" class="home-rail__spotlight">
         <span class="home-rail__spotlight-text">
           <span class="home-rail__spotlight-name">{{ featured.name }}</span>
           <span class="home-rail__spotlight-tag">{{ featured.tagline }}</span>
@@ -343,17 +319,6 @@ const featured = computed(() => integrations[featuredIndex.value]);
 .home-rail__spotlight:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: -2px;
-}
-
-.home-rail__spotlight-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  color: var(--accent);
 }
 
 .home-rail__spotlight-text {
