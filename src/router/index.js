@@ -138,9 +138,10 @@ const router = createRouter({
       meta: { title: "Profile", tier: 2, skeleton: "detail", public: true },
     },
     {
+      // Donation options live at the foot of /home now (Support gupt
+      // section); old links to the donate page land there.
       path: "/donate",
-      component: () => import("@/views/DonationTimerView.vue"),
-      meta: { title: "Support gupt", skeleton: "detail", public: true },
+      redirect: "/home",
     },
     {
       path: "/bookmarks",
@@ -287,7 +288,7 @@ router.beforeEach(async (to, from) => {
   // One account per browser. Anything that signs with your key needs it, so
   // gate on `meta.public` rather than a denylist: a new route defaults to
   // gated, which is the safe failure mode for an identity app. Public routes
-  // are the ones that work with no account — public profiles, /welcome and donations.
+  // are the ones that work with no account — public profiles and /welcome.
   if (!account && !to.meta.public) {
     // The destination may not survive the query chain (the welcome chooser's
     // method links drop ?next=), so it is remembered here for the post-login
