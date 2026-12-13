@@ -84,9 +84,10 @@ test("routineTrackers merges definitions over presets and appends customs", () =
     { id: "preset:bath", name: "Bath", type: "duration", unit: "min", goal: 20, hidden: true },
     { id: "preset:sleep", name: "Sleep", type: "window", unit: "min", goal: 480 },
   ]);
-  assert.equal(vis.some((t) => t.id === "preset:bath"), false);
+  // Activities are always shown: a legacy `hidden: true` no longer filters.
+  assert.equal(vis.some((t) => t.id === "preset:bath"), true);
   assert.equal(vis.some((t) => t.id === "preset:sleep"), false);
-  assert.equal(vis.length, 6);
+  assert.equal(vis.length, 7);
 });
 
 test("normalizeRoutineEntry handles count, window, text, scale and junk", () => {
