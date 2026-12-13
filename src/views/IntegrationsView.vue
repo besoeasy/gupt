@@ -130,11 +130,19 @@ const integrations = [
 .integrations-view__main {
   display: flex;
   flex-direction: column;
-  gap: var(--app-space-6);
+  gap: var(--app-space-4);
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  /* Tighter top than other pages: the 40px navbar already separates
+     this content from the viewport edge. */
+  padding: var(--app-space-4) var(--app-space-4) var(--app-space-6);
+}
+
+/* PageHeader's shared bottom padding (space-6) stacks on the flex
+   gap above; pull it in on this page only. */
+.integrations-view__main :deep(.page-header__header) {
+  padding-bottom: var(--app-space-4);
 }
 
 .integrations-view__lede {
