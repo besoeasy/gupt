@@ -138,12 +138,6 @@ const router = createRouter({
       meta: { title: "Profile", tier: 2, skeleton: "detail", public: true },
     },
     {
-      // Donation options live at the foot of /home now (Support gupt
-      // section); old links to the donate page land there.
-      path: "/donate",
-      redirect: "/home",
-    },
-    {
       path: "/bookmarks",
       component: () => import("@/views/BookmarksView.vue"),
       meta: { title: "Bookmarks", skeleton: "list" },
