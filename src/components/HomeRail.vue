@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { ChevronRight } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
-import PubkeyMatrix from "@/components/PubkeyMatrix.vue";
 import { copyToClipboard } from "@/lib/clipboard";
 
 // Right rail of Home: identity, sync status, integrations and support
@@ -28,9 +27,11 @@ const integrations = [
   { name: "Backup node", to: "/integrations/backup-node" },
 ];
 
+// First five + last five characters — enough to recognise the key at
+// a glance without spending a block of the rail on it.
 const truncatedKey = computed(() => {
   const key = props.pubkey || "";
-  return key.length > 12 ? `${key.slice(0, 8)}…${key.slice(-4)}` : key || "—";
+  return key.length > 10 ? `${key.slice(0, 5)}…${key.slice(-5)}` : key || "—";
 });
 
 const copied = ref(false);
@@ -56,7 +57,6 @@ onBeforeUnmount(() => {
 <template>
   <aside class="home-rail" aria-label="Account, sync and support">
     <div class="home-rail__identity">
-      <PubkeyMatrix lg :pubkey="pubkey" />
       <p class="home-rail__name">{{ name }}</p>
       <p class="home-rail__key">
         <span>{{ truncatedKey }}</span>
@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
 }
 
 .home-rail__name {
-  margin: var(--app-space-3) 0 0;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -132,8 +132,7 @@ onBeforeUnmount(() => {
 .home-rail__key {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-3);
+  gap: var(--app-space-2);
   margin: 6px 0 0;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -141,9 +140,8 @@ onBeforeUnmount(() => {
 }
 
 .home-rail__copy {
-  padding: 4px 9px;
-  border: 1px solid var(--app-border);
-  border-radius: 6px;
+  padding: 2px 0;
+  border: 0;
   background: transparent;
   color: var(--app-muted);
   font-family: var(--font-mono);
@@ -151,14 +149,13 @@ onBeforeUnmount(() => {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .home-rail__copy:hover {
-  border-color: var(--app-border-strong);
   color: var(--app-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .home-rail__copy:focus-visible {
