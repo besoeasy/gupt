@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { ArrowUpRight, ChevronRight } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
@@ -8,11 +9,21 @@ import DonationOptions from "@/components/DonationOptions.vue";
 // sections, mono labels, no cards or boxes competing with the main
 // destination list. Stacks below the list on narrow screens (the
 // parent grid handles that). Identity/key display lives on Me.
-defineProps({
+const props = defineProps({
   syncState: { type: String, default: "muted" },
   syncStatusLabel: { type: String, default: "" },
   syncSummary: { type: String, default: "" },
-  syncPct: { type: Number, default: 0 },
+  onlineCount: { type: Number, default: 0 },
+  totalCount: { type: Number, default: 0 },
+});
+
+// Minimal sync graphic: one ring whose fill is the online fraction,
+// with "online/total" set in the centre. Colour follows sync state.
+const RING_R = 30;
+const RING_C = 2 * Math.PI * RING_R;
+const ringOffset = computed(() => {
+  const pct = props.totalCount > 0 ? props.onlineCount / props.totalCount : 0;
+  return RING_C * (1 - Math.min(1, Math.max(0, pct)));
 });
 
 const integrations = [
@@ -29,24 +40,60 @@ const integrations = [
   <aside class="home-rail" aria-label="Sync, integrations and support">
     <div class="home-rail__section">
       <h2 class="home-rail__label">Sync</h2>
-      <p class="home-rail__sync">
-        <span
-          class="home-rail__dot"
-          :class="`home-rail__dot--${syncState}`"
-        />
-        <b>{{ syncStatusLabel }}</b>
-      </p>
-      <p class="home-rail__summary">{{ syncSummary }}</p>
-      <div
-        class="home-rail__bar"
-        role="progressbar"
-        aria-label="Relay consistency"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="Math.round(syncPct)"
+      <RouterLink
+        to="/rabta-sync"
+        class="home-rail__sync-link"
+        :aria-label="`Rabta Server Sync: ${syncStatusLabel}`"
       >
-        <span :style="{ width: `${syncPct}%` }" />
-      </div>
+        <svg
+          class="home-rail__ring"
+          viewBox="0 0 72 72"
+          width="68"
+          height="68"
+          aria-hidden="true"
+        >
+          <circle
+            class="home-rail__ring-track"
+            cx="36"
+            cy="36"
+            :r="RING_R"
+            fill="none"
+            stroke-width="5"
+          />
+          <circle
+            class="home-rail__ring-fill"
+            :class="`home-rail__ring-fill--${syncState}`"
+            cx="36"
+            cy="36"
+            :r="RING_R"
+            fill="none"
+            stroke-width="5"
+            stroke-linecap="round"
+            :stroke-dasharray="RING_C"
+            :stroke-dashoffset="ringOffset"
+            transform="rotate(-90 36 36)"
+          />
+          <text
+            class="home-rail__ring-text"
+            x="36"
+            y="36"
+            text-anchor="middle"
+            dominant-baseline="central"
+          >
+            {{ onlineCount }}/{{ totalCount }}
+          </text>
+        </svg>
+        <span class="home-rail__sync-text">
+          <span class="home-rail__sync">
+            <span
+              class="home-rail__dot"
+              :class="`home-rail__dot--${syncState}`"
+            />
+            <b>{{ syncStatusLabel }}</b>
+          </span>
+          <span class="home-rail__summary">{{ syncSummary }}</span>
+        </span>
+      </RouterLink>
     </div>
 
     <div class="home-rail__section">
@@ -148,26 +195,64 @@ const integrations = [
   background: var(--app-danger);
 }
 
+/* Sync ring + status text, as one quiet link to the sync page. */
+.home-rail__sync-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 8px;
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.home-rail__sync-link:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 4px;
+}
+
+.home-rail__ring {
+  flex-shrink: 0;
+}
+
+.home-rail__ring-track {
+  stroke: var(--app-border);
+}
+
+.home-rail__ring-fill {
+  stroke: var(--app-muted-2);
+  transition: stroke-dashoffset 800ms var(--app-ease-standard);
+}
+
+.home-rail__ring-fill--success {
+  stroke: var(--app-success);
+}
+
+.home-rail__ring-fill--warning {
+  stroke: var(--app-warning);
+}
+
+.home-rail__ring-fill--danger {
+  stroke: var(--app-danger);
+}
+
+.home-rail__ring-text {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--app-text);
+}
+
+.home-rail__sync-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .home-rail__summary {
   margin: 6px 0 0;
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--app-muted);
-}
-
-.home-rail__bar {
-  height: 3px;
-  margin-top: var(--app-space-3);
-  border-radius: 99px;
-  background: var(--app-border);
-}
-
-.home-rail__bar span {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  background: var(--app-text);
-  transition: width 800ms var(--app-ease-standard);
 }
 
 .home-rail__row {
@@ -208,7 +293,7 @@ const integrations = [
 
 @media (prefers-reduced-motion: reduce) {
   .home-rail__row,
-  .home-rail__bar span {
+  .home-rail__ring-fill {
     transition: none;
   }
 }
