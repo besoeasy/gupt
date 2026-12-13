@@ -104,9 +104,12 @@ export function routineTrackers(definitions) {
   return [...presets, ...customs];
 }
 
-/** Visible trackers only — hidden ones keep their history, just leave Today. */
+/**
+ * Every tracker, always shown. The `hidden` flag on definitions written by
+ * older builds is parsed for compat but deliberately ignored here.
+ */
 export function visibleTrackers(definitions) {
-  return routineTrackers(definitions).filter((t) => !t.hidden);
+  return routineTrackers(definitions);
 }
 
 function clampValue(type, value) {

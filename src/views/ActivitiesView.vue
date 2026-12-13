@@ -7,8 +7,6 @@ import {
   Clock,
   Droplets,
   Dumbbell,
-  EyeOff,
-  Eye,
   Footprints,
   Lotus,
   Pencil,
@@ -16,7 +14,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   Square,
   Trash2,
   Utensils,
@@ -95,7 +92,6 @@ const finishPrompt = ref(null);
 const finishNote = ref("");
 let sessionTimer = null;
 
-const showManager = ref(false);
 const trackerFormOpen = ref(false);
 const editingTracker = ref(null);
 const trackerForm = ref({ name: "", type: "count", unit: "", goal: "" });
@@ -548,20 +544,6 @@ async function submitTrackerForm() {
   }
 }
 
-async function toggleHidden(tracker) {
-  try {
-    const saved = await saveRoutineTracker(
-      identity.privkeyHex,
-      identity.pubkeyHex,
-      { hidden: !tracker.hidden },
-      { id: tracker.id, existingItems: items.value },
-    );
-    upsertItem({ ...saved, kind: "definition", tracker: saved.tracker });
-  } catch (err) {
-    error.value = err?.message || "We could not update this tracker. Please try again.";
-  }
-}
-
 async function confirmDeleteTracker() {
   const tracker = pendingDeleteTracker.value;
   if (!tracker) return;
@@ -602,10 +584,6 @@ function entryTime(entry) {
             <RefreshCw :class="{ spin: isRefreshing }" />
             <span>Refresh</span>
           </button>
-          <button type="button" class="activities-view__btn activities-view__btn--primary" @click="showManager = !showManager">
-            <Sparkles />
-            <span>{{ showManager ? "Hide activities" : "Activities" }}</span>
-          </button>
         </template>
       </PageHeader>
 
@@ -639,10 +617,7 @@ function entryTime(entry) {
       <div v-else-if="!filteredTrackers.length" class="activities-view__empty">
         <p class="activities-view__empty-eyebrow">Nothing here yet</p>
         <h2>{{ searchQuery ? "No activities match your search" : "No activities are shown" }}</h2>
-        <p>{{ searchQuery ? `No activity or note matches “${searchQuery}”.` : "Show an activity again, or add a new one." }}</p>
-        <button type="button" class="activities-view__btn activities-view__btn--primary" @click="showManager = true">
-          <Plus /><span>Choose activities</span>
-        </button>
+        <p>{{ searchQuery ? `No activity or note matches “${searchQuery}”.` : "Add a new activity below." }}</p>
       </div>
 
       <div v-else class="activities-view__grid">
@@ -847,10 +822,10 @@ function entryTime(entry) {
       </section>
 
       <p class="activities-view__hint">
-        Saved entries stay for 100 days, then they are deleted. Goals stay saved for longer. Tap Activities to rename an activity, hide it, set its goal, or add a new one.
+        Saved entries stay for 100 days, then they are deleted. Goals stay saved for longer. Use “Your activities” below to rename an activity, set its goal, or add a new one.
       </p>
 
-      <section v-if="showManager" class="activities-manager">
+      <section class="activities-manager">
         <div class="activities-manager__head">
           <h2>Your activities</h2>
           <button type="button" class="activities-view__btn activities-view__btn--primary" @click="openTrackerForm()">
@@ -862,12 +837,9 @@ function entryTime(entry) {
             <span class="activities-manager__icon"><component :is="trackerIcon(tracker)" /></span>
             <span class="activities-manager__main">
               <span class="activities-manager__name">{{ tracker.name }}</span>
-              <span class="activities-manager__meta">{{ TYPE_LABELS[tracker.type] || tracker.type }}<template v-if="tracker.goal"> · daily goal {{ tracker.goal }}{{ tracker.unit ? ` ${tracker.unit}` : "" }}</template><template v-if="tracker.hidden"> · hidden</template></span>
+              <span class="activities-manager__meta">{{ TYPE_LABELS[tracker.type] || tracker.type }}<template v-if="tracker.goal"> · daily goal {{ tracker.goal }}{{ tracker.unit ? ` ${tracker.unit}` : "" }}</template></span>
             </span>
             <span class="activities-manager__actions">
-              <button type="button" class="activities-view__icon-btn" :aria-label="tracker.hidden ? 'Show this activity' : 'Hide this activity'" @click="toggleHidden(tracker)">
-                <EyeOff v-if="!tracker.hidden" /><Eye v-else />
-              </button>
               <button type="button" class="activities-view__icon-btn" aria-label="Edit this activity and its goal" @click="openTrackerForm(tracker)">
                 <Pencil />
               </button>

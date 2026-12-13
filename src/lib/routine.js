@@ -202,17 +202,6 @@ export async function saveRoutineTracker(privkeyHex, pubkeyHex, fields, { id, ex
   return publishRoutineEvent(privkeyHex, pubkeyHex, payload, STREAM_EXPIRY_SECONDS);
 }
 
-/** Hide/show a tracker without deleting its history. */
-export async function setRoutineTrackerHidden(privkeyHex, pubkeyHex, tracker, hidden) {
-  if (!tracker?.id) throw new Error("This tracker is not valid. Please try again.");
-  return saveRoutineTracker(
-    privkeyHex,
-    pubkeyHex,
-    { hidden },
-    { id: tracker.id, existingItems: [{ kind: "definition", id: tracker.id, tracker, eventId: tracker.eventId, updatedAt: tracker.updatedAt || Date.now() }] },
-  );
-}
-
 /** Log one entry. Entries are immutable: a correction is a new entry. */
 export async function saveRoutineEntry(privkeyHex, pubkeyHex, rawEntry) {
   const entry = normalizeRoutineEntry({
