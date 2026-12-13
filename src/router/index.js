@@ -93,11 +93,9 @@ const router = createRouter({
       redirect: "/integrations/ntfy",
     },
     {
-      // The integrations index lives on /home now (its Integrations
-      // section); old links to the bare index land there. The detail
-      // pages under /integrations/* below stay put.
       path: "/integrations",
-      redirect: "/home",
+      component: () => import("@/views/IntegrationsView.vue"),
+      meta: { title: "Integrations", skeleton: "list" },
     },
     {
       path: "/integrations/gupt-mark",

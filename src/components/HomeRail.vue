@@ -1,14 +1,25 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { ArrowUpRight, ChevronRight, Github } from "@/icons";
+import {
+  ArrowUpRight,
+  Bell,
+  Bookmark,
+  Bot,
+  ChevronRight,
+  Container,
+  Github,
+  MessageCircle,
+} from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
 
-// Right rail of Home: sync status, integrations and support as
-// compact text rows. Flat and quiet by design — hairline-separated
-// sections, mono labels, no cards or boxes competing with the main
-// destination list. Stacks below the list on narrow screens (the
-// parent grid handles that). Identity/key display lives on Me.
+// Right rail of Home: sync status, one random integration spotlight,
+// the GitHub panel and support. Flat and quiet by design —
+// hairline-separated sections, mono labels, no cards or boxes
+// competing with the main destination list. Stacks below the list
+// on narrow screens (the parent grid handles that). The full
+// integrations list lives on its own page (/integrations); the rail
+// shows one at random so the column stays slim.
 const props = defineProps({
   syncState: { type: String, default: "muted" },
   syncStatusLabel: { type: String, default: "" },
@@ -27,12 +38,57 @@ const ringOffset = computed(() => {
 });
 
 const integrations = [
-  { name: "gupt-mark", to: "/integrations/gupt-mark" },
-  { name: "Ntfy", to: "/integrations/ntfy" },
-  { name: "DM notifier", to: "/integrations/dm-notifier" },
-  { name: "Bot template", to: "/integrations/bots" },
-  { name: "Backup node", to: "/integrations/backup-node" },
+  {
+    name: "gupt-mark",
+    tagline: "Browser bookmarklet",
+    description:
+      "Save the page you're on straight from your bookmarks bar.",
+    to: "/integrations/gupt-mark",
+    icon: Bookmark,
+    accent: "var(--app-warning)",
+  },
+  {
+    name: "Ntfy",
+    tagline: "Offline notifications",
+    description:
+      "Push pings when someone pings you while you're away.",
+    to: "/integrations/ntfy",
+    icon: Bell,
+    accent: "var(--app-primary)",
+  },
+  {
+    name: "DM notifier",
+    tagline: "For AI agents",
+    description:
+      "A prompt that builds an encrypted DM notifier for your agent.",
+    to: "/integrations/dm-notifier",
+    icon: MessageCircle,
+    accent: "var(--app-warning)",
+  },
+  {
+    name: "Bot template",
+    tagline: "Build your own bot",
+    description:
+      "Working bots — media, prices, music — to copy and extend.",
+    to: "/integrations/bots",
+    icon: Bot,
+    accent: "var(--app-primary)",
+  },
+  {
+    name: "Backup node",
+    tagline: "Local backup server",
+    description: "Run your own off-device backup, made for your key.",
+    to: "/integrations/backup-node",
+    icon: Container,
+    accent: "var(--app-success)",
+  },
 ];
+
+// One random spotlight per mount — the full list is on /integrations.
+const featuredIndex = ref(
+  Math.floor(Math.random() * integrations.length),
+);
+const featured = computed(() => integrations[featuredIndex.value]);
 
 </script>
 
@@ -99,14 +155,22 @@ const integrations = [
     <div class="home-rail__section">
       <h2 class="home-rail__label">Integrations</h2>
       <RouterLink
-        v-for="integration in integrations"
-        :key="integration.name"
-        :to="integration.to"
-        class="home-rail__row"
+        :to="featured.to"
+        class="home-rail__spotlight"
+        :style="{ '--accent': featured.accent }"
       >
-        <span>{{ integration.name }}</span>
+        <span class="home-rail__spotlight-icon" aria-hidden="true">
+          <component :is="featured.icon" :size="17" :stroke-width="1.8" />
+        </span>
+        <span class="home-rail__spotlight-text">
+          <span class="home-rail__spotlight-name">{{ featured.name }}</span>
+          <span class="home-rail__spotlight-tag">{{ featured.tagline }}</span>
+          <span class="home-rail__spotlight-desc">{{
+            featured.description
+          }}</span>
+        </span>
         <ChevronRight
-          class="home-rail__chevron"
+          class="home-rail__chevron home-rail__spotlight-chev"
           :stroke-width="2"
           aria-hidden="true"
         />
@@ -258,26 +322,81 @@ const integrations = [
   color: var(--app-muted);
 }
 
-.home-rail__row {
+/* Random-integration spotlight: one compact panel instead of the
+   full list, which lives on /integrations. */
+.home-rail__spotlight {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-3);
-  padding: 6px 2px;
-  border-radius: 6px;
-  font-size: 13px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
   color: var(--app-text);
   text-decoration: none;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.home-rail__row:hover {
+.home-rail__spotlight:hover {
+  border-color: var(--app-border-strong);
   background: var(--app-surface-raised);
 }
 
-.home-rail__row:focus-visible {
+.home-rail__spotlight:focus-visible {
   outline: 2px solid var(--app-primary);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+
+.home-rail__spotlight-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--accent) 12%, var(--app-surface));
+  color: var(--accent);
+}
+
+.home-rail__spotlight-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-rail__spotlight-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.home-rail__spotlight-tag {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+}
+
+.home-rail__spotlight-desc {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.home-rail__spotlight-chev {
+  margin-top: 3px;
 }
 
 .home-rail__chevron,
@@ -352,13 +471,13 @@ const integrations = [
 }
 
 @media (hover: hover) {
-  .home-rail__row:hover {
+  .home-rail__spotlight:hover {
     background: var(--app-surface-raised);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-rail__row,
+  .home-rail__spotlight,
   .home-rail__github,
   .home-rail__ring-fill {
     transition: none;
