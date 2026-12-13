@@ -4,7 +4,7 @@ import { RouterLink } from "vue-router";
 import { ArrowUpRight, ChevronRight } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
 
-// Right rail of Home: sync status, integrations, project and support as
+// Right rail of Home: sync status, integrations and support as
 // compact text rows. Flat and quiet by design — hairline-separated
 // sections, mono labels, no cards or boxes competing with the main
 // destination list. Stacks below the list on narrow screens (the
@@ -111,10 +111,6 @@ const integrations = [
           aria-hidden="true"
         />
       </RouterLink>
-    </div>
-
-    <div class="home-rail__section">
-      <h2 class="home-rail__label">Project</h2>
       <a
         class="home-rail__row"
         href="https://github.com/besoeasy/gupt"
