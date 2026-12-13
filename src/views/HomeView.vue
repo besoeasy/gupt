@@ -24,6 +24,7 @@ import {
   Users,
 } from "@/icons";
 import PageHeader from "@/components/PageHeader.vue";
+import PubkeyMatrix from "@/components/PubkeyMatrix.vue";
 import { pubkeyName } from "@/lib/crypto";
 import { useIdentityStore } from "@/stores/identity";
 import { useRabtaSyncStore } from "@/stores/rabtaSync";
@@ -281,21 +282,24 @@ for (const section of sections) {
           a conversation or pick up where you left off.
         </p>
         <template #actions>
-          <button
-            type="button"
-            class="home-theme-toggle"
-            :aria-pressed="theme.isDark"
-            :aria-label="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
-            @click="theme.toggle()"
-          >
-            <component
-              :is="theme.isDark ? Moon : Sun"
-              class="home-theme-toggle__icon"
-              :stroke-width="1.8"
-              aria-hidden="true"
-            />
-            <span>{{ theme.isDark ? "Dark" : "Light" }}</span>
-          </button>
+          <span class="home-header-actions">
+            <PubkeyMatrix :pubkey="identity.pubkeyHex" />
+            <button
+              type="button"
+              class="home-theme-toggle"
+              :aria-pressed="theme.isDark"
+              :aria-label="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+              @click="theme.toggle()"
+            >
+              <component
+                :is="theme.isDark ? Moon : Sun"
+                class="home-theme-toggle__icon"
+                :stroke-width="1.8"
+                aria-hidden="true"
+              />
+              <span>{{ theme.isDark ? "Dark" : "Light" }}</span>
+            </button>
+          </span>
         </template>
       </PageHeader>
 
@@ -400,6 +404,14 @@ for (const section of sections) {
   font-size: var(--app-text-body);
   line-height: 1.7;
   color: var(--app-muted);
+}
+
+/* Header actions: pubkey matrix showcase beside the theme toggle,
+   top-aligned so the toggle keeps its own height. */
+.home-header-actions {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--app-space-2);
 }
 
 /* Lightweight theme toggle in the page header: flat square chip with
