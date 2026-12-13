@@ -4,6 +4,8 @@ import { pubkeyMatrixCells } from "@/lib/pubkeyMatrix";
 
 const props = defineProps({
   pubkey: { type: String, default: "" },
+  // Larger showcase size (30px cells) for the Home rail identity block.
+  lg: { type: Boolean, default: false },
 });
 
 // 3x3 showcase of the key: one coloured cell per pubkey pair, the pair
@@ -18,6 +20,7 @@ const label = computed(
 <template>
   <div
     class="pubkey-matrix"
+    :class="{ 'pubkey-matrix--lg': lg }"
     role="img"
     :aria-label="label"
     :title="pubkey || undefined"
@@ -72,9 +75,21 @@ const label = computed(
   }
 }
 
+.pubkey-matrix--lg {
+  grid-template-columns: repeat(3, 30px);
+}
+
+.pubkey-matrix--lg .pubkey-matrix__cell {
+  font-size: 10px;
+}
+
 @media (max-width: 26rem) {
   .pubkey-matrix {
     grid-template-columns: repeat(3, 20px);
+  }
+
+  .pubkey-matrix--lg {
+    grid-template-columns: repeat(3, 26px);
   }
 }
 
