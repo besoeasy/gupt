@@ -347,8 +347,8 @@ function rowDelay(groupIndex, itemIndex) {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: var(--app-touch-h);
+  height: var(--app-touch-h);
   border: 1px solid var(--app-border);
   border-radius: 8px;
   background: transparent;
@@ -361,8 +361,8 @@ function rowDelay(groupIndex, itemIndex) {
 }
 
 .home-theme-toggle__icon {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   transition: transform var(--app-dur-base) var(--app-ease-spring);
 }
 
