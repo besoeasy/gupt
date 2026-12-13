@@ -161,7 +161,7 @@ function navigateToDetail(item) {
           End-to-end encrypted bookmarks stored privately on your relays.
         </p>
         <template #actions>
-          <!-- gupt-mark now lives under Integrations; keep a pointer for discoverability -->
+          <!-- gupt-mark lives in Home's Integrations section; keep a pointer for discoverability -->
           <RouterLink
             to="/integrations/gupt-mark"
             class="bookmarks-action bookmarks-action--icon"
@@ -285,7 +285,7 @@ function navigateToDetail(item) {
           <RouterLink
             to="/integrations/gupt-mark"
             class="bookmarks-empty__link"
-            >Integrations page</RouterLink
+            >setup page</RouterLink
           >.
         </p>
         <RouterLink to="/bookmarks/new" class="bookmarks-action bookmarks-action--ink bookmarks-empty__action">
