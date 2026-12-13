@@ -148,12 +148,12 @@ sections[1].items.push(
     cta: "See tasks",
   },
   {
-    name: "Routine",
+    name: "Activities",
     description: "Your day, on a rhythm.",
-    to: "/routine",
+    to: "/activities",
     icon: Activity,
     accent: "var(--app-info)",
-    cta: "See routine",
+    cta: "See activities",
   },
 );
 

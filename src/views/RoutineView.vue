@@ -398,7 +398,7 @@ async function refreshFromRelay() {
   try {
     items.value = await fetchRoutine(identity.privkeyHex, identity.pubkeyHex);
   } catch (err) {
-    error.value = err?.message || "We could not load your routine. Please try again.";
+    error.value = err?.message || "We could not load your activities. Please try again.";
   } finally {
     isLoading.value = false;
     isRefreshing.value = false;
@@ -593,7 +593,7 @@ function entryTime(entry) {
 <template>
   <div class="routine-view">
     <main class="routine-view__main">
-      <PageHeader eyebrow="Your private data" title="Routine" :count="entries.length">
+      <PageHeader eyebrow="Your private data" title="Activities" :count="entries.length">
         <p class="routine-view__sub">
           Press Start, do the activity, then press Stop. We save how long you spent. Entries are encrypted and are deleted after 100 days. Your goals stay saved.
         </p>
@@ -633,7 +633,7 @@ function entryTime(entry) {
 
       <div v-if="isLoading" class="routine-view__empty" role="status">
         <p class="routine-view__empty-eyebrow">Loading</p>
-        <p>Loading your routine…</p>
+        <p>Loading your activities…</p>
       </div>
 
       <div v-else-if="!filteredTrackers.length" class="routine-view__empty">
