@@ -66,13 +66,6 @@ const syncSummary = computed(
     `${rabtaSync.ourTotalEvents.toLocaleString()} of your items · ${syncTelemetry.value}`,
 );
 
-const syncPct = computed(() => {
-  if (rabtaSync.repair?.hasCompletedAudit) return rabtaSync.consistencyPct;
-  return rabtaSync.totalServers
-    ? Math.round((rabtaSync.onlineServers / rabtaSync.totalServers) * 100)
-    : 0;
-});
-
 const displayName = computed(
   () => identity.profileName?.trim() || pubkeyName(identity.pubkeyHex),
 );
@@ -231,7 +224,8 @@ function rowDelay(groupIndex, itemIndex) {
           :sync-state="syncState"
           :sync-status-label="syncStatusLabel"
           :sync-summary="syncSummary"
-          :sync-pct="syncPct"
+          :online-count="rabtaSync.onlineServers"
+          :total-count="rabtaSync.totalServers"
         />
       </div>
     </div>
