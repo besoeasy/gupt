@@ -86,7 +86,7 @@ const router = createRouter({
     {
       path: "/rabta-sync",
       component: () => import("@/views/RabtaSyncView.vue"),
-      meta: { title: "Rabta Server Sync", skeleton: "list" },
+      meta: { title: "Rabta Sync", skeleton: "list" },
     },
     {
       path: "/notifications",

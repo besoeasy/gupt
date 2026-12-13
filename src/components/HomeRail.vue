@@ -99,7 +99,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
       <RouterLink
         to="/rabta-sync"
         class="home-rail__sync-link"
-        :aria-label="`Rabta Server Sync: ${syncStatusLabel}`"
+        :aria-label="`Rabta Sync: ${syncStatusLabel}`"
       >
         <svg
           class="home-rail__ring"

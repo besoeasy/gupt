@@ -116,7 +116,7 @@ const groups = [
       { name: "Integrations", to: "/integrations", icon: Plug },
       { name: "Settings", to: "/settings", icon: Settings },
       {
-        name: "Rabta Server Sync",
+        name: "Rabta Sync",
         to: "/rabta-sync",
         icon: RefreshCw,
         syncStatus: true,
