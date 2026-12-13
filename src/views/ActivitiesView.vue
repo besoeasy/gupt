@@ -112,28 +112,24 @@ const filteredTrackers = computed(() => {
 
 // ---- 100-day chart section (multi-tracker, goal-relative) ----
 
-const chartHiddenIds = ref(new Set());
-
 const chartSeries = computed(() => {
   const list = visible.value;
   const weeks = 15;
-  return list
-    .filter((t) => !chartHiddenIds.value.has(t.id))
-    .map((tracker) => {
-      const buckets = routineWeeklyChart(entries.value, tracker, { weeks });
-      const goal = Number(tracker.goal) || 0;
-      const bestWeek = Math.max(...buckets.map((b) => b.average), 0);
-      const scale = goal > 0 ? goal : bestWeek > 0 ? bestWeek : 1;
-      return {
-        tracker,
-        buckets: buckets.map((b) => ({
-          ...b,
-          percent: b.hasData ? Math.min(150, Math.round((b.average / scale) * 100)) : null,
-        })),
-        rawBest: bestWeek,
-        goal,
-      };
-    });
+  return list.map((tracker) => {
+    const buckets = routineWeeklyChart(entries.value, tracker, { weeks });
+    const goal = Number(tracker.goal) || 0;
+    const bestWeek = Math.max(...buckets.map((b) => b.average), 0);
+    const scale = goal > 0 ? goal : bestWeek > 0 ? bestWeek : 1;
+    return {
+      tracker,
+      buckets: buckets.map((b) => ({
+        ...b,
+        percent: b.hasData ? Math.min(150, Math.round((b.average / scale) * 100)) : null,
+      })),
+      rawBest: bestWeek,
+      goal,
+    };
+  });
 });
 
 /** Shared vertical scale: 100% = daily goal; cap headroom at 150%. */
@@ -151,13 +147,6 @@ const goalLineBottom = computed(() => `${Math.round((100 / chartMaxPercent()) * 
 
 function barBottom(percent) {
   return `${Math.round((percent / chartMaxPercent()) * 100)}%`;
-}
-
-function toggleChartTracker(id) {
-  const next = new Set(chartHiddenIds.value);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
-  chartHiddenIds.value = next;
 }
 
 const CHART_TOKENS = [
@@ -745,24 +734,9 @@ function entryTime(entry) {
             <p class="activities-insights__eyebrow">Last 100 days</p>
             <h2 class="activities-insights__title">All activities compared with your goals</h2>
           </div>
-          <p class="activities-insights__hint">Tap a name to show or hide that activity.</p>
         </div>
 
-        <div class="activities-insights__chips" role="group" aria-label="Activities in the chart">
-          <button
-            v-for="(tracker, index) in visible"
-            :key="tracker.id"
-            type="button"
-            :class="['activities-insights__chip', { 'activities-insights__chip--off': chartHiddenIds.has(tracker.id) }]"
-            :aria-pressed="!chartHiddenIds.has(tracker.id)"
-            @click="toggleChartTracker(tracker.id)"
-          >
-            <span class="activities-insights__chip-dot" :style="{ background: chartColor(index) }" aria-hidden="true" />
-            <span>{{ tracker.name }}</span>
-          </button>
-        </div>
-
-        <div v-if="chartSeries.length" class="activities-insights__chart" role="img" aria-label="Each week compared with your daily goal, for the last 100 days">
+        <div class="activities-insights__chart" role="img" aria-label="Each week compared with your daily goal, for the last 100 days">
           <div class="activities-insights__plot">
             <span
               v-if="chartSeries.some((s) => s.goal > 0)"
@@ -803,9 +777,8 @@ function entryTime(entry) {
             <span>Today</span>
           </div>
         </div>
-        <p v-else class="activities-insights__note">You have hidden every activity. Tap a name above to show one again.</p>
 
-        <ul v-if="chartSeries.length" class="activities-insights__legend">
+        <ul class="activities-insights__legend">
           <li v-for="(series, index) in chartSeries" :key="series.tracker.id">
             <span class="activities-insights__legend-dot" :style="{ background: chartColor(visible.indexOf(series.tracker)) }" aria-hidden="true" />
             <span class="activities-insights__legend-name">{{ series.tracker.name }}</span>
@@ -1214,22 +1187,6 @@ function entryTime(entry) {
 }
 .activities-insights__title { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
 .activities-insights__picker { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }
-.activities-insights__hint { margin: 0; font-size: var(--app-text-meta); color: var(--app-muted); }
-
-.activities-insights__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.activities-insights__chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 28px; padding: 4px 10px;
-  border: 1px solid var(--app-border); border-radius: 999px;
-  background: transparent; font-family: var(--font-mono); font-size: 9.5px;
-  letter-spacing: 0.02em; text-transform: uppercase; color: var(--app-text);
-  cursor: pointer;
-  transition: border-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard), opacity var(--app-dur-fast) var(--app-ease-standard), transform var(--app-dur-fast) var(--app-ease-standard);
-}
-.activities-insights__chip:active { transform: translateY(1px); }
-.activities-insights__chip--off { color: var(--app-muted-2); border-color: var(--app-border); opacity: 0.55; }
-.activities-insights__chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-
 .activities-insights__chart { display: flex; flex-direction: column; gap: 6px; }
 .activities-insights__plot {
   position: relative;
@@ -1344,7 +1301,6 @@ function entryTime(entry) {
   .activities-view__daybtn:hover:not(:disabled) { border-color: var(--app-border-strong); color: var(--app-text); }
   .activities-card:hover { border-color: var(--app-border-strong); }
   .activities-chart__bar:hover, .activities-insights__mbar:hover { transform: translateY(-1px); }
-  .activities-insights__chip:hover { border-color: var(--app-border-strong); }
   .activities-card__goal:hover { border-color: var(--app-success); color: var(--app-text); background: var(--app-success-soft); }
   .activities-view__icon-btn:hover { background: var(--app-surface-soft); color: var(--app-text); }
   .activities-view__icon-btn--danger:hover { background: var(--app-danger-soft); color: var(--app-danger); }
