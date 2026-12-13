@@ -25,8 +25,11 @@ const copiedLightning = ref(false);
 const copyStatus = ref("");
 const receivedSat = ref(0);
 const goalSat = ref(GOAL_SAT);
+const root = ref(null);
 
 let copyTimer = 0;
+let fundingObserver = null;
+let fundingLoaded = false;
 
 const goalPct = computed(() => {
   if (!goalSat.value) return 0;
@@ -57,12 +60,16 @@ async function copyAddress(kind) {
   }
 }
 
-onMounted(() => {
-  const cached = getCachedMonthlyStatsSync();
-  if (cached) {
-    receivedSat.value = cached.receivedSat;
-    goalSat.value = cached.goalSat || GOAL_SAT;
-  }
+// Network fetches wait until the rail nears the viewport: on mobile
+// the rail sits below the fold, so Home's first paint makes no
+// third-party requests for visitors who never scroll down. The
+// cached goal seed above is local-only and still paints instantly;
+// Copy/Wallet stay disabled until the addresses arrive.
+function loadFunding() {
+  if (fundingLoaded) return;
+  fundingLoaded = true;
+  fundingObserver?.disconnect();
+  fundingObserver = null;
 
   getFundingAddress().then((addr) => {
     if (addr) fundingAddress.value = addr;
@@ -76,15 +83,37 @@ onMounted(() => {
       goalSat.value = stats.goalSat || GOAL_SAT;
     })
     .catch(() => {});
+}
+
+onMounted(() => {
+  const cached = getCachedMonthlyStatsSync();
+  if (cached) {
+    receivedSat.value = cached.receivedSat;
+    goalSat.value = cached.goalSat || GOAL_SAT;
+  }
+
+  if (typeof IntersectionObserver === "undefined" || !root.value) {
+    loadFunding();
+    return;
+  }
+  fundingObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadFunding();
+    },
+    { rootMargin: "240px" },
+  );
+  fundingObserver.observe(root.value);
 });
 
 onBeforeUnmount(() => {
   clearTimeout(copyTimer);
+  fundingObserver?.disconnect();
+  fundingObserver = null;
 });
 </script>
 
 <template>
-  <div class="donation-options">
+  <div ref="root" class="donation-options">
     <a
       class="donation-rail__row"
       :href="GITHUB_SPONSORS_URL"
