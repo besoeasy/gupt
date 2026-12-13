@@ -19,6 +19,10 @@ import {
 // row is a glance-and-act surface, not a scan surface.
 const props = defineProps({
   startNumber: { type: Number, default: 19 },
+  // Cards layout renders the same options as bordered cards in a
+  // three-column grid (used inside Home's dark Support band) instead
+  // of ledger rows.
+  cards: { type: Boolean, default: false },
 });
 
 const GITHUB_SPONSORS_URL = "https://github.com/sponsors/besoeasy";
@@ -96,7 +100,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="donation-options">
+  <div
+    class="donation-options"
+    :class="{ 'donation-options--cards': cards }"
+  >
     <div class="donation-options__grid">
       <a
         class="donation-row"
@@ -488,6 +495,52 @@ onBeforeUnmount(() => {
   height: 100%;
   background: var(--app-warning);
   transition: width 900ms var(--app-ease-standard);
+}
+
+/* Cards layout (dark Support band): the same rows become bordered
+   cards in a three-column grid, actions pinned to the card foot. */
+.donation-options--cards .donation-options__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--app-space-3);
+  border-bottom: none;
+}
+
+.donation-options--cards .donation-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  border: 1px solid var(--app-border);
+  padding: var(--app-space-4);
+}
+
+.donation-options--cards .donation-row::before {
+  display: none;
+}
+
+.donation-options--cards .donation-row__body {
+  flex: 1;
+}
+
+.donation-options--cards .donation-row__side {
+  grid-column: auto;
+  margin-top: auto;
+  padding-top: var(--app-space-3);
+}
+
+.donation-options--cards .donation-row:hover {
+  border-color: var(--app-border-strong);
+}
+
+.donation-options--cards .donation-row:hover .donation-row__body {
+  transform: none;
+}
+
+@media (max-width: 48rem) {
+  .donation-options--cards .donation-options__grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .visually-hidden {
