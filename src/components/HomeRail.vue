@@ -209,7 +209,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 .home-rail {
   display: flex;
   flex-direction: column;
-  gap: var(--app-space-6);
+  gap: var(--app-space-4);
   min-width: 0;
 }
 
@@ -322,31 +322,27 @@ const featured = computed(() => integrations[featuredIndex.value]);
   color: var(--app-muted);
 }
 
-/* Random-integration spotlight: one compact panel instead of the
-   full list, which lives on /integrations. */
+/* Random-integration spotlight: flat like the other rail rows (no
+   box), one compact block instead of the full list, which lives on
+   /integrations. */
 .home-rail__spotlight {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-surface);
+  padding: 6px 2px;
+  border-radius: 6px;
   color: var(--app-text);
   text-decoration: none;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .home-rail__spotlight:hover {
-  border-color: var(--app-border-strong);
   background: var(--app-surface-raised);
 }
 
 .home-rail__spotlight:focus-visible {
   outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .home-rail__spotlight-icon {
@@ -354,10 +350,9 @@ const featured = computed(() => integrations[featuredIndex.value]);
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--accent) 12%, var(--app-surface));
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
   color: var(--accent);
 }
 
@@ -407,31 +402,26 @@ const featured = computed(() => integrations[featuredIndex.value]);
   color: var(--app-muted-2);
 }
 
-/* GitHub panel: its own bordered block between Integrations and
-   Support, icon chip + repo name — presence without a section void. */
+/* GitHub row: flat like the other rail rows (no box), icon + repo
+   name between Integrations and Support. */
 .home-rail__github {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background: var(--app-surface);
+  padding: 6px 2px;
+  border-radius: 6px;
   color: var(--app-text);
   text-decoration: none;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .home-rail__github:hover {
-  border-color: var(--app-border-strong);
   background: var(--app-surface-raised);
 }
 
 .home-rail__github:focus-visible {
   outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .home-rail__github-icon {
@@ -439,11 +429,8 @@ const featured = computed(() => integrations[featuredIndex.value]);
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
-  background: var(--app-surface-raised);
+  width: 20px;
+  height: 20px;
   color: var(--app-text);
 }
 
