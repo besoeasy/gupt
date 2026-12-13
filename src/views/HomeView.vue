@@ -222,7 +222,6 @@ function rowDelay(groupIndex, itemIndex) {
                       { 'home-sync__dot--live': rabtaSync.isSyncing },
                     ]"
                   />
-                  <span>{{ syncStatusLabel }}</span>
                 </span>
                 <component
                   :is="item.external ? ArrowUpRight : ChevronRight"
@@ -396,6 +395,13 @@ function rowDelay(groupIndex, itemIndex) {
 @media (min-width: 56rem) {
   .home-view__main {
     padding-inline: var(--app-space-6);
+  }
+
+  /* The rail's Sync block carries the full summary at this width, so
+     the header status line would only repeat it. It stays below
+     56rem, where the rail stacks under the fold. */
+  .home-hero__status {
+    display: none;
   }
 
   .home-body {
