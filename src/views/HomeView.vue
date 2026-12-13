@@ -4,13 +4,11 @@ import { RouterLink } from "vue-router";
 import {
   Activity,
   ArrowUpRight,
-  Bell,
   Bookmark,
   Bot,
   ChevronRight,
   CircleCheckBig,
   Code,
-  Container,
   FileText,
   KeyRound,
   MessageCircle,
@@ -23,6 +21,7 @@ import {
   Users,
 } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
+import IntegrationsBand from "@/components/IntegrationsBand.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import PubkeyMatrix from "@/components/PubkeyMatrix.vue";
 import { pubkeyName } from "@/lib/crypto";
@@ -80,14 +79,15 @@ const greeting = computed(() => {
 
 // Shortcuts onto the home page, grouped by kind: talking (chat, contacts,
 // feed), your personal items (notes, passwords, bookmarks, tasks, activities),
-// identity & automation, integrations (external tools gupt talks to),
-// app setup (settings, sync), the project itself (GitHub), and finally
-// the donation options rendered after the sections loop.
+// identity & automation, then app setup (settings, sync) and the project
+// itself (GitHub). Integrations and donations are not ledger sections:
+// they render as full-bleed bands (IntegrationsBand between Profile &
+// automation and App setup, DonationOptions in the dark Support band at
+// the foot) to break up the index rhythm.
 const sections = [
   { label: "Communication", items: [] },
   { label: "Your items", items: [] },
   { label: "Profile & automation", items: [] },
-  { label: "Integrations", items: [] },
   { label: "App setup", items: [] },
   { label: "About gupt", items: [] },
 ];
@@ -180,53 +180,11 @@ sections[2].items.push(
   },
 );
 
-// Every integration gets its own detail page under /integrations/*; this
-// section is the index that used to live at /integrations. Add new ones
-// here and give them a route + view under /integrations/*.
+// Integrations live in IntegrationsBand (rendered between sections[2]
+// and sections[3] in the template loop): every integration gets its own
+// detail page under /integrations/*, and the band is the index that used
+// to live at /integrations. Add new ones in IntegrationsBand.vue.
 sections[3].items.push(
-  {
-    name: "gupt-mark",
-    description: "Save the page you're on, straight from your bookmarks bar.",
-    to: "/integrations/gupt-mark",
-    icon: Bookmark,
-    accent: "var(--app-warning)",
-    cta: "Install",
-  },
-  {
-    name: "Ntfy",
-    description: "Offline push pings when someone pings you while you're away.",
-    to: "/integrations/ntfy",
-    icon: Bell,
-    accent: "var(--app-primary)",
-    cta: "Set up",
-  },
-  {
-    name: "DM notifier",
-    description: "A prompt that builds an encrypted DM notifier for your agent.",
-    to: "/integrations/dm-notifier",
-    icon: MessageCircle,
-    accent: "var(--app-warning)",
-    cta: "Get prompt",
-  },
-  {
-    name: "Build your own bot",
-    description: "Template bots — media, prices, music — to copy and extend.",
-    to: "/integrations/bots",
-    icon: Bot,
-    accent: "var(--app-primary)",
-    cta: "View template",
-  },
-  {
-    name: "Local backup node",
-    description: "Run your own off-device backup server, made for your key.",
-    to: "/integrations/backup-node",
-    icon: Container,
-    accent: "var(--app-success)",
-    cta: "Run a node",
-  },
-);
-
-sections[4].items.push(
   {
     name: "Settings",
     description: "Relays, profile, and app preferences.",
@@ -246,7 +204,7 @@ sections[4].items.push(
   },
 );
 
-sections[5].items.push(
+sections[4].items.push(
   {
     name: "GitHub",
     description: "besoeasy/gupt — source, issues, and releases.",
@@ -298,77 +256,85 @@ const supportStartNumber = rowNumber + 1;
         </template>
       </PageHeader>
 
-      <section
+      <template
         v-for="(section, sectionIndex) in sections"
         :key="section.label"
-        class="home-section"
       >
-        <h2 class="home-section__label">{{ section.label }}</h2>
-        <div class="home-grid">
-          <component
-            :is="shortcut.external ? 'a' : RouterLink"
-            v-for="(shortcut, index) in section.items"
-            :key="shortcut.name"
-            v-bind="
-              shortcut.external
-                ? { href: shortcut.href, target: '_blank', rel: 'noopener noreferrer' }
-                : { to: shortcut.to }
-            "
-            :aria-label="
-              shortcut.external
-                ? `${shortcut.name}. ${shortcut.description} ${shortcut.cta} (opens in a new tab)`
-                : undefined
-            "
-            :style="{
-              '--accent': shortcut.accent,
-              '--app-item-delay': `${sections.slice(0, sectionIndex).reduce((sum, s) => sum + s.items.length, 0) * 40 + index * 40 + 80}ms`,
-            }"
-            class="home-row"
-          >
-            <span class="home-row__index" aria-hidden="true">
-              {{ String(shortcut.num).padStart(2, "0") }}
-            </span>
+        <IntegrationsBand
+          v-if="sectionIndex === 3"
+          class="home-integrations-band"
+        />
+        <section class="home-section">
+          <h2 class="home-section__label">{{ section.label }}</h2>
+          <div class="home-grid">
+            <component
+              :is="shortcut.external ? 'a' : RouterLink"
+              v-for="(shortcut, index) in section.items"
+              :key="shortcut.name"
+              v-bind="
+                shortcut.external
+                  ? { href: shortcut.href, target: '_blank', rel: 'noopener noreferrer' }
+                  : { to: shortcut.to }
+              "
+              :aria-label="
+                shortcut.external
+                  ? `${shortcut.name}. ${shortcut.description} ${shortcut.cta} (opens in a new tab)`
+                  : undefined
+              "
+              :style="{
+                '--accent': shortcut.accent,
+                '--app-item-delay': `${sections.slice(0, sectionIndex).reduce((sum, s) => sum + s.items.length, 0) * 40 + index * 40 + 80}ms`,
+              }"
+              class="home-row"
+            >
+              <span class="home-row__index" aria-hidden="true">
+                {{ String(shortcut.num).padStart(2, "0") }}
+              </span>
 
-            <div class="home-row__body">
-              <h3 class="home-row__name">{{ shortcut.name }}</h3>
-              <p class="home-row__description">{{ shortcut.description }}</p>
-              <p v-if="shortcut.syncStatus" class="home-sync__summary">
-                <span
-                  class="home-sync__dot"
-                  :class="[syncDotClass, { 'home-sync__dot--live': rabtaSync.isSyncing }]"
+              <div class="home-row__body">
+                <h3 class="home-row__name">{{ shortcut.name }}</h3>
+                <p class="home-row__description">{{ shortcut.description }}</p>
+                <p v-if="shortcut.syncStatus" class="home-sync__summary">
+                  <span
+                    class="home-sync__dot"
+                    :class="[syncDotClass, { 'home-sync__dot--live': rabtaSync.isSyncing }]"
+                  />
+                  <span class="home-sync__state">{{ syncStatusLabel }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ syncSummary }}</span>
+                </p>
+              </div>
+
+              <span class="home-row__side">
+                <component
+                  v-if="shortcut.syncStatus"
+                  :is="shortcut.icon"
+                  class="home-row__state-icon"
+                  :class="{
+                    'home-row__state-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
+                  }"
+                  :stroke-width="1.8"
+                  aria-hidden="true"
                 />
-                <span class="home-sync__state">{{ syncStatusLabel }}</span>
-                <span aria-hidden="true">·</span>
-                <span>{{ syncSummary }}</span>
-              </p>
-            </div>
+                <span class="home-row__cta">{{ shortcut.cta }}</span>
+                <component
+                  :is="shortcut.external ? ArrowUpRight : ChevronRight"
+                  class="home-row__arrow"
+                  :stroke-width="2"
+                  aria-hidden="true"
+                />
+              </span>
+            </component>
+          </div>
+        </section>
+      </template>
 
-            <span class="home-row__side">
-              <component
-                v-if="shortcut.syncStatus"
-                :is="shortcut.icon"
-                class="home-row__state-icon"
-                :class="{
-                  'home-row__state-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
-                }"
-                :stroke-width="1.8"
-                aria-hidden="true"
-              />
-              <span class="home-row__cta">{{ shortcut.cta }}</span>
-              <component
-                :is="shortcut.external ? ArrowUpRight : ChevronRight"
-                class="home-row__arrow"
-                :stroke-width="2"
-                aria-hidden="true"
-              />
-            </span>
-          </component>
+      <section class="home-support-band">
+        <div class="home-support-band__inner">
+          <p class="home-support-band__eyebrow">Support gupt</p>
+          <h2 class="home-support-band__title">Keep gupt going</h2>
+          <DonationOptions cards :start-number="supportStartNumber" />
         </div>
-      </section>
-
-      <section class="home-section">
-        <h2 class="home-section__label">Support gupt</h2>
-        <DonationOptions :start-number="supportStartNumber" />
       </section>
     </div>
   </main>
@@ -382,9 +348,77 @@ const supportStartNumber = rowNumber + 1;
   position: relative;
   min-height: 100dvh;
   padding-bottom: var(--app-space-8);
+  /* Guards the full-bleed band breakouts below against the scrollbar
+     width included in 100vw. */
+  overflow-x: clip;
   background: var(--app-bg);
   color: var(--app-text);
   animation: ledger-fade 260ms var(--app-ease-standard) both;
+}
+
+/* Full-bleed bands break out of the centered content column to the
+   viewport edges (the column is centered with equal inline padding,
+   so 50% - 50vw lands exactly on the viewport edge). */
+.home-integrations-band,
+.home-support-band {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+/* Dark Support band at the foot of the page: token overrides flip
+   DonationOptions to its dark palette in both themes. */
+.home-support-band {
+  --app-text: #f4f4f2;
+  --app-muted: rgb(244 244 242 / 0.72);
+  --app-muted-2: rgb(244 244 242 / 0.52);
+  --app-border: rgb(244 244 242 / 0.18);
+  --app-border-strong: rgb(244 244 242 / 0.38);
+  --app-surface-raised: rgb(244 244 242 / 0.07);
+  background: #131315;
+  color: #f4f4f2;
+}
+
+.home-support-band__inner {
+  width: 100%;
+  max-width: var(--app-content-max);
+  margin-inline: auto;
+  padding: var(--app-space-8) var(--app-space-4);
+}
+
+.home-support-band__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--app-text-label);
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+}
+
+.home-support-band__eyebrow::before {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--app-accent-heart);
+}
+
+.home-support-band__title {
+  margin: var(--app-space-3) 0 var(--app-space-5);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--app-text);
+}
+
+@media (min-width: 40rem) {
+  .home-support-band__inner {
+    padding-inline: var(--app-space-6);
+  }
 }
 
 .home-view__main {
