@@ -93,32 +93,73 @@ const groups = [
   {
     label: null,
     items: [
-      { name: "Chat", to: "/chat", icon: MessageCircle },
-      { name: "Contacts", to: "/contacts", icon: Users },
-      { name: "Feed", to: "/feed", icon: Newspaper },
+      {
+        name: "Chat",
+        to: "/chat",
+        icon: MessageCircle,
+        accent: "var(--app-primary)",
+      },
+      {
+        name: "Contacts",
+        to: "/contacts",
+        icon: Users,
+        accent: "var(--app-accent-share)",
+      },
+      { name: "Feed", to: "/feed", icon: Newspaper, accent: "var(--app-info)" },
     ],
   },
   {
     label: "Your items",
     items: [
-      { name: "Notes", to: "/notes", icon: FileText },
-      { name: "Passwords", to: "/passwords", icon: KeyRound },
-      { name: "Bookmarks", to: "/bookmarks", icon: Bookmark },
-      { name: "Tasks", to: "/tasks", icon: CircleCheckBig },
-      { name: "Activities", to: "/activities", icon: Activity },
+      { name: "Notes", to: "/notes", icon: FileText, accent: "var(--app-warning)" },
+      {
+        name: "Passwords",
+        to: "/passwords",
+        icon: KeyRound,
+        accent: "var(--app-warning-strong)",
+      },
+      {
+        name: "Bookmarks",
+        to: "/bookmarks",
+        icon: Bookmark,
+        accent: "var(--app-accent-heart)",
+      },
+      {
+        name: "Tasks",
+        to: "/tasks",
+        icon: CircleCheckBig,
+        accent: "var(--app-success)",
+      },
+      {
+        name: "Activities",
+        to: "/activities",
+        icon: Activity,
+        accent: "var(--app-info)",
+      },
     ],
   },
   {
     label: "Profile & system",
     items: [
-      { name: "Me", to: "/me", icon: UserRound },
-      { name: "Bots", to: "/bots", icon: Bot },
-      { name: "Integrations", to: "/integrations", icon: Plug },
-      { name: "Settings", to: "/settings", icon: Settings },
+      { name: "Me", to: "/me", icon: UserRound, accent: "var(--app-text)" },
+      { name: "Bots", to: "/bots", icon: Bot, accent: "var(--app-success)" },
+      {
+        name: "Integrations",
+        to: "/integrations",
+        icon: Plug,
+        accent: "var(--app-primary)",
+      },
+      {
+        name: "Settings",
+        to: "/settings",
+        icon: Settings,
+        accent: "var(--app-text)",
+      },
       {
         name: "Rabta Sync",
         to: "/rabta-sync",
         icon: RefreshCw,
+        accent: "var(--app-success)",
         syncStatus: true,
       },
     ],
@@ -191,7 +232,10 @@ function rowDelay(groupIndex, itemIndex) {
                   ? `${item.name} (opens in a new tab)`
                   : undefined
               "
-              :style="{ '--app-item-delay': rowDelay(groupIndex, itemIndex) }"
+              :style="{
+                '--accent': item.accent,
+                '--app-item-delay': rowDelay(groupIndex, itemIndex),
+              }"
               class="home-nav-row"
             >
               <component
@@ -443,6 +487,12 @@ function rowDelay(groupIndex, itemIndex) {
   height: 18px;
   flex-shrink: 0;
   color: var(--app-muted);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+/* Keyboard focus colours the icon too, not just mouse hover. */
+.home-nav-row:focus-visible .home-nav-row__icon {
+  color: var(--accent, var(--app-text));
 }
 
 .home-nav-row__label {
@@ -484,6 +534,10 @@ function rowDelay(groupIndex, itemIndex) {
     background: var(--app-surface-raised);
   }
 
+  .home-nav-row:hover .home-nav-row__icon {
+    color: var(--accent, var(--app-text));
+  }
+
   .home-nav-row:hover .home-nav-row__chev {
     color: var(--app-muted);
     transform: translateX(2px);
@@ -515,6 +569,7 @@ function rowDelay(groupIndex, itemIndex) {
   .home-theme-toggle,
   .home-theme-toggle__icon,
   .home-nav-row,
+  .home-nav-row__icon,
   .home-nav-row__chev,
   .home-sync__dot {
     transition: none;
