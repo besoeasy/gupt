@@ -44,7 +44,6 @@ export { default as FingerprintPattern } from "./FingerprintPattern.vue";
 export { default as FlipHorizontal2 } from "./FlipHorizontal2.vue";
 export { default as FolderOpen } from "./FolderOpen.vue";
 export { default as Gamepad2 } from "./Gamepad2.vue";
-export { default as Github } from "./Github.vue";
 export { default as Globe } from "./Globe.vue";
 export { default as HardDrive } from "./HardDrive.vue";
 export { default as Heart } from "./Heart.vue";

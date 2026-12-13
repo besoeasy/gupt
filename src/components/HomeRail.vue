@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { ArrowUpRight, ChevronRight, Github } from "@/icons";
+import { ArrowUpRight, ChevronRight } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
 
 // Right rail of Home: sync status, one random integration spotlight,
@@ -153,26 +153,24 @@ const featured = computed(() => integrations[featuredIndex.value]);
       </RouterLink>
     </div>
 
-    <a
-      class="home-rail__github"
-      href="https://github.com/besoeasy/gupt"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="GitHub — besoeasy/gupt (opens in a new tab)"
-    >
-      <span class="home-rail__github-icon" aria-hidden="true">
-        <Github :size="18" />
-      </span>
-      <span class="home-rail__github-text">
-        <span class="home-rail__github-name">GitHub</span>
-        <span class="home-rail__github-sub">besoeasy/gupt</span>
-      </span>
-      <ArrowUpRight
-        class="home-rail__ext"
-        :stroke-width="2"
-        aria-hidden="true"
-      />
-    </a>
+    <div class="home-rail__section">
+      <h2 class="home-rail__label">Project</h2>
+      <a
+        class="home-rail__row"
+        href="https://github.com/besoeasy/gupt"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub — besoeasy/gupt (opens in a new tab)"
+      >
+        <span>GitHub</span>
+        <span class="home-rail__repo">besoeasy/gupt</span>
+        <ArrowUpRight
+          class="home-rail__ext"
+          :stroke-width="2"
+          aria-hidden="true"
+        />
+      </a>
+    </div>
 
     <div class="home-rail__section">
       <h2 class="home-rail__label">Support</h2>
@@ -367,53 +365,31 @@ const featured = computed(() => integrations[featuredIndex.value]);
   color: var(--app-muted-2);
 }
 
-/* GitHub row: flat like the other rail rows (no box), icon + repo
-   name between Integrations and Support. */
-.home-rail__github {
+/* Project row (GitHub): flat text row under its own section title,
+   repo path in muted mono before the outbound arrow. */
+.home-rail__row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--app-space-3);
   padding: 6px 2px;
   border-radius: 6px;
+  font-size: 13px;
   color: var(--app-text);
   text-decoration: none;
   transition: background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.home-rail__github:hover {
+.home-rail__row:hover {
   background: var(--app-surface-raised);
 }
 
-.home-rail__github:focus-visible {
+.home-rail__row:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: -2px;
 }
 
-.home-rail__github-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  color: var(--app-text);
-}
-
-.home-rail__github-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.home-rail__github-name {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.home-rail__github-sub {
-  display: block;
-  margin-top: 2px;
+.home-rail__repo {
+  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--app-muted-2);
@@ -430,7 +406,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 
 @media (prefers-reduced-motion: reduce) {
   .home-rail__spotlight,
-  .home-rail__github,
+  .home-rail__row,
   .home-rail__ring-fill {
     transition: none;
   }
