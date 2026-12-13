@@ -290,8 +290,7 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 GUPT is built full time, in the open, with no company behind it. If it keeps your messages, passwords and notes safe, please help keep it that way:
 
 - **[Sponsor on GitHub](https://github.com/sponsors/besoeasy)** — monthly support that keeps development going. This is the fastest way to help if you already have a GitHub account.
-- **[Donate with Bitcoin](https://gupt.app/#/donate)** — anonymous, no account needed. The donate page shows a live progress bar toward the monthly goal, a QR code, copyable address and an Open Wallet link.
-- Signed in, donate also lives on Home under "About gupt" as "Support gupt", next to the GitHub link.
+- **Donate from Home** — signed in, the "Support gupt" section at the foot of Home offers GitHub Sponsors, Bitcoin and Lightning with copyable addresses, wallet links and a live monthly-goal bar.
 
 ---
 

@@ -12,7 +12,6 @@ import {
   Code,
   Container,
   FileText,
-  Heart,
   KeyRound,
   MessageCircle,
   Moon,
@@ -23,6 +22,7 @@ import {
   UserRound,
   Users,
 } from "@/icons";
+import DonationOptions from "@/components/DonationOptions.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import PubkeyMatrix from "@/components/PubkeyMatrix.vue";
 import { pubkeyName } from "@/lib/crypto";
@@ -81,7 +81,8 @@ const greeting = computed(() => {
 // Shortcuts onto the home page, grouped by kind: talking (chat, contacts,
 // feed), your personal items (notes, passwords, bookmarks, tasks, activities),
 // identity & automation, integrations (external tools gupt talks to),
-// app setup (settings, sync), and the project itself (GitHub, donations).
+// app setup (settings, sync), the project itself (GitHub), and finally
+// the donation options rendered after the sections loop.
 const sections = [
   { label: "Communication", items: [] },
   { label: "Your items", items: [] },
@@ -255,22 +256,16 @@ sections[5].items.push(
     cta: "View on GitHub",
     external: true,
   },
-  {
-    name: "Support gupt",
-    description: "Donations that keep development going.",
-    to: "/donate",
-    icon: Heart,
-    accent: "var(--app-accent-heart)",
-    cta: "Donate",
-    heart: true,
-  },
 );
 
 // Swiss row numbers, running across sections: 01 Chat, 02 Contacts, …
+// The donation rows at the foot of the page (DonationOptions) continue
+// the count where the sections leave off.
 let rowNumber = 0;
 for (const section of sections) {
   for (const item of section.items) item.num = ++rowNumber;
 }
+const supportStartNumber = rowNumber + 1;
 </script>
 
 <template>
@@ -350,12 +345,11 @@ for (const section of sections) {
 
             <span class="home-row__side">
               <component
-                v-if="shortcut.syncStatus || shortcut.heart"
+                v-if="shortcut.syncStatus"
                 :is="shortcut.icon"
                 class="home-row__state-icon"
                 :class="{
                   'home-row__state-icon--spinning': shortcut.syncStatus && rabtaSync.isSyncing,
-                  'home-row__state-icon--heart': shortcut.heart,
                 }"
                 :stroke-width="1.8"
                 aria-hidden="true"
@@ -370,6 +364,11 @@ for (const section of sections) {
             </span>
           </component>
         </div>
+      </section>
+
+      <section class="home-section">
+        <h2 class="home-section__label">Support gupt</h2>
+        <DonationOptions :start-number="supportStartNumber" />
       </section>
     </div>
   </main>
@@ -639,10 +638,6 @@ for (const section of sections) {
   animation: spin 1s linear infinite;
 }
 
-.home-row__state-icon--heart {
-  fill: currentColor;
-}
-
 .home-row__cta {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -727,10 +722,6 @@ for (const section of sections) {
   .home-row[href^="http"]:hover .home-row__arrow {
     transform: translate(2px, -2px);
   }
-
-  .home-row:hover .home-row__state-icon--heart {
-    animation: donate-heart-beat 900ms var(--app-ease-spring) both;
-  }
 }
 
 @keyframes home-row-in {
@@ -741,19 +732,6 @@ for (const section of sections) {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes donate-heart-beat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.18);
-  }
-  60% {
-    transform: scale(0.96);
   }
 }
 
@@ -776,8 +754,7 @@ for (const section of sections) {
   }
 
   .home-sync__dot--live,
-  .home-row__state-icon--spinning,
-  .home-row:hover .home-row__state-icon--heart {
+  .home-row__state-icon--spinning {
     animation: none;
   }
 }
