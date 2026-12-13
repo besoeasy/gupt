@@ -239,13 +239,13 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 
 - **PING** is DM-only: it posts `Hey its <name> — come online on gupt.app` to `ntfy.sh/<peer pubkey>`, shows a 3-second confirmation and enforces a 5-minute cooldown. No message content leaves the encrypted chat.
 - Notifications setup page with iOS, Android and web ntfy links; subscribe to a topic named after your public key — no email or phone required.
-- **Encrypted notifications** — CI, backups and agents can DM your pubkey and the payload stays ciphertext, an ntfy replacement. The Integrations page hands your agent a notifier prompt, prefilled with your key, that reads this repo and builds it.
+- **Encrypted notifications** — CI, backups and agents can DM your pubkey and the payload stays ciphertext, an ntfy replacement. Home's Integrations section hands your agent a notifier prompt, prefilled with your key, that reads this repo and builds it.
 - In-app message sound (a synthesized WebAudio ping) with a Settings toggle.
 - No central push service holds your account or message content — ntfy carries only the wake-up nudge.
 
 ### 🧩 Integrations
 
-- Integrations index for gupt-mark, ntfy and a self-hosted backup node.
+- Integrations section on Home for gupt-mark, ntfy and a self-hosted backup node.
 - Two AI-agent starting points: the [`t3nklabs/gupt-bots`](https://github.com/t3nklabs/gupt-bots) Docker template, and a copyable notifier prompt that reads this repo and DMs your prefilled public key.
 - **Programmatic Chat API** — complete protocol guide for bots, scripts, automated alerts and two-way listeners ([reference](https://github.com/t3nklabs/gupt-bots/blob/main/AGENTS.md)).
 - gupt-sdk bot framework and the published bot protocol.

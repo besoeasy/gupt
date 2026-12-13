@@ -4,18 +4,19 @@ import { RouterLink } from "vue-router";
 import {
   Activity,
   ArrowUpRight,
+  Bell,
   Bookmark,
   Bot,
   ChevronRight,
   CircleCheckBig,
   Code,
+  Container,
   FileText,
   Heart,
   KeyRound,
   MessageCircle,
   Moon,
   Newspaper,
-  Plug,
   RefreshCw,
   Settings,
   Sun,
@@ -77,13 +78,14 @@ const greeting = computed(() => {
 });
 
 // Shortcuts onto the home page, grouped by kind: talking (chat, contacts,
-// feed), your personal items (notes, passwords, bookmarks, tasks, routine),
-// identity & automation, app setup (settings, sync), and the project
-// itself (GitHub, donations).
+// feed), your personal items (notes, passwords, bookmarks, tasks, activities),
+// identity & automation, integrations (external tools gupt talks to),
+// app setup (settings, sync), and the project itself (GitHub, donations).
 const sections = [
   { label: "Communication", items: [] },
   { label: "Your items", items: [] },
   { label: "Profile & automation", items: [] },
+  { label: "Integrations", items: [] },
   { label: "App setup", items: [] },
   { label: "About gupt", items: [] },
 ];
@@ -174,17 +176,55 @@ sections[2].items.push(
     accent: "var(--app-success)",
     cta: "Open bots",
   },
+);
+
+// Every integration gets its own detail page under /integrations/*; this
+// section is the index that used to live at /integrations. Add new ones
+// here and give them a route + view under /integrations/*.
+sections[3].items.push(
   {
-    name: "Integrations",
-    description: "Connect gupt to other tools.",
-    to: "/integrations",
-    icon: Plug,
+    name: "gupt-mark",
+    description: "Save the page you're on, straight from your bookmarks bar.",
+    to: "/integrations/gupt-mark",
+    icon: Bookmark,
+    accent: "var(--app-warning)",
+    cta: "Install",
+  },
+  {
+    name: "Ntfy",
+    description: "Offline push pings when someone pings you while you're away.",
+    to: "/integrations/ntfy",
+    icon: Bell,
     accent: "var(--app-primary)",
-    cta: "Browse connections",
+    cta: "Set up",
+  },
+  {
+    name: "DM notifier",
+    description: "A prompt that builds an encrypted DM notifier for your agent.",
+    to: "/integrations/dm-notifier",
+    icon: MessageCircle,
+    accent: "var(--app-warning)",
+    cta: "Get prompt",
+  },
+  {
+    name: "Build your own bot",
+    description: "Template bots — media, prices, music — to copy and extend.",
+    to: "/integrations/bots",
+    icon: Bot,
+    accent: "var(--app-primary)",
+    cta: "View template",
+  },
+  {
+    name: "Local backup node",
+    description: "Run your own off-device backup server, made for your key.",
+    to: "/integrations/backup-node",
+    icon: Container,
+    accent: "var(--app-success)",
+    cta: "Run a node",
   },
 );
 
-sections[3].items.push(
+sections[4].items.push(
   {
     name: "Settings",
     description: "Relays, profile, and app preferences.",
@@ -204,7 +244,7 @@ sections[3].items.push(
   },
 );
 
-sections[4].items.push(
+sections[5].items.push(
   {
     name: "GitHub",
     description: "besoeasy/gupt — source, issues, and releases.",

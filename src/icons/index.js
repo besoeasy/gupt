@@ -84,7 +84,6 @@ export { default as PhoneMissed } from "./PhoneMissed.vue";
 export { default as PhoneOff } from "./PhoneOff.vue";
 export { default as Pin } from "./Pin.vue";
 export { default as Play } from "./Play.vue";
-export { default as Plug } from "./Plug.vue";
 export { default as Plus } from "./Plus.vue";
 export { default as Quote } from "./Quote.vue";
 export { default as QrCode } from "./QrCode.vue";
