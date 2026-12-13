@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import { ArrowUpRight, ChevronRight } from "@/icons";
+import { ArrowUpRight, ChevronRight, Github } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
 
 // Right rail of Home: sync status, integrations and support as
@@ -111,21 +111,28 @@ const integrations = [
           aria-hidden="true"
         />
       </RouterLink>
-      <a
-        class="home-rail__row"
-        href="https://github.com/besoeasy/gupt"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="GitHub (opens in a new tab)"
-      >
-        <span>GitHub</span>
-        <ArrowUpRight
-          class="home-rail__ext"
-          :stroke-width="2"
-          aria-hidden="true"
-        />
-      </a>
     </div>
+
+    <a
+      class="home-rail__github"
+      href="https://github.com/besoeasy/gupt"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="GitHub — besoeasy/gupt (opens in a new tab)"
+    >
+      <span class="home-rail__github-icon" aria-hidden="true">
+        <Github :size="18" />
+      </span>
+      <span class="home-rail__github-text">
+        <span class="home-rail__github-name">GitHub</span>
+        <span class="home-rail__github-sub">besoeasy/gupt</span>
+      </span>
+      <ArrowUpRight
+        class="home-rail__ext"
+        :stroke-width="2"
+        aria-hidden="true"
+      />
+    </a>
 
     <div class="home-rail__section">
       <h2 class="home-rail__label">Support</h2>
@@ -281,6 +288,69 @@ const integrations = [
   color: var(--app-muted-2);
 }
 
+/* GitHub panel: its own bordered block between Integrations and
+   Support, icon chip + repo name — presence without a section void. */
+.home-rail__github {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  text-decoration: none;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-rail__github:hover {
+  border-color: var(--app-border-strong);
+  background: var(--app-surface-raised);
+}
+
+.home-rail__github:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.home-rail__github-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-surface-raised);
+  color: var(--app-text);
+}
+
+.home-rail__github-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-rail__github-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.home-rail__github-sub {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--app-muted-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @media (hover: hover) {
   .home-rail__row:hover {
     background: var(--app-surface-raised);
@@ -289,6 +359,7 @@ const integrations = [
 
 @media (prefers-reduced-motion: reduce) {
   .home-rail__row,
+  .home-rail__github,
   .home-rail__ring-fill {
     transition: none;
   }
