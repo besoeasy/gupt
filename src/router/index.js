@@ -217,7 +217,7 @@ const router = createRouter({
     },
     {
       path: "/activities",
-      component: () => import("@/views/RoutineView.vue"),
+      component: () => import("@/views/ActivitiesView.vue"),
       meta: { title: "Activities", skeleton: "list" },
     },
     {
