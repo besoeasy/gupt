@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Moon,
   Newspaper,
+  Plug,
   RefreshCw,
   Settings,
   Sun,
@@ -85,9 +86,9 @@ const todayLabel = computed(() =>
 );
 
 // Destination groups for the main column, quietest first: talking,
-// your personal items, then profile & system. Integrations and
-// support live in the right rail (HomeRail); sync status is in the
-// header and rail, not a row.
+// your personal items, then profile & system. A random integration
+// spotlights in the right rail (HomeRail) and support lives there;
+// sync status is in the header and rail, not a row.
 const groups = [
   {
     label: null,
@@ -112,6 +113,7 @@ const groups = [
     items: [
       { name: "Me", to: "/me", icon: UserRound },
       { name: "Bots", to: "/bots", icon: Bot },
+      { name: "Integrations", to: "/integrations", icon: Plug },
       { name: "Settings", to: "/settings", icon: Settings },
       {
         name: "Rabta Server Sync",
