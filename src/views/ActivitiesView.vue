@@ -39,6 +39,10 @@ import {
   routineStreak,
   routineAverage,
   routineWeeklyChart,
+  routineChartMaxPercent,
+  routineMonthTicks,
+  routineWeekTitle,
+  routineWeekHeight,
   startOfRoutineDay,
   toRoutineDateTimeLocalValue,
   formatRoutineValue,
@@ -134,13 +138,7 @@ const chartSeries = computed(() => {
 
 /** Shared vertical scale: 100% = daily goal; cap headroom at 150%. */
 function chartMaxPercent() {
-  let max = 100;
-  for (const s of chartSeries.value) {
-    for (const b of s.buckets) {
-      if (b.percent != null && b.percent > max) max = b.percent;
-    }
-  }
-  return Math.min(150, Math.max(100, max));
+  return routineChartMaxPercent(chartSeries.value);
 }
 
 const goalLineBottom = computed(() => `${Math.round((100 / chartMaxPercent()) * 100)}%`);
@@ -163,39 +161,8 @@ function chartColor(index) {
   return CHART_TOKENS[index % CHART_TOKENS.length];
 }
 
-function bigWeekTitle(tracker, bucket) {
-  return weekTitle(tracker, bucket);
-}
-
-function monthTicks(buckets) {
-  const ticks = [];
-  let lastMonth = null;
-  buckets.forEach((bucket, index) => {
-    const month = new Date(bucket.startDay).getMonth();
-    if (month !== lastMonth) {
-      ticks.push({
-        index,
-        label: new Date(bucket.startDay).toLocaleDateString(undefined, { month: "short" }),
-      });
-      lastMonth = month;
-    }
-  });
-  return ticks;
-}
-
 function weeklyChart(tracker) {
   return routineWeeklyChart(entries.value, tracker, { weeks: 15 });
-}
-
-function weekTitle(tracker, bucket) {
-  const start = new Date(bucket.startDay).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const end = new Date(bucket.endDay).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const avg = `${bucket.average}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
-  return bucket.hasData ? `${start} – ${end}: ${avg} (${bucket.loggedDays}/7 days)` : `${start} – ${end}: no entry`;
-}
-
-function weekHeight(bucket) {
-  return Math.max(bucket.hasData && bucket.height === 0 ? 4 : bucket.height, 0);
 }
 
 function trackerIcon(tracker) {
@@ -657,8 +624,8 @@ function entryTime(entry) {
                     'activities-chart__bar--current': bucket.isCurrentWeek,
                   },
                 ]"
-                :style="{ height: `${weekHeight(bucket)}%`, '--activities-bar-delay': `${index * 18}ms` }"
-                :title="weekTitle(tracker, bucket)"
+                :style="{ height: `${routineWeekHeight(bucket)}%`, '--activities-bar-delay': `${index * 18}ms` }"
+                :title="routineWeekTitle(tracker, bucket)"
               />
               <span v-if="tracker.goal" class="activities-chart__goalline" aria-hidden="true" />
             </div>
@@ -760,13 +727,13 @@ function entryTime(entry) {
                   '--activities-mcolor': chartColor(visible.indexOf(series.tracker)),
                   '--activities-bar-delay': `${index * 22}ms`,
                 }"
-                :title="`${series.tracker.name} — ${bigWeekTitle(series.tracker, bucket)}${bucket.percent != null ? ` · ${bucket.percent}% of your daily goal` : ''}`"
+                :title="`${series.tracker.name} — ${routineWeekTitle(series.tracker, bucket)}${bucket.percent != null ? ` · ${bucket.percent}% of your daily goal` : ''}`"
               />
             </template>
           </div>
           <div class="activities-insights__months" aria-hidden="true">
             <span
-              v-for="tick in monthTicks(chartSeries[0]?.buckets || [])"
+              v-for="tick in routineMonthTicks(chartSeries[0]?.buckets || [])"
               :key="`${tick.index}-${tick.label}`"
               class="activities-insights__month"
               :style="{ left: `${(tick.index / 14) * 100}%` }"
