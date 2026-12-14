@@ -41,3 +41,18 @@ The harness itself lives in:
 
 To change what a screenshot shows, edit the dummy props in
 `Showcase.vue` and re-capture that scene — don't edit the PNGs directly.
+
+## Social banner (`public/social-banner.png`, 1200×630)
+
+The Open Graph / Twitter image (`og:image` in `index.html`) is built from
+`chat.png`: left-hand brand copy plus the chat thread cropped to
+`chat-banner-crop.png` (`chat.png` cropped at 395,165..1105,884).
+
+- `banner.html` (this folder) is the generation source for the PNG —
+  serve the repo root (`python3 -m http.server 5199`), open
+  `/docs/screenshots/banner.html` at a 1200×630 viewport and screenshot
+  the `.stage` element over `public/social-banner.png`.
+- `public/social-banner.svg` is the same layout in SVG source form, with
+  the crop embedded as a data URI, so the design stays editable without
+  the HTML step. (Some SVG rasterisers mishandle `letter-spacing`;
+  browsers render it correctly, and `og:image` uses the PNG.)
