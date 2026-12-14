@@ -54,20 +54,20 @@ export async function putRawEvent(event, origin, denorm = {}) {
   if (!event?.id) return;
   const createdAt = toNumber(event.created_at, 0) * 1000;
   const expiryTag = event.tags?.find((t) => t[0] === "expiration");
+  const envelopeExpirySec = Number(event.expires_at);
 
+  // Local retention follows the relay's own expiry for the event: relays
+  // only serve live events, so a row kept past its envelope expiry (the
+  // old MAX_SAFE_INTEGER vault branch) could never be deleted and every
+  // edit/renewal accumulated forever. Vault publishers stamp expires_at
+  // (100d live items, 200d tombstones) and renewal republishes heads
+  // well before either passes, so aligning locally is lossless for
+  // well-formed events; tagless fallbacks land on created+retention.
   let expiresAt;
-  if (expiryTag) {
+  if (Number.isFinite(envelopeExpirySec) && envelopeExpirySec > 0) {
+    expiresAt = envelopeExpirySec * 1000;
+  } else if (expiryTag) {
     expiresAt = Number(expiryTag[1]) * 1000;
-  } else if (
-    origin === "bookmarks" ||
-    origin === "passwords" ||
-    origin === "notes" ||
-    origin === "contacts" ||
-    origin === "tasks" ||
-    origin === "routine" ||
-    origin === "settings"
-  ) {
-    expiresAt = Number.MAX_SAFE_INTEGER;
   } else {
     expiresAt = createdAt + readConfiguredRetentionMs();
   }

@@ -288,6 +288,32 @@ export async function completeOutboxEvent(eventId) {
   return true;
 }
 
+const OUTBOX_TERMINAL_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Delete queue rows that can never be sent again, so the durable store
+ * does not accumulate them forever: envelope-expired rows (the drain
+ * already filters them out unread) and terminal failures past a grace
+ * window (recent failures stay visible in Message Info). Live rows are
+ * never touched here; the 200-entry cap remains the backstop.
+ */
+export async function purgeDeadOutboxRows() {
+  const rows = await db.outbox.toArray().catch(() => []);
+  const ts = now();
+  const dead = rows.filter((row) => {
+    if (row.nextDue === OUTBOX_DONE_AT) {
+      const failedAt = Number(row.failedAt) || 0;
+      return failedAt > 0 && failedAt + OUTBOX_TERMINAL_GRACE_MS <= ts;
+    }
+    const envelopeExpiryMs = (Number(row?.event?.expires_at) || 0) * 1000;
+    return envelopeExpiryMs > 0 && envelopeExpiryMs <= ts;
+  });
+  if (dead.length) {
+    await db.outbox.bulkDelete(dead.map((row) => row.id)).catch(() => {});
+  }
+  return dead.length;
+}
+
 /** Manual retry from Message Info; keeps relays that already acked. */
 export async function retryOutboxEvent(eventId) {
   const key = String(eventId || "");
