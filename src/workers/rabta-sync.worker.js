@@ -13,6 +13,11 @@ const MAX_BLOBS_PER_RUN = 3; // serial blob cap: events never starve behind blob
 const CLEAN_WAIT_MIN_SEC = 60;
 const CLEAN_WAIT_MAX_SEC = 120;
 const MAX_BLOB_ATTEMPTS_PER_RUN = 3;
+// Bounds for the long-lived pendingBlobRepairs map: entries were otherwise
+// retained forever on every failure mode (quota, corrupt source, offline
+// target), growing with every distinct blob the audit ever referenced.
+const PENDING_BLOB_REPAIRS_MAX = 4096;
+const MAX_BLOB_TASK_ATTEMPTS = 30;
 // Floor for waits shortened by a due retry. It must never undercut the dirty
 // cadence (10s): unattempted tasks sit at nextAt=0, so a 1s floor turned any
 // backlog larger than one round's budget into back-to-back rounds forever,
@@ -106,6 +111,23 @@ function enqueueBlobRepair(sourceUrls, targetUrl, hash, expiresAt) {
   if (existing) {
     existing.sources = [...new Set([...existing.sources, ...sources])];
   } else {
+    if (pendingBlobRepairs.size >= PENDING_BLOB_REPAIRS_MAX) {
+      // Evict the task furthest from due (then most-attempted); a later
+      // audit re-queues it if the blob is still missing on the target.
+      let victimKey = null;
+      let victimNextAt = -Infinity;
+      let victimAttempts = -1;
+      for (const [candidateKey, candidate] of pendingBlobRepairs) {
+        const nextAt = Number(candidate.nextAt) || 0;
+        const attempts = Number(candidate.attempts) || 0;
+        if (nextAt > victimNextAt || (nextAt === victimNextAt && attempts > victimAttempts)) {
+          victimNextAt = nextAt;
+          victimAttempts = attempts;
+          victimKey = candidateKey;
+        }
+      }
+      if (victimKey) pendingBlobRepairs.delete(victimKey);
+    }
     pendingBlobRepairs.set(key, {
       hash: cleanHash,
       target,
@@ -510,13 +532,16 @@ async function replicateBlobSafely(sourceUrls, targetUrl, hash, state) {
 
 async function processBlobRepairs(onlineRelays, state) {
   const online = new Set(onlineRelays);
+  // Sweep expired first: entries queued behind the per-run attempt cap
+  // must not hide from expiry until a later run happens to reach them.
+  for (const [key, task] of pendingBlobRepairs) {
+    if (task.expiresAt && task.expiresAt <= Math.floor(Date.now() / 1000)) {
+      pendingBlobRepairs.delete(key);
+    }
+  }
   let attempts = 0;
   for (const [key, task] of pendingBlobRepairs) {
     if (attempts >= MAX_BLOB_ATTEMPTS_PER_RUN) break;
-    if (task.expiresAt && task.expiresAt <= Math.floor(Date.now() / 1000)) {
-      pendingBlobRepairs.delete(key);
-      continue;
-    }
     if (!online.has(task.target) || task.nextAt > Date.now()) continue;
     attempts++;
     const ok = await replicateBlobSafely(task.sources, task.target, task.hash, state);
@@ -525,6 +550,16 @@ async function processBlobRepairs(onlineRelays, state) {
       continue;
     }
     task.attempts++;
+    if (task.attempts >= MAX_BLOB_TASK_ATTEMPTS) {
+      // Retire instead of retaining forever; the next audit re-queues the
+      // blob if it is still missing on the target.
+      pendingBlobRepairs.delete(key);
+      log(
+        `Dropping blob repair ${task.hash.slice(0, 10)} -> ${task.target} after ${task.attempts} attempts`,
+        "warn",
+      );
+      continue;
+    }
     const retryMs = Math.min(60 * 60 * 1000, 5000 * 2 ** Math.min(task.attempts, 8));
     task.nextAt = Date.now() + retryMs;
   }

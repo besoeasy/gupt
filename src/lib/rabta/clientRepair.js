@@ -12,6 +12,13 @@ const MAX_RETRY_DELAY_MS = 60 * 60 * 1000;
 const PAGE_ETAG_CACHE_LIMIT = 32;
 const PAGE_ETAG_CACHE_BYTES_LIMIT = 4 * 1024 * 1024;
 const DEFERRED_AUDIT_LIMIT = 64;
+// Hard bounds for the long-lived worker's in-memory state. The worker runs
+// for the tab's lifetime; without caps these Maps grow with every distinct
+// event/blob ever seen and are never fully reclaimed.
+const INVENTORY_INDEX_MAX = 100_000;
+const REPAIR_QUEUE_MAX = 10_000;
+const REPAIR_MAX_ATTEMPTS = 50;
+const TERMINAL_FAILURE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 const HEX64_RE = /^[0-9a-f]{64}$/i;
 const EVENT_BASE_WEIGHT = 1;
 const EVENT_BLOB_WEIGHT = 10;
@@ -488,6 +495,20 @@ export class RabtaClientRepair {
           existing.metadata = record.metadata;
           existing.sources = sources;
         } else {
+          if (this.repairQueue.size >= REPAIR_QUEUE_MAX) {
+            // Evict the task furthest from due so the queue stays bounded;
+            // the evicted copy is re-queued by a later audit if still missing.
+            let victimKey = null;
+            let victimNextAt = -Infinity;
+            for (const [candidateKey, candidate] of this.repairQueue) {
+              const nextAt = Number(candidate.nextAt) || 0;
+              if (nextAt > victimNextAt) {
+                victimNextAt = nextAt;
+                victimKey = candidateKey;
+              }
+            }
+            if (victimKey) this.repairQueue.delete(victimKey);
+          }
           this.repairQueue.set(key, {
             id,
             metadata: record.metadata,
@@ -510,7 +531,7 @@ export class RabtaClientRepair {
     }
     if (auditMissing) stats.rangesWithGaps++;
     const total = records.size;
-    this.rememberInventory(records, successfulRelays);
+    this.rememberInventory(records, successfulRelays, nowSec);
     if (audit.failedRelays.size === 0) {
       this.hasCompletedAudit = true;
       // A single relay cannot confirm a copy, so there is no match percentage
@@ -532,12 +553,17 @@ export class RabtaClientRepair {
    * exactly one range, so a relay that was audited for this range and lacks the
    * event genuinely lacks it and is dropped from the copy set.
    */
-  rememberInventory(records, successfulRelays) {
+  rememberInventory(records, successfulRelays, nowSec = 0) {
     if (!successfulRelays.length) return;
     for (const [id, record] of records) {
       let entry = this.inventoryIndex.get(id);
       if (!entry) {
-        entry = { expiresAt: 0, outbound: Boolean(record.metadata.outbound), relays: new Set() };
+        entry = {
+          expiresAt: 0,
+          outbound: Boolean(record.metadata.outbound),
+          relays: new Set(),
+          firstSeenSec: Number(nowSec) || 0,
+        };
         this.inventoryIndex.set(id, entry);
       }
       entry.expiresAt = Math.max(entry.expiresAt, Number(record.metadata.expiresAt) || 0);
@@ -545,6 +571,13 @@ export class RabtaClientRepair {
         if (record.sources.has(relay)) entry.relays.add(relay);
         else entry.relays.delete(relay);
       }
+    }
+    // Telemetry only — never repair decisions — so dropping the oldest
+    // entries past the cap costs count accuracy, not data.
+    while (this.inventoryIndex.size > INVENTORY_INDEX_MAX) {
+      const oldest = this.inventoryIndex.keys().next().value;
+      if (oldest === undefined) break;
+      this.inventoryIndex.delete(oldest);
     }
   }
 
@@ -554,8 +587,15 @@ export class RabtaClientRepair {
     let distinctEvents = 0;
     let outboundEvents = 0;
     let inboundEvents = 0;
+    const horizonStartSec = Math.max(0, nowSec - this.eventHorizonSec);
     for (const [id, entry] of this.inventoryIndex) {
       if (entry.expiresAt && entry.expiresAt <= nowSec) {
+        this.inventoryIndex.delete(id);
+        continue;
+      }
+      // Entries with no envelope expiry never time-expire above; prune them
+      // once they fall outside the audit horizon entirely.
+      if (!entry.expiresAt && entry.firstSeenSec > 0 && entry.firstSeenSec <= horizonStartSec) {
         this.inventoryIndex.delete(id);
         continue;
       }
@@ -696,6 +736,24 @@ export class RabtaClientRepair {
 
   deferRepair(task, nowMs, message, retryAfterMs, stats) {
     task.attempts++;
+    if (task.attempts > REPAIR_MAX_ATTEMPTS) {
+      // Retire to the same 24h quarantine as permanent failures instead of
+      // retrying (and retaining) forever. The next completed audit of the
+      // range re-queues the copy if it is still missing.
+      const key = repairKey(task.id, task.relay);
+      this.repairQueue.delete(key);
+      this.terminalFailures.set(key, {
+        error: message,
+        code: "max_attempts",
+        retryAt: nowMs + 24 * 60 * 60 * 1000,
+      });
+      stats.permanentFailures++;
+      this.onLog(
+        `Cannot repair event ${task.id.slice(0, 10)} -> ${task.relay} after ${task.attempts} attempts: ${message}; quarantined for 24h`,
+        "error",
+      );
+      return;
+    }
     task.nextAt = nowMs + retryDelayMs(task.attempts, retryAfterMs);
     stats.repairsDeferred++;
     this.onLog(
@@ -741,6 +799,13 @@ export class RabtaClientRepair {
       }
     }
     for (const [key, failure] of this.terminalFailures) {
+      // Entries quarantined long past their retry time are dropped: the
+      // next completed audit re-queues the copy if it is still missing.
+      // Without this sweep the map only grows for the worker's lifetime.
+      if (failure.retryAt <= nowMs - TERMINAL_FAILURE_GRACE_MS) {
+        this.terminalFailures.delete(key);
+        continue;
+      }
       const relay = key.slice(key.indexOf("\u0000") + 1);
       if (online.has(relay)) nextRetryAt = Math.min(nextRetryAt, failure.retryAt);
     }
@@ -887,6 +952,10 @@ export const RABTA_CLIENT_REPAIR_LIMITS = Object.freeze({
   pageLimit: PAGE_LIMIT,
   pagesPerScanPerCycle: MAX_AUDIT_PAGES_PER_CYCLE,
   repairsPerCycle: MAX_REPAIRS_PER_CYCLE,
+  inventoryIndexMax: INVENTORY_INDEX_MAX,
+  repairQueueMax: REPAIR_QUEUE_MAX,
+  repairMaxAttempts: REPAIR_MAX_ATTEMPTS,
+  terminalFailureGraceMs: TERMINAL_FAILURE_GRACE_MS,
   eventBaseWeight: EVENT_BASE_WEIGHT,
   eventBlobWeight: EVENT_BLOB_WEIGHT,
   hotWindowSec: HOT_WINDOW_SEC,
