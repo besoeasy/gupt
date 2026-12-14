@@ -2,7 +2,7 @@
 // Client-side sequential anti-entropy for the user's events across configured relays.
 
 import { RETENTION_DAYS } from "../config/retention.js";
-import { bytesMatchHash } from "../lib/rabta/blobBytes.js";
+import { bytesMatchHash, fetchBlobResumable } from "../lib/rabta/blobBytes.js";
 import { RabtaClientRepair, RABTA_CLIENT_REPAIR_LIMITS } from "../lib/rabta/clientRepair.js";
 
 const STORAGE_LIMITS_TTL_MS = 60000;
@@ -13,7 +13,11 @@ const MAX_BLOBS_PER_RUN = 3; // serial blob cap: events never starve behind blob
 const CLEAN_WAIT_MIN_SEC = 60;
 const CLEAN_WAIT_MAX_SEC = 120;
 const MAX_BLOB_ATTEMPTS_PER_RUN = 3;
-const DUE_TASK_MIN_WAIT_MS = 1000;
+// Floor for waits shortened by a due retry. It must never undercut the dirty
+// cadence (10s): unattempted tasks sit at nextAt=0, so a 1s floor turned any
+// backlog larger than one round's budget into back-to-back rounds forever,
+// flooding the page with summaries/logs and never letting the worker idle.
+const DUE_TASK_MIN_WAIT_MS = 10_000;
 
 let relays = [];
 let autoSync = true;
@@ -34,6 +38,12 @@ let totalBlobsResumed = 0;
 function getRandomWaitMs(minSec = MIN_WAIT_SEC, maxSec = MAX_WAIT_SEC) {
   const waitSec = minSec + Math.random() * (maxSec - minSec);
   return Math.round(waitSec * 1000);
+}
+
+// Relay JSON is untrusted: a non-string node_id would otherwise reach the
+// page and throw in render (`server.nodeId.slice(...)`).
+function stringId(value) {
+  return typeof value === "string" && value ? value : null;
 }
 
 // Inventory, retry, quota & battery metrics.
@@ -105,101 +115,6 @@ function enqueueBlobRepair(sourceUrls, targetUrl, hash, expiresAt) {
       nextAt: 0,
     });
   }
-}
-
-function concatChunks(chunks, totalLength) {
-  const out = new Uint8Array(totalLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return out;
-}
-
-/**
- * Download blob bytes with automatic resume using HTTP Range requests.
- * If connection drops mid-stream, subsequent attempts send `Range: bytes=<receivedBytes>-`.
- */
-async function fetchBlobResumable(url, { maxRetries = 3, timeoutMs = 12000 } = {}) {
-  let receivedChunks = [];
-  let receivedBytes = 0;
-  let wasResumed = false;
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      const headers = {};
-      if (receivedBytes > 0) {
-        headers["Range"] = `bytes=${receivedBytes}-`;
-      }
-
-      const res = await fetch(url, {
-        headers,
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-
-      if (res.status === 404) {
-        return { ok: false, error: "HTTP 404", resumed: false };
-      }
-
-      if (res.status === 416) {
-        // Range not satisfiable: reset accumulator
-        receivedChunks = [];
-        receivedBytes = 0;
-        continue;
-      }
-
-      if (res.status === 200 && receivedBytes > 0) {
-        // Server ignored Range, reset accumulator
-        receivedChunks = [];
-        receivedBytes = 0;
-      }
-
-      if (!res.ok && res.status !== 206) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-
-      if (res.status === 206 && receivedBytes > 0) {
-        wasResumed = true;
-      }
-
-      if (res.body && typeof res.body.getReader === "function") {
-        const reader = res.body.getReader();
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value && value.byteLength > 0) {
-              receivedChunks.push(value);
-              receivedBytes += value.byteLength;
-            }
-          }
-        } finally {
-          reader.releaseLock?.();
-        }
-      } else {
-        const buf = await res.arrayBuffer();
-        const arr = new Uint8Array(buf);
-        if (res.status === 206) {
-          receivedChunks.push(arr);
-          receivedBytes += arr.byteLength;
-        } else {
-          receivedChunks = [arr];
-          receivedBytes = arr.byteLength;
-        }
-      }
-
-      const finalBytes = concatChunks(receivedChunks, receivedBytes);
-      return { ok: true, bytes: finalBytes, resumed: wasResumed, sizeBytes: receivedBytes };
-    } catch (err) {
-      if (attempt === maxRetries) {
-        return { ok: false, error: err?.message || String(err), resumed: wasResumed };
-      }
-      await new Promise((r) => setTimeout(r, 100 * (attempt + 1)));
-    }
-  }
-
-  return { ok: false, error: "Retries exhausted", resumed: wasResumed };
 }
 
 /**
@@ -280,7 +195,7 @@ async function enquireServerStorageLimits(url, timeoutMs = 6000) {
       usedBytes,
       remainingBytes,
       maxSingleBytes,
-      nodeId: data?.node_id || null,
+      nodeId: stringId(data?.node_id),
       battery: {
         mode: batteryMode || "readwrite",
         level: batteryLevel,
@@ -401,7 +316,7 @@ async function probeServer(url, timeoutMs = 5000) {
       url,
       online: true,
       latency,
-      nodeId: data.node_id || storageLimits?.nodeId || null,
+      nodeId: stringId(data.node_id) || stringId(storageLimits?.nodeId),
       liveEvents: Number(data.live_events ?? data.events?.live ?? 0),
       liveBlobs: Number(data.live_blobs ?? data.blobs?.live ?? 0),
       maxTtlSec,
@@ -512,9 +427,19 @@ async function replicateBlobSafely(sourceUrls, targetUrl, hash, state) {
     }
 
     const sourceBase = sourceUrl.replace(/\/+$/, "");
+    // Cap the download at the advertised size (or the target's single-blob
+    // limit when HEAD carried no size): a relay serving an endless or
+    // lying-small stream must not be buffered whole into this worker.
+    const downloadCap =
+      blobSize > 0
+        ? blobSize
+        : Number.isFinite(limits.maxSingleBytes) && limits.maxSingleBytes > 0
+          ? limits.maxSingleBytes
+          : null;
     const dlResult = await fetchBlobResumable(`${sourceBase}/api/v1/blobs/${hash}`, {
       maxRetries: 3,
       timeoutMs: 12000,
+      maxBytes: downloadCap,
     });
     if (!dlResult.ok) {
       log(
@@ -752,6 +677,11 @@ async function runSyncCycle(forceAll = false) {
     post("status", { status: onlineServers.length ? "synced" : "offline", round });
   } catch (err) {
     log(`Rabta client repair cycle failed: ${err?.message || err}`, "error");
+    // Do not keep a stale past-due wake-up from the last good round: the
+    // finally below would re-arm the same failing cycle at the cadence
+    // floor. Back off a full minute; the page treats this as a failed
+    // round, not a crashed worker, so this side owns the retry.
+    nextRepairAt = Date.now() + 60_000;
     post("status", { status: "error", error: err?.message || String(err) });
   } finally {
     isSyncing = false;

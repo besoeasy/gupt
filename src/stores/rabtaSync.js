@@ -236,9 +236,13 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
             nextSyncAt.value = null;
           }
           if (payload.error) {
+            // A failed round is not a crashed worker: the worker backs off
+            // and retries on its own cadence. Terminating and recreating it
+            // here raced that retry (each error reset the restart timer),
+            // turning one deterministic failure into a restart storm.
+            // Genuine worker crashes still arrive via worker.onerror.
             lastError.value = payload.error;
-            scheduleWorkerRestart();
-          } else if (payload.status === "synced" || payload.status === "idle") {
+          } else if (payload.status === "synced") {
             if (crashCount.value > 0) {
               appendLog({
                 message: `Rabta sync worker recovered successfully after ${crashCount.value} failure(s).`,

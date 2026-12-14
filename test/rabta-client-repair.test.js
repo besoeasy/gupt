@@ -264,6 +264,33 @@ test("incomplete ranges are deferred and re-audited when the relay recovers", as
   assert.equal(network.stores.get(RELAY_B).has(event.id), true);
 });
 
+test("a due deferred audit does not pin nextRetryAt in the past with one relay online", async () => {
+  const event = makeEvent(36);
+  const network = createFakeNetwork({ [RELAY_A]: [event] });
+  network.listFailures.add(RELAY_B);
+  const repair = engineWith(network);
+
+  await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A, RELAY_B],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_010,
+  });
+  assert.ok(repair.deferredAudits.size > 0);
+  for (const audit of repair.deferredAudits.values()) audit.nextAt = 0;
+
+  // With only one relay online the deferred audit can never be consumed,
+  // so it must not report a past-due retry time (that collapsed the
+  // worker cadence to its 1s floor, running rounds back-to-back forever).
+  const result = await repair.runCycle({
+    relays: [RELAY_A, RELAY_B],
+    onlineRelays: [RELAY_A],
+    pubkeyHex: SELF,
+    nowSec: 1_800_000_011,
+  });
+  assert.equal(result.nextRetryAt, null);
+});
+
 test("repair scopes exclude other users' events and expired events", async () => {
   const ours = makeEvent(41);
   const expired = { ...makeEvent(42), expires_at: 1_800_000_000 };

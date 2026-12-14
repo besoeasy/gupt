@@ -20,12 +20,20 @@ function makeEvent() {
   };
 }
 
-function createHarness() {
+function createHarness({ missingOnB = 0 } = {}) {
   const event = makeEvent();
   const events = new Map([
     [RELAY_A, new Map([[event.id, event]])],
     [RELAY_B, new Map([[event.id, event]])],
   ]);
+  for (let i = 0; i < missingOnB; i++) {
+    const missing = {
+      ...makeEvent(),
+      id: String(i + 2).padStart(64, "0"),
+      data: { value: i + 2 },
+    };
+    events.get(RELAY_A).set(missing.id, missing);
+  }
   const fetchImpl = async (input, options = {}) => {
     const url = new URL(input);
     const relay = url.origin;
@@ -65,7 +73,7 @@ function createHarness() {
   return { event, events, fetchImpl };
 }
 
-async function startWorker(harness) {
+async function startWorker(harness, { autoSync = false } = {}) {
   const previousSelf = globalThis.self;
   const previousFetch = globalThis.fetch;
   const summaries = [];
@@ -89,7 +97,7 @@ async function startWorker(harness) {
   globalThis.self.onmessage({
     data: {
       type: "config",
-      config: { relays: [RELAY_A, RELAY_B], autoSync: false, selfPubkey: PUBKEY },
+      config: { relays: [RELAY_A, RELAY_B], autoSync, selfPubkey: PUBKEY },
     },
   });
 
@@ -143,6 +151,36 @@ test(
         "the queued request runs immediately after the current round",
       );
       assert.ok(worker.queued.length >= 1, "the queued request is acknowledged");
+    } finally {
+      worker.stop();
+    }
+  },
+);
+
+test(
+  "a repair backlog larger than one round does not collapse the wait to 1s",
+  { timeout: 15_000 },
+  async () => {
+    // 60 events exist only on RELAY_A; one round repairs at most 50 weighted
+    // units, leaving 10 due tasks at nextAt=0. That past-due queue used to
+    // clamp every wait to DUE_TASK_MIN_WAIT_MS (1s), so the worker ran
+    // rounds back-to-back forever and flooded the page with summaries.
+    const worker = await startWorker(createHarness({ missingOnB: 60 }), { autoSync: true });
+    try {
+      await worker.waitFor(() => worker.summaries.length >= 1, "first round");
+      worker.syncNow();
+      await worker.waitFor(
+        () => worker.summaries.length >= 2 && worker.scheduled.length >= 2,
+        "second round + schedule",
+      );
+
+      assert.equal(
+        worker.summaries[1].repair.pendingRepairs,
+        10,
+        "the over-budget remainder stays queued",
+      );
+      const secondWait = worker.scheduled[1].nextWaitMs;
+      assert.ok(secondWait >= 10_000, `wait stays at or above the 10s floor, got ${secondWait}ms`);
     } finally {
       worker.stop();
     }

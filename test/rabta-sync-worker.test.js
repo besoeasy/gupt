@@ -658,3 +658,30 @@ test("RabtaErrorBanner renders worker exception and auto-restart recovery banner
   assert.ok(content.includes("restartCountdown"), "Must display countdown indicator");
   assert.ok(content.includes("restartWorkerNow"), "Must call restartWorkerNow on click");
 });
+
+test("a failed sync round is not treated as a crashed worker by the store", async () => {
+  const fs = await import("node:fs/promises");
+  const store = await fs.readFile(new URL("../src/stores/rabtaSync.js", import.meta.url), "utf8");
+  const errorBranch = store.slice(
+    store.indexOf("if (payload.error)"),
+    store.indexOf('payload.status === "synced"'),
+  );
+  assert.ok(errorBranch.length > 0, "status error branch exists");
+  assert.ok(
+    !errorBranch.includes("scheduleWorkerRestart"),
+    "cycle errors back off inside the worker instead of racing a terminate/recreate",
+  );
+  assert.ok(
+    !store.includes('"synced" || payload.status === "idle"'),
+    "idle (waiting for identity) must not reset the crash backoff",
+  );
+
+  const table = await fs.readFile(
+    new URL("../src/components/rabta/RabtaServerTable.vue", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    table.includes("String(server.nodeId).slice(0, 10)"),
+    "relay-supplied node ids are coerced before slicing in render",
+  );
+});
