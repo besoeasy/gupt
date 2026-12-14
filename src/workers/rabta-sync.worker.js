@@ -289,7 +289,7 @@ async function probeServer(url, timeoutMs = 5000) {
       return {
         url,
         online: false,
-        latency,
+        latencyMs: latency,
         nodeId: null,
         liveEvents: 0,
         liveBlobs: 0,
@@ -315,7 +315,7 @@ async function probeServer(url, timeoutMs = 5000) {
     return {
       url,
       online: true,
-      latency,
+      latencyMs: latency,
       nodeId: stringId(data.node_id) || stringId(storageLimits?.nodeId),
       liveEvents: Number(data.live_events ?? data.events?.live ?? 0),
       liveBlobs: Number(data.live_blobs ?? data.blobs?.live ?? 0),
@@ -342,7 +342,7 @@ async function probeServer(url, timeoutMs = 5000) {
     return {
       url,
       online: false,
-      latency: Date.now() - startedAt,
+      latencyMs: Date.now() - startedAt,
       nodeId: null,
       liveEvents: 0,
       liveBlobs: 0,

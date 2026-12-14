@@ -40,6 +40,11 @@ const WATCHDOG_BUSY_MS = 10 * 60_000;
 let watchdogTimer = null;
 let lastWorkerMessageAt = 0;
 let lastSummaryAt = 0;
+// Last non-heartbeat message (log/report/ack/summary): proof the current
+// cycle is still making progress. A long cycle over a big backlog can run
+// past WATCHDOG_BUSY_MS legitimately; killing it mid-download only makes
+// the restarted worker redo the same work from scratch.
+let lastProgressAt = 0;
 
 function relayHost(relay) {
   try {
@@ -126,9 +131,11 @@ function ensureWorker() {
   });
   lastWorkerMessageAt = Date.now();
   lastSummaryAt = Date.now();
+  lastProgressAt = Date.now();
   worker.onmessage = (msg) => {
     lastWorkerMessageAt = Date.now();
     const { type } = msg?.data || {};
+    if (type !== "heartbeat") lastProgressAt = Date.now();
     if (type === "log") {
       debugLog(`[engine] ${msg.data.msg}`);
     } else if (type === "summary") {
@@ -301,6 +308,7 @@ function restartWedgedWorker(reason) {
   }
   lastWorkerMessageAt = Date.now();
   lastSummaryAt = Date.now();
+  lastProgressAt = Date.now();
   syncWorkerConfig(pubkey);
 }
 
@@ -313,8 +321,14 @@ function checkWorkerHealth() {
     restartWedgedWorker(`worker silent for ${Math.round((now - lastWorkerMessageAt) / 1000)}s`);
     return true;
   }
-  if (now - lastSummaryAt >= WATCHDOG_BUSY_MS) {
-    restartWedgedWorker(`sync cycle running for ${Math.round((now - lastSummaryAt) / 1000)}s`);
+  // Busy-kill only a cycle that has stopped progressing entirely. A cycle
+  // still posting logs/reports/acks is working (large backlogs and slow
+  // relays legitimately run long); terminating it loses the round and the
+  // restarted worker immediately redoes the same downloads.
+  if (now - lastSummaryAt >= WATCHDOG_BUSY_MS && now - lastProgressAt >= WATCHDOG_BUSY_MS) {
+    restartWedgedWorker(
+      `sync cycle stuck without progress for ${Math.round((now - lastProgressAt) / 1000)}s`,
+    );
     return true;
   }
   return false;
@@ -324,6 +338,7 @@ function startWatchdog() {
   if (watchdogTimer || typeof window === "undefined") return;
   lastWorkerMessageAt = Date.now();
   lastSummaryAt = Date.now();
+  lastProgressAt = Date.now();
   watchdogTimer = setInterval(() => {
     checkWorkerHealth();
   }, WATCHDOG_INTERVAL_MS);
@@ -382,6 +397,7 @@ export function stopEngineBridge() {
   stopWatchdog();
   lastWorkerMessageAt = 0;
   lastSummaryAt = 0;
+  lastProgressAt = 0;
   if (worker) {
     worker.postMessage({ type: "stop" });
     worker.terminate();

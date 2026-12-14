@@ -150,6 +150,11 @@ test(
         [1, 2],
         "the queued request runs immediately after the current round",
       );
+      assert.equal(
+        typeof worker.summaries[0].servers[0].latencyMs,
+        "number",
+        "probe results carry latencyMs, the field the server table renders",
+      );
       assert.ok(worker.queued.length >= 1, "the queued request is acknowledged");
     } finally {
       worker.stop();
@@ -186,3 +191,19 @@ test(
     }
   },
 );
+
+test("replication watchdog busy-kill requires a progress stall, not just a long cycle", async () => {
+  const fs = await import("node:fs/promises");
+  const content = await fs.readFile(
+    new URL("../src/lib/engine/bridge.js", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    content.includes("now - lastProgressAt >= WATCHDOG_BUSY_MS"),
+    "a progressing long cycle must not be terminated and restarted from scratch",
+  );
+  assert.ok(
+    content.includes('if (type !== "heartbeat") lastProgressAt = Date.now();'),
+    "any non-heartbeat worker message counts as progress",
+  );
+});
