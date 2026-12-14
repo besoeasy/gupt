@@ -1,5 +1,5 @@
 import { PREVIEWABLE_MESSAGE_TYPES, latestPreviewRow, messagePreview } from "@/lib/chatListUtils";
-import { CHAT_TIMER_EVENT_TYPE } from "@/lib/chatTimer";
+import { isSettingEventRow } from "@/lib/chatTimer";
 import { shortId } from "@/lib/crypto";
 import { decryptLocalGroupRows } from "@/lib/groups";
 import {
@@ -123,8 +123,8 @@ async function loadRoomMessages(roomId) {
       rawRows,
     ).catch(() => []);
     applyChatTimerRows(roomId, decrypted);
-    // Timer changes are control events, not bubbles.
-    return decrypted.filter((row) => row.type !== CHAT_TIMER_EVENT_TYPE);
+    // Setting changes are control events, not bubbles.
+    return decrypted.filter((row) => !isSettingEventRow(row));
   }
   return [];
 }

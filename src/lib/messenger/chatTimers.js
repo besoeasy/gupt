@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import {
-  CHAT_TIMER_EVENT_TYPE,
+  CHAT_TIMER_SETTING_KEY,
+  SETTING_EVENT_TYPE,
   isNewerChatTimer,
   latestChatTimer,
   normalizeChatTtlSec,
@@ -61,7 +62,7 @@ export async function setChatTimer(identity, roomId, ttlSec) {
 
   const value = normalizeChatTtlSec(ttlSec);
   const ts = Date.now();
-  const payload = { type: CHAT_TIMER_EVENT_TYPE, ttlSec: value, ts };
+  const payload = { type: SETTING_EVENT_TYPE, key: CHAT_TIMER_SETTING_KEY, value, ts };
   // The control event itself keeps the full retention window.
   const { id: eventId, event } = await api.prepareDirectMessage(sender.privkeyHex, peer, payload);
 
@@ -70,7 +71,7 @@ export async function setChatTimer(identity, roomId, ttlSec) {
     origin: "dm",
     peerPubkey: peer,
     roomId: id,
-    type: CHAT_TIMER_EVENT_TYPE,
+    type: SETTING_EVENT_TYPE,
   });
   watchRelayAck(eventId);
   return { id: eventId, ttlSec: value };

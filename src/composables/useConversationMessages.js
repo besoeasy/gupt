@@ -4,6 +4,7 @@ import {
   collectMemberReadWatermarks,
   groupReadReceiptState,
 } from "@/lib/chatListUtils";
+import { isSettingEventRow } from "@/lib/chatTimer";
 import { groupsApi } from "@/lib/groups";
 import { api } from "@/lib/api";
 import { requestEngineSync } from "@/lib/engine";
@@ -105,7 +106,7 @@ export function useConversationMessages({
         row.isEphemeral ||
         row.type === "signal" ||
         row.type === "ping" ||
-        row.type === "chat-timer" ||
+        isSettingEventRow(row) ||
         row.type === "group-invite"
       )
         continue;
