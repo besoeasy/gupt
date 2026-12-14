@@ -106,6 +106,7 @@ const groups = [
         accent: "var(--app-accent-share)",
       },
       { name: "Feed", to: "/feed", icon: Newspaper, accent: "var(--app-info)" },
+      { name: "Bots", to: "/bots", icon: Bot, accent: "var(--app-success)" },
     ],
   },
   {
@@ -142,7 +143,6 @@ const groups = [
     label: "Profile & system",
     items: [
       { name: "Me", to: "/me", icon: UserRound, accent: "var(--app-text)" },
-      { name: "Bots", to: "/bots", icon: Bot, accent: "var(--app-success)" },
       {
         name: "Integrations",
         to: "/integrations",
