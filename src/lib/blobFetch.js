@@ -1,4 +1,5 @@
 import { readConfiguredRelays, DEFAULT_RELAYS } from "../config/servers.js";
+import { BLOB_DOWNLOAD_FALLBACK_MAX_BYTES } from "./rabta/blobBytes.js";
 
 export function blobUrlFor(relay, blobHash) {
   const base = String(relay || "")
@@ -79,12 +80,26 @@ export async function fetchBlobBytes(
     retries = BLOB_RETRY_MAX_RETRIES,
     minDelayMs = BLOB_RETRY_MIN_DELAY_MS,
     maxDelayMs = BLOB_RETRY_MAX_DELAY_MS,
+    maxBytes = null,
     onRetry,
     onProgress,
   } = {},
 ) {
   const maxRetries =
     Number.isFinite(retries) && retries >= 0 ? Math.floor(retries) : BLOB_RETRY_MAX_RETRIES;
+  // Hard mid-stream cap: relay responses are untrusted, and buffering an
+  // endless stream whole (then copying it again in concatChunks) is how a
+  // lying relay OOMs the tab. Callers that know the exact blob size pass
+  // maxBytes; everyone else gets the shared fallback ceiling.
+  const cap =
+    Number.isFinite(maxBytes) && maxBytes > 0
+      ? Math.floor(maxBytes)
+      : BLOB_DOWNLOAD_FALLBACK_MAX_BYTES;
+  const tooLargeError = () => {
+    const err = new Error(`Blob exceeds ${cap}-byte download cap`);
+    err.tooLarge = true;
+    return err;
+  };
   let lastError = null;
   let receivedChunks = [];
   let receivedBytes = 0;
@@ -144,6 +159,10 @@ export async function fetchBlobBytes(
               receivedChunks.push(value);
               receivedBytes += value.byteLength;
               onProgress?.({ receivedBytes });
+              if (receivedBytes > cap) {
+                await reader.cancel().catch(() => {});
+                throw tooLargeError();
+              }
             }
           }
         } finally {
@@ -152,9 +171,11 @@ export async function fetchBlobBytes(
       } else {
         const buf = await res.arrayBuffer();
         const arr = new Uint8Array(buf);
+        const nextBytes = res.status === 206 ? receivedBytes + arr.byteLength : arr.byteLength;
+        if (nextBytes > cap) throw tooLargeError();
         if (res.status === 206) {
           receivedChunks.push(arr);
-          receivedBytes += arr.byteLength;
+          receivedBytes = nextBytes;
         } else {
           receivedChunks = [arr];
           receivedBytes = arr.byteLength;
@@ -165,6 +186,9 @@ export async function fetchBlobBytes(
       return concatChunks(receivedChunks, receivedBytes);
     } catch (error) {
       if (signal?.aborted || isAbortError(error)) throw error;
+      // A deterministic cap breach will not shrink on retry; resuming via
+      // Range would just re-download past the cap.
+      if (error?.tooLarge) throw error;
       if (error?.message?.includes("HTTP 404")) throw error;
       lastError = error;
       if (attempt >= maxRetries) break;
@@ -189,6 +213,7 @@ export async function fetchBlobFromRelays(
     retries = BLOB_RETRY_MAX_RETRIES,
     minDelayMs = BLOB_RETRY_MIN_DELAY_MS,
     maxDelayMs = BLOB_RETRY_MAX_DELAY_MS,
+    maxBytes = null,
     onAttempt,
     onRetry,
   } = {},
@@ -209,6 +234,7 @@ export async function fetchBlobFromRelays(
         retries,
         minDelayMs,
         maxDelayMs,
+        maxBytes,
         onRetry: (retry) => onRetry?.({ ...retry, relay, url }),
       });
       return { bytes, relay, url };

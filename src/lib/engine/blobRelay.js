@@ -2,6 +2,7 @@ import { RELAY_ATTEMPT_BASE_MS } from "../relay/timeouts.js";
 import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { dedupeRelays } from "../relay/selection.js";
+import { BLOB_DOWNLOAD_FALLBACK_MAX_BYTES } from "../rabta/blobBytes.js";
 import {
   ENGINE_BLOB_HEDGE_MS,
   ENGINE_PARTIAL_RETRY_BASE_MS,
@@ -95,11 +96,18 @@ export async function relayHasBlob(relay, hash) {
 export async function getBlobVerified(
   relay,
   hash,
-  { signal = null, timeoutMs = 60000, retries, onProgress = null } = {},
+  { signal = null, timeoutMs = 60000, retries, maxBytes = null, onProgress = null } = {},
 ) {
   const base = String(relay || "").replace(/\/+$/, "");
   const key = String(hash || "").toLowerCase();
   const url = `${base}/api/v1/blobs/${key}`;
+  // Mid-stream byte cap (shared fallback unless the caller knows the exact
+  // blob size): an endless or lying relay stream must never be buffered
+  // whole here — it would be copied again below and OOM the worker.
+  const cap =
+    Number.isFinite(maxBytes) && maxBytes > 0
+      ? Math.floor(maxBytes)
+      : BLOB_DOWNLOAD_FALLBACK_MAX_BYTES;
   const maxRetries = Math.max(1, Math.min(5, Math.floor(Number(retries)) || 3));
   let receivedChunks = [];
   let receivedBytes = 0;
@@ -140,6 +148,10 @@ export async function getBlobVerified(
               receivedChunks.push(value);
               receivedBytes += value.byteLength;
               onProgress?.({ receivedBytes });
+              if (receivedBytes > cap) {
+                await reader.cancel().catch(() => {});
+                return null;
+              }
             }
           }
         } finally {
@@ -148,9 +160,11 @@ export async function getBlobVerified(
       } else {
         const buf = await res.arrayBuffer();
         const arr = new Uint8Array(buf);
+        const nextBytes = res.status === 206 ? receivedBytes + arr.byteLength : arr.byteLength;
+        if (nextBytes > cap) return null;
         if (res.status === 206) {
           receivedChunks.push(arr);
-          receivedBytes += arr.byteLength;
+          receivedBytes = nextBytes;
         } else {
           receivedChunks = [arr];
           receivedBytes = arr.byteLength;
@@ -187,7 +201,14 @@ export async function getBlobVerified(
 export function getBlobFromRelays(
   relays,
   hash,
-  { hedgeMs = ENGINE_BLOB_HEDGE_MS, signal = null, timeoutMs, retries, onProgress = null } = {},
+  {
+    hedgeMs = ENGINE_BLOB_HEDGE_MS,
+    signal = null,
+    timeoutMs,
+    retries,
+    maxBytes = null,
+    onProgress = null,
+  } = {},
 ) {
   const list = dedupeRelays((Array.isArray(relays) ? relays : []).filter(Boolean));
   const key = String(hash || "").toLowerCase();
@@ -236,6 +257,7 @@ export function getBlobFromRelays(
         signal: controller.signal,
         timeoutMs,
         retries,
+        maxBytes,
         onProgress,
       })
         .then((bytes) => {

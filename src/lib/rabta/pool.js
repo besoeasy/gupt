@@ -11,6 +11,19 @@ export const RABTA_SYNC_MAX_WAIT_SEC = 30;
 export const BASE_WORKER_RESTART_DELAY_MS = 2000;
 export const MAX_WORKER_RESTART_DELAY_MS = 60000;
 
+// JSON pages from relays are untrusted input: refuse a payload whose
+// declared length is absurd for an event page/single event before parsing
+// it whole into memory on the main thread. (Chunked replies without a
+// content-length cannot be bounded pre-parse; retained events are also
+// sliced to a sane page size below.)
+export const POOL_PAGE_MAX_BYTES = 16 * 1024 * 1024;
+const POOL_PAGE_MAX_EVENTS = 1000;
+
+function declaredLengthTooLarge(res) {
+  const declared = Number(res?.headers?.get?.("content-length"));
+  return Number.isFinite(declared) && declared > POOL_PAGE_MAX_BYTES;
+}
+
 export function calculateWorkerBackoffDelay(failures) {
   const f = Math.max(1, Number(failures) || 1);
   const exponent = Math.max(0, f - 1);
@@ -108,8 +121,20 @@ export async function queryRabtaPool(
           });
           return;
         }
+        if (declaredLengthTooLarge(res)) {
+          relayOutcomes.push({
+            relay,
+            ok: false,
+            latencyMs: Date.now() - startedAt,
+            error: `Event page exceeds ${POOL_PAGE_MAX_BYTES}-byte cap`,
+          });
+          return;
+        }
         const data = await res.json();
-        const serverEvents = Array.isArray(data.events) ? data.events : [];
+        const serverEvents = (Array.isArray(data.events) ? data.events : []).slice(
+          0,
+          POOL_PAGE_MAX_EVENTS,
+        );
         for (const ev of serverEvents) {
           if (ev?.id && !eventMap.has(ev.id)) {
             eventMap.set(ev.id, ev);
@@ -161,6 +186,9 @@ export async function fetchEventFromPool(id, relays, { timeoutMs = 5000 } = {}) 
   try {
     const promises = targets.map(async (relay) => {
       const res = await fetch(`${relay}/api/v1/events/${id}`, { signal });
+      if (declaredLengthTooLarge(res)) {
+        throw new Error(`Event exceeds ${POOL_PAGE_MAX_BYTES}-byte cap`);
+      }
       if (res.ok) {
         const ev = await res.json();
         return ev;
@@ -199,7 +227,11 @@ export async function publishToRabtaPool(event, relays, { timeoutMs = 6000 } = {
 /**
  * Fetch blob bytes from the server pool with automatic HTTP Range resuming and failover.
  */
-export async function fetchBlobFromPool(hash, relays, { timeoutMs = 10000, retries = 3 } = {}) {
+export async function fetchBlobFromPool(
+  hash,
+  relays,
+  { timeoutMs = 10000, retries = 3, maxBytes = null } = {},
+) {
   const targets = getPoolRelays(relays);
   if (!hash) throw new Error("No blob hash provided");
 
@@ -207,7 +239,7 @@ export async function fetchBlobFromPool(hash, relays, { timeoutMs = 10000, retri
   for (const relay of targets) {
     try {
       const url = `${relay}/api/v1/blobs/${encodeURIComponent(hash)}`;
-      const bytes = await fetchBlobBytes(url, { timeoutMs, retries });
+      const bytes = await fetchBlobBytes(url, { timeoutMs, retries, maxBytes });
       if (bytes && bytes.byteLength > 0) {
         // Bulk-plane success proves the relay is up regardless of duration.
         return bytes;

@@ -43,7 +43,10 @@ export async function putVerifiedBlob(hash, bytes, { expiresAt = null } = {}) {
  * row is dropped and the verified relay copy is fetched instead. Relays are
  * hedged in parallel, so one dead relay cannot hold the download.
  */
-export async function getBlobBytes(hash, { relays = [], signal = null, onProgress = null } = {}) {
+export async function getBlobBytes(
+  hash,
+  { relays = [], signal = null, maxBytes = null, onProgress = null } = {},
+) {
   const key = String(hash || "").toLowerCase();
   if (!key) return null;
 
@@ -56,7 +59,7 @@ export async function getBlobBytes(hash, { relays = [], signal = null, onProgres
     await deleteEngineBlob(key).catch(() => {});
   }
 
-  const bytes = await getBlobFromRelays(relays, key, { signal, onProgress });
+  const bytes = await getBlobFromRelays(relays, key, { signal, maxBytes, onProgress });
   if (!bytes) return null;
   await putEngineBlob(key, bytes, { expiresAt: null }).catch(() => {});
   return bytes;
