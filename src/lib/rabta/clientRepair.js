@@ -731,8 +731,14 @@ export class RabtaClientRepair {
       nextRetryAt = Math.min(nextRetryAt, task.nextAt);
       if (task.nextAt <= nowMs) stats.dueRepairs++;
     }
-    for (const audit of this.deferredAudits.values()) {
-      nextRetryAt = Math.min(nextRetryAt, audit.nextAt);
+    // A deferred audit is only consumed by the >=2-relay history branch in
+    // runCycle. Folding a due entry in while fewer than 2 relays are online
+    // pins nextRetryAt in the past forever, collapsing the worker cadence
+    // to its floor with rounds that can never make progress.
+    if (online.size >= 2) {
+      for (const audit of this.deferredAudits.values()) {
+        nextRetryAt = Math.min(nextRetryAt, audit.nextAt);
+      }
     }
     for (const [key, failure] of this.terminalFailures) {
       const relay = key.slice(key.indexOf("\u0000") + 1);

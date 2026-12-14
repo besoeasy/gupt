@@ -113,7 +113,7 @@ function isDefaultServer(url) {
                     {{ server.error }}
                   </p>
                   <p v-else-if="server.nodeId" class="mesh-table__id" :title="server.nodeId">
-                    id: {{ server.nodeId.slice(0, 10) }}…
+                    id: {{ String(server.nodeId).slice(0, 10) }}…
                   </p>
                 </div>
               </div>

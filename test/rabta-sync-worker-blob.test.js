@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { fetchBlobResumable } from "../src/lib/rabta/blobBytes.js";
 
 const text = new TextEncoder();
 const BODY = text.encode("RABTA1\u0001 sealed attachment body used by the blob repair test");
@@ -223,3 +224,47 @@ test(
     );
   },
 );
+
+test("blob download aborts an endless relay stream at the byte cap", async () => {
+  const previousFetch = globalThis.fetch;
+  let pulls = 0;
+  globalThis.fetch = async () =>
+    new Response(
+      new ReadableStream({
+        pull(controller) {
+          pulls++;
+          controller.enqueue(new Uint8Array(1024));
+        },
+      }),
+      { status: 200 },
+    );
+  try {
+    const result = await fetchBlobResumable("https://lying.test/api/v1/blobs/" + HASH, {
+      maxRetries: 0,
+      timeoutMs: 5000,
+      maxBytes: 4096,
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.tooLarge, true);
+    assert.match(result.error, /download cap/);
+    assert.ok(pulls <= 6, `stream cancelled promptly (pulls=${pulls})`);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("blob download at exactly the cap returns the assembled bytes", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(BODY, { status: 200 });
+  try {
+    const result = await fetchBlobResumable("https://honest.test/api/v1/blobs/" + HASH, {
+      maxRetries: 0,
+      timeoutMs: 5000,
+      maxBytes: BODY.length,
+    });
+    assert.equal(result.ok, true);
+    assert.deepEqual([...result.bytes], [...BODY]);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
