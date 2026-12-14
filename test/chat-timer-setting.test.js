@@ -7,6 +7,12 @@ import {
   latestChatTimer,
   parseChatTimerRow,
 } from "../src/lib/chatTimer.js";
+import {
+  SETTINGS_TIMER_KEY,
+  normalizeSettingsTimer,
+  reduceSettingsTimers,
+  splitSettingsItems,
+} from "../src/lib/settingsFields.js";
 
 test("chat timer parses from the shared setting event", () => {
   const parsed = parseChatTimerRow({
@@ -55,4 +61,21 @@ test("newest setting event wins", () => {
   ]);
   assert.equal(latest.ttlSec, 3600);
   assert.equal(latest.eventId, "b");
+});
+
+test("per-chat timer setting items normalize and reduce newest per chat", () => {
+  const item = normalizeSettingsTimer({ targetId: "room-1", ttlSec: 5, updatedAt: 10 });
+  assert.equal(item.key, SETTINGS_TIMER_KEY);
+  assert.equal(item.ttlSec, 60);
+  const latest = reduceSettingsTimers([
+    { key: SETTINGS_TIMER_KEY, targetId: "room-1", ttlSec: 300, updatedAt: 10 },
+    { key: SETTINGS_TIMER_KEY, targetId: "room-1", ttlSec: 3600, updatedAt: 20 },
+    { key: SETTINGS_TIMER_KEY, targetId: "room-2", ttlSec: 60, updatedAt: 5 },
+    { key: "pins", targetId: "room-3", pinned: true, updatedAt: 50 },
+  ]);
+  assert.equal(latest.length, 2);
+  assert.equal(latest.find((i) => i.targetId === "room-1").ttlSec, 3600);
+  assert.equal(latest.find((i) => i.targetId === "room-2").ttlSec, 60);
+  const split = splitSettingsItems([{ key: SETTINGS_TIMER_KEY, targetId: "room-1", ttlSec: 60 }]);
+  assert.equal(split.timers.length, 1);
 });

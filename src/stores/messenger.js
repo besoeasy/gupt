@@ -43,7 +43,11 @@ import {
 import { CALL_TRUST_THRESHOLD, TRUST_ADVANCING_TYPES } from "@/lib/messenger/rows.js";
 import { outboxStatusById, refreshOutboxStatusById } from "@/lib/messenger/outboxStatus.js";
 import { markMessageSynced, retryMessage } from "@/lib/messenger/sendStatus.js";
-import { loadChatTimer, setChatTimer } from "@/lib/messenger/chatTimers.js";
+import {
+  loadChatTimer,
+  setChatTimer,
+  syncChatTimersFromSettings,
+} from "@/lib/messenger/chatTimers.js";
 import { expireMessagesNow, startExpirySweep, stopExpirySweep } from "@/lib/messenger/expiry.js";
 import {
   hydrateGroup,
@@ -294,6 +298,7 @@ async function start(identity) {
     await refreshOutboxStatusById();
     await reconcileEngineRows(identity);
     await hydrateInbox();
+    await syncChatTimersFromSettings(identity).catch(() => {});
     startExpirySweep();
     startCallSignalSubscription(identity);
     startDirectMessageSubscription(identity);
@@ -327,13 +332,19 @@ let engineAckUnsub = null;
 async function ingestEngineRows(identity, rows, { silent = false } = {}) {
   const dmRows = [];
   const groupRows = [];
+  let hasSettings = false;
   for (const row of rows || []) {
     if (!row?.event) continue;
     if (row.origin === "group") groupRows.push(row);
+    else if (row.origin === "settings") hasSettings = true;
     else if (row.origin === "dm" || !row.origin) dmRows.push(row);
   }
 
   const tasks = [];
+
+  if (hasSettings) {
+    tasks.push(syncChatTimersFromSettings(identity).catch(() => {}));
+  }
 
   if (groupRows.length) {
     tasks.push(
