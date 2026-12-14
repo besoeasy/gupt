@@ -1,10 +1,8 @@
 <!doctype html>
 <!--
   Generation source for public/social-banner.png (1200x630, og:image).
+  Design: centered wordmark only — huge GUPT, one mono line, tiny domain.
   Screenshot the .stage element at a 1200x630 viewport to regenerate.
-  The right-hand panel is the real chat.png screenshot, pre-cropped to
-  the thread (chat-banner-crop.png = chat.png cropped at 395,165..1105,884);
-  colours are the app's dark tokens from src/index.css.
 -->
 <html lang="en">
   <head>
@@ -17,127 +15,51 @@
         position: relative;
         width: 1200px;
         height: 630px;
-        overflow: hidden;
-        background:
-          radial-gradient(640px 420px at 88% -10%, rgba(59, 158, 255, 0.13), transparent 65%),
-          #000;
+        background: #000;
         color: #ededed;
       }
-      .stage::before {
-        content: "";
+      .center {
         position: absolute;
         inset: 0;
-        background:
-          linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-        background-size: 40px 40px;
-      }
-      .frame {
-        position: absolute;
-        inset: 40px;
-        border: 1px solid #242424;
-        border-radius: 18px;
-      }
-      .left {
-        position: absolute;
-        left: 76px;
-        top: 84px;
-        width: 530px;
-      }
-      .eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 7px 12px;
-        border: 1px solid #2b3d55;
-        border-radius: 999px;
-        background: #0a1220;
-        color: #3b9eff;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-      }
-      .eyebrow i {
-        width: 7px; height: 7px; border-radius: 999px; background: #48d597; display: block;
-      }
-      .brand {
         display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 18px;
-        margin-top: 28px;
-      }
-      .mark {
-        width: 68px; height: 68px; border-radius: 20px;
-        background: #0070f3;
-        display: flex; align-items: center; justify-content: center;
+        justify-content: center;
       }
       .wordmark {
-        font-size: 64px; font-weight: 800; letter-spacing: -2px; color: #ededed; line-height: 1;
+        font-size: 176px;
+        font-weight: 800;
+        letter-spacing: -8px;
+        line-height: 1;
+        color: #ededed;
       }
-      h1 {
+      .line {
         margin-top: 34px;
-        font-size: 41px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.18; color: #ededed;
-      }
-      .sub {
-        margin-top: 16px;
-        font-size: 18.5px; line-height: 1.55; color: #a6a6a6; max-width: 490px;
-      }
-      .pills {
-        display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px;
-      }
-      .pill {
-        padding: 8px 12px;
-        border: 1px solid #2e2e2e; border-radius: 999px; background: #0d0d0d;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11px; letter-spacing: 0.08em; color: #c9c9c9;
+        font-size: 19px;
+        letter-spacing: 0.22em;
+        color: #8a8a8a;
       }
       .domain {
-        margin-top: 44px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 13px; font-weight: 700; letter-spacing: 0.28em; color: #6f6f6f;
-      }
-      .shot {
         position: absolute;
-        right: 72px; top: 56px;
-        width: 472px; height: 518px;
-        border: 1px solid #2c2c2c; border-radius: 16px;
-        overflow: hidden; background: #0a0a0a;
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-      }
-      .shot img {
-        width: 100%; height: 100%;
-        object-fit: cover; object-position: 50% 50%;
-        display: block;
+        bottom: 36px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+        letter-spacing: 0.3em;
+        color: #6f6f6f;
       }
     </style>
   </head>
   <body>
     <div class="stage" data-shot>
-      <div class="frame"></div>
-      <div class="left">
-        <span class="eyebrow"><i></i>ANONYMOUS PRIVACY SUITE</span>
-        <div class="brand">
-          <span class="mark">
-            <svg width="44" height="44" viewBox="0 0 51 51" aria-hidden="true"><path d="M34 14c-10.8 0-19.6 8.8-19.6 19.6s8.8 19.6 19.6 19.6c5.8 0 11-2.5 14.6-6.4v-8.8H34v-8h17.1v18.1C47.1 54.5 38.1 58.2 28.2 58.2 14.6 58.2 3.6 47.2 3.6 33.6S14.6 9 28.2 9c7.1 0 13.5 3 18.1 7.7l-5.4 5.3C37.2 18.2 32.7 14 34 14Z" fill="#ffffff" transform="translate(0,-3.5)"/><circle cx="47" cy="16" r="3.5" fill="#0a0a0a" opacity="0.35"/></svg>
-          </span>
-          <span class="wordmark">GUPT</span>
-        </div>
-        <h1>Your complete<br />anonymous digital life.</h1>
-        <p class="sub">
-          Encrypted chat &amp; calls, passwords, notes and bookmarks — with no
-          phone number, no email and no server account.
-        </p>
-        <div class="pills">
-          <span class="pill">RELAYS SEE CIPHERTEXT ONLY</span>
-          <span class="pill">SELF-HOSTABLE</span>
-          <span class="pill">APACHE-2.0</span>
-        </div>
-        <p class="domain">GUPT.APP</p>
+      <div class="center">
+        <div class="wordmark">GUPT</div>
+        <div class="line">NO PHONE NUMBER · NO EMAIL · NO ACCOUNT</div>
       </div>
-      <div class="shot">
-        <img src="/docs/screenshots/chat-banner-crop.png" alt="GUPT encrypted chat thread with dummy data" />
-      </div>
+      <div class="domain">gupt.app</div>
     </div>
   </body>
 </html>
