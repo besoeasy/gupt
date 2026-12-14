@@ -22,20 +22,28 @@ export function startOfRoutineDay(ms) {
 
 /** Tracker kind; unknown kinds read as "count" instead of throwing. */
 export function normalizeRoutineType(value) {
-  const v = String(value || "").trim().toLowerCase();
+  const v = String(value || "")
+    .trim()
+    .toLowerCase();
   return ROUTINE_TYPES.includes(v) ? v : "count";
 }
 
 export function normalizeRoutineName(value) {
-  return String(value || "").trim().slice(0, ROUTINE_MAX_NAME_CHARS);
+  return String(value || "")
+    .trim()
+    .slice(0, ROUTINE_MAX_NAME_CHARS);
 }
 
 export function normalizeRoutineUnit(value) {
-  return String(value || "").trim().slice(0, ROUTINE_MAX_UNIT_CHARS);
+  return String(value || "")
+    .trim()
+    .slice(0, ROUTINE_MAX_UNIT_CHARS);
 }
 
 export function normalizeRoutineNote(value) {
-  return String(value || "").trim().slice(0, ROUTINE_MAX_NOTE_CHARS);
+  return String(value || "")
+    .trim()
+    .slice(0, ROUTINE_MAX_NOTE_CHARS);
 }
 
 /** Daily goal for a tracker; 0 means "no goal set". */
@@ -51,13 +59,62 @@ export function normalizeRoutineGoal(value) {
  * tap counter — there is nothing to time in a glass of water.
  */
 export const ROUTINE_PRESETS = [
-  { id: "preset:bath", key: "bath", name: "Bath", type: "duration", unit: "min", goal: 20, timed: true },
+  {
+    id: "preset:bath",
+    key: "bath",
+    name: "Bath",
+    type: "duration",
+    unit: "min",
+    goal: 20,
+    timed: true,
+  },
   { id: "preset:water", key: "water", name: "Water", type: "count", unit: "glasses", goal: 8 },
-  { id: "preset:food", key: "food", name: "Food", type: "duration", unit: "min", goal: 0, timed: true, prompt: "What are you eating?" },
-  { id: "preset:meditation", key: "meditation", name: "Meditate", type: "duration", unit: "min", goal: 10, timed: true },
-  { id: "preset:work", key: "work", name: "Work", type: "duration", unit: "min", goal: 480, timed: true },
-  { id: "preset:walking", key: "walking", name: "Walking", type: "duration", unit: "min", goal: 30, timed: true },
-  { id: "preset:exercise", key: "exercise", name: "Exercise", type: "duration", unit: "min", goal: 30, timed: true },
+  {
+    id: "preset:food",
+    key: "food",
+    name: "Food",
+    type: "duration",
+    unit: "min",
+    goal: 0,
+    timed: true,
+    prompt: "What are you eating?",
+  },
+  {
+    id: "preset:meditation",
+    key: "meditation",
+    name: "Meditate",
+    type: "duration",
+    unit: "min",
+    goal: 10,
+    timed: true,
+  },
+  {
+    id: "preset:work",
+    key: "work",
+    name: "Work",
+    type: "duration",
+    unit: "min",
+    goal: 480,
+    timed: true,
+  },
+  {
+    id: "preset:walking",
+    key: "walking",
+    name: "Walking",
+    type: "duration",
+    unit: "min",
+    goal: 30,
+    timed: true,
+  },
+  {
+    id: "preset:exercise",
+    key: "exercise",
+    name: "Exercise",
+    type: "duration",
+    unit: "min",
+    goal: 30,
+    timed: true,
+  },
 ];
 
 /** Retired presets never render again, even if an old build stored one. */
@@ -79,7 +136,9 @@ export function normalizeTracker(raw, fallbackId = "") {
     goal: normalizeRoutineGoal(raw.goal),
     hidden: Boolean(raw.hidden),
     timed: Boolean(raw.timed),
-    prompt: String(raw.prompt || "").trim().slice(0, 120),
+    prompt: String(raw.prompt || "")
+      .trim()
+      .slice(0, 120),
     preset: Boolean(raw.preset) || ROUTINE_PRESET_IDS.has(id),
     createdAt: finiteOr(raw.createdAt, 0) || null,
     updatedAt: finiteOr(raw.updatedAt, 0) || null,
@@ -349,10 +408,23 @@ export function splitRoutineItems(items) {
   for (const item of reduceRoutineItems(items)) {
     if (item.kind === "definition") {
       const tracker = normalizeTracker(item.tracker, item.id);
-      if (tracker) trackers.push({ ...tracker, id: tracker.id, eventId: item.eventId, expiresAt: item.expiresAt });
+      if (tracker)
+        trackers.push({
+          ...tracker,
+          id: tracker.id,
+          eventId: item.eventId,
+          expiresAt: item.expiresAt,
+        });
     } else if (item.kind === "entry") {
       const entry = normalizeRoutineEntry(item.entry);
-      if (entry) entries.push({ ...entry, id: item.id, eventId: item.eventId, expiresAt: item.expiresAt, updatedAt: item.updatedAt || 0 });
+      if (entry)
+        entries.push({
+          ...entry,
+          id: item.id,
+          eventId: item.eventId,
+          expiresAt: item.expiresAt,
+          updatedAt: item.updatedAt || 0,
+        });
     }
   }
   return { trackers, entries };
@@ -386,5 +458,8 @@ export function routineSearchText(tracker, entries) {
     .filter((e) => e?.trackerId === tracker?.id)
     .map((e) => e.note)
     .filter(Boolean);
-  return [tracker?.name, tracker?.type, tracker?.unit, ...notes].filter(Boolean).join(" ").toLowerCase();
+  return [tracker?.name, tracker?.type, tracker?.unit, ...notes]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
 }
