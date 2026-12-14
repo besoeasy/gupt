@@ -11,6 +11,7 @@ import { dedupeRelays } from "./relay/selection.js";
 import { capRelayTimeoutMs } from "./relay/timeouts.js";
 import { isPlainSizeMismatch, verifyPlainMedia } from "./mediaVerify.js";
 import { globalMediaDownloadQueue } from "./mediaDownloadQueue.js";
+import { BLOB_DOWNLOAD_FALLBACK_MAX_BYTES } from "./rabta/blobBytes.js";
 
 export const DOWNLOAD_PHASE = Object.freeze({
   IDLE: "idle",
@@ -140,7 +141,7 @@ export async function probePartsAvailability(parts, { relays = null, timeoutMs =
  */
 export async function fetchBlobChunk(
   hash,
-  { relays = null, signal = null, onProgress = null } = {},
+  { relays = null, signal = null, maxBytes = null, onProgress = null } = {},
 ) {
   const key = String(hash || "")
     .trim()
@@ -169,6 +170,15 @@ export async function fetchBlobChunk(
       }
 
       const totalExpected = Number(res.headers.get("Content-Length")) || 0;
+      // Mid-stream byte cap: the declared Content-Length when the relay
+      // sends one (exact for a stored blob), else the shared fallback.
+      // Without it a lying relay's endless stream is buffered whole here.
+      const cap =
+        Number.isFinite(maxBytes) && maxBytes > 0
+          ? Math.floor(maxBytes)
+          : totalExpected > 0
+            ? totalExpected
+            : BLOB_DOWNLOAD_FALLBACK_MAX_BYTES;
       let bodyBytes;
 
       if (res.body && typeof res.body.getReader === "function") {
@@ -183,6 +193,10 @@ export async function fetchBlobChunk(
               chunks.push(value);
               received += value.byteLength;
               onProgress?.({ receivedBytes: received, totalBytes: totalExpected || received });
+              if (received > cap) {
+                await reader.cancel().catch(() => {});
+                throw new Error(`Blob exceeds ${cap}-byte download cap`);
+              }
             }
           }
         } finally {
@@ -197,6 +211,9 @@ export async function fetchBlobChunk(
       } else {
         const buf = await res.arrayBuffer();
         bodyBytes = new Uint8Array(buf);
+        if (bodyBytes.byteLength > cap) {
+          throw new Error(`Blob exceeds ${cap}-byte download cap`);
+        }
         onProgress?.({ receivedBytes: bodyBytes.byteLength, totalBytes: bodyBytes.byteLength });
       }
 
