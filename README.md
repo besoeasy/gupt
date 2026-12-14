@@ -20,6 +20,47 @@
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="./docs/screenshots/chat.png" alt="GUPT encrypted chat with dummy data: conversation list with unread and pinned chats, and a message thread showing a reply, reactions, read ticks and a video-call line" width="100%" />
+</p>
+
+<p align="center"><strong>Encrypted chat</strong> — 1:1s and groups, replies, reactions and read ticks. Relays only ever carry ciphertext.</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/feed.png" alt="GUPT feed with dummy posts, emoji reactions, comment counts and an expiring-post badge" />
+      <br /><strong>Feed</strong> — posts from keys you chose, with expiry badges and one reaction per person.
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/vault.png" alt="GUPT password entry with masked password, TOTP two-factor code and tags, next to an encrypted note" />
+      <br /><strong>Passwords &amp; notes</strong> — masked secrets, live TOTP and one-tap copy, encrypted on this device.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/relays.png" alt="GUPT relay health cards showing send scores, latency and success rates for a good, a degraded read-only and an offline relay" />
+      <br /><strong>Relay health</strong> — send scores from real traffic over 90 days; self-hosted relays earn their place.
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/call.png" alt="GUPT active call screen with mute, camera, screen-share and end-call controls, plus incoming-call answer and decline buttons" />
+      <br /><strong>Calls</strong> — WebRTC voice &amp; video straight between devices; relays carry only the ringing.
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="./docs/screenshots/identity.png" alt="GUPT identity panel with generated pixel avatars derived from public keys, a public-key card and PIN strength meters" width="100%" />
+</p>
+
+<p align="center"><strong>Identity</strong> — a keypair your device derives, avatars drawn from the key itself. No signup form, no recovery email.</p>
+
+> All six panels are real components rendered in a browser with dummy data — regenerate them any time from the harness in [`docs/screenshots/`](./docs/screenshots/README.md).
+
+---
+
 ## What is GUPT?
 
 GUPT is a privacy suite that runs entirely in your browser. Your identity is a keypair your device derives — no signup, no phone number, no email, no company in the middle.
