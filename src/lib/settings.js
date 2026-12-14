@@ -10,28 +10,35 @@ import {
   SETTINGS_TAG,
   SETTINGS_PIN_KEY,
   SETTINGS_RELAYS_KEY,
+  SETTINGS_TIMER_KEY,
   normalizePinTargetId,
   normalizeRelayList,
   normalizeSettingsPin,
   normalizeSettingsRelays,
+  normalizeSettingsTimer,
   reduceSettingsPins,
+  reduceSettingsTimers,
   pinnedTargetIds,
   latestRelaysBackup,
   relaysBackupDue,
   splitSettingsItems,
 } from "./settingsFields.js";
+import { normalizeChatTtlSec } from "./chatTimer.js";
 
 export {
   SETTINGS_COLLECTION,
   SETTINGS_TAG,
   SETTINGS_PIN_KEY,
   SETTINGS_RELAYS_KEY,
+  SETTINGS_TIMER_KEY,
   RELAYS_BACKUP_INTERVAL_MS,
   normalizePinTargetId,
   normalizeRelayList,
   normalizeSettingsPin,
   normalizeSettingsRelays,
+  normalizeSettingsTimer,
   reduceSettingsPins,
+  reduceSettingsTimers,
   pinnedTargetIds,
   latestRelaysBackup,
   relaysBackupDue,
@@ -47,6 +54,8 @@ const SETTINGS_ORIGIN = "settings";
  * item keyed by `key`:
  *
  * - `pins` (per chat): { key:"pins", targetId, pinned } — chat pins.
+ * - `timer` (per chat): { key:"timer", targetId, ttlSec } — the DM message
+ *   timer, so it follows the account across devices and renews like pins.
  * - `relays`: { key:"relays", relays:[urls] } — the user's configured
  *   server list, backed up encrypted so it follows the account across
  *   devices. Saved on every relay change and re-saved at most every
@@ -101,6 +110,9 @@ async function decryptSettingsEvents(privkeyHex, pubkeyHex, events) {
       if (key === SETTINGS_RELAYS_KEY) {
         item = normalizeSettingsRelays(parsed);
         if (item) item.id = SETTINGS_RELAYS_KEY;
+      } else if (key === SETTINGS_TIMER_KEY) {
+        item = normalizeSettingsTimer(parsed);
+        if (item) item.id = `${SETTINGS_TIMER_KEY}:${item.targetId}`;
       } else {
         item = normalizeSettingsPin(parsed);
         if (item) item.id = `${SETTINGS_PIN_KEY}:${item.targetId}`;
@@ -188,6 +200,35 @@ export async function setChatPinned(
   return publishSettingsEvent(privkeyHex, pubkeyHex, payload);
 }
 
+/** Save one chat's message timer as an encrypted per-chat settings event. */
+export async function setChatTimerSetting(
+  privkeyHex,
+  pubkeyHex,
+  targetId,
+  ttlSec,
+  { existingItems } = {},
+) {
+  const cleanTarget = normalizePinTargetId(targetId);
+  if (!cleanTarget) throw new Error("Choose a chat first.");
+  const items =
+    existingItems ||
+    (await getSettingsCached(privkeyHex, pubkeyHex).catch(() => null))?.items ||
+    [];
+  const existing = reduceSettingsTimers(items).find((i) => i.targetId === cleanTarget);
+
+  const now = Date.now();
+  const payload = {
+    v: 1,
+    key: SETTINGS_TIMER_KEY,
+    targetId: cleanTarget,
+    ttlSec: normalizeChatTtlSec(ttlSec),
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+    prevEventId: existing?.eventId || null,
+  };
+  return publishSettingsEvent(privkeyHex, pubkeyHex, payload);
+}
+
 /**
  * Back up the user's relay list as an encrypted settings event. Called on
  * every relay change; the 30-day heartbeat below re-saves it when quiet.
@@ -228,6 +269,19 @@ export async function renewSettingsItem(privkeyHex, pubkeyHex, item) {
       prevEventId: item.eventId || null,
     });
   }
+  if (item?.key === SETTINGS_TIMER_KEY) {
+    const timer = normalizeSettingsTimer(item);
+    if (!timer?.targetId) throw new Error("Invalid timer setting.");
+    return publishSettingsEvent(privkeyHex, pubkeyHex, {
+      v: 1,
+      key: SETTINGS_TIMER_KEY,
+      targetId: timer.targetId,
+      ttlSec: timer.ttlSec,
+      createdAt: timer.createdAt || now,
+      updatedAt: now,
+      prevEventId: item.eventId || null,
+    });
+  }
   const pin = normalizeSettingsPin(item);
   if (!pin?.targetId) throw new Error("Invalid pin setting.");
   return publishSettingsEvent(privkeyHex, pubkeyHex, {
@@ -247,12 +301,13 @@ export const renewSettingsPin = renewSettingsItem;
 /**
  * Renew expiring settings via the shared vault policy, with one guard:
  * the relays backup only re-saves when it is missing or older than the
- * 30-day heartbeat (change-driven saves already cover edits). Pins keep
- * the standard aged/missing policy.
+ * 30-day heartbeat (change-driven saves already cover edits). Pins and
+ * per-chat timers keep the standard aged/missing policy.
  */
 export async function renewExpiringSettings(privkeyHex, pubkeyHex, items, opts = {}) {
   const list = Array.isArray(items) ? items : [];
-  const pins = list.filter((i) => i?.key !== SETTINGS_RELAYS_KEY);
+  const pins = list.filter((i) => !i?.key || i.key === SETTINGS_PIN_KEY);
+  const timers = list.filter((i) => i?.key === SETTINGS_TIMER_KEY);
   const relaysItem = latestRelaysBackup(list);
   const now = opts.now ?? Date.now();
 
@@ -264,6 +319,14 @@ export async function renewExpiringSettings(privkeyHex, pubkeyHex, items, opts =
       opts,
     );
     results.push(...renewedPins);
+  }
+  if (timers.length) {
+    const renewedTimers = await renewStreamItems(
+      timers,
+      (item) => renewSettingsItem(privkeyHex, pubkeyHex, item),
+      opts,
+    );
+    results.push(...renewedTimers);
   }
   if (relaysItem && relaysBackupDue(relaysItem, now)) {
     try {
