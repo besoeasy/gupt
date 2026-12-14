@@ -4,13 +4,15 @@ import { readStoredMap, writeStoredMap } from "./storedMap.js";
 /**
  * Per-conversation message lifetime ("message timer") for private DMs.
  *
- * The setting is shared with the other party as a `chat-timer` DM event: the
- * newest event wins, and if none exists both sides use the app default. The
- * value itself only affects events sent after it changes; a message's own
+ * The setting is shared with the other party as a `setting` DM event:
+ * `{ type: "setting", key: "chat-timer", value: <seconds>, ts }`. The newest
+ * event wins, and if none exists both sides use the app default. The value
+ * itself only affects events sent after it changes; a message's own
  * `expires_at` stays fixed forever.
  */
 
-export const CHAT_TIMER_EVENT_TYPE = "chat-timer";
+export const SETTING_EVENT_TYPE = "setting";
+export const CHAT_TIMER_SETTING_KEY = "chat-timer";
 export const CHAT_TIMER_STORAGE_KEY = "gupt_chat_timers_v1";
 export const CHAT_TIMER_MAX_ROOMS = 200;
 export const CHAT_TIMER_MIN_SEC = 60;
@@ -53,11 +55,16 @@ export function isNewerChatTimer(next, current) {
   return String(next.eventId || "") > String(current.eventId || "");
 }
 
-/** Pull a setting out of a decrypted chat row, or null when it is not one. */
+/** True for any shared-settings control event that must never render as a message. */
+export function isSettingEventRow(row) {
+  return row?.type === SETTING_EVENT_TYPE;
+}
+
+/** Pull the chat timer out of a decrypted row, or null when it is not one. */
 export function parseChatTimerRow(row) {
-  if (!row || row.type !== CHAT_TIMER_EVENT_TYPE) return null;
+  if (!row || row.type !== SETTING_EVENT_TYPE || row.key !== CHAT_TIMER_SETTING_KEY) return null;
   const updatedAt = Number(row.ts || row.created_at || 0);
-  const ttlSec = Number(row.ttlSec || 0);
+  const ttlSec = Number(row.value || 0);
   if (!updatedAt || !Number.isFinite(ttlSec) || ttlSec <= 0) return null;
   return {
     ttlSec: normalizeChatTtlSec(ttlSec),

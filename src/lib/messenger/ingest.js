@@ -1,7 +1,7 @@
 import { broadcastCacheEvent } from "@/lib/cacheBroadcast";
 import { formatCallEventText } from "@/lib/webrtc";
 import { PREVIEWABLE_MESSAGE_TYPES } from "@/lib/chatListUtils";
-import { CHAT_TIMER_EVENT_TYPE } from "@/lib/chatTimer";
+import { isSettingEventRow } from "@/lib/chatTimer";
 import { dmRoomId, normalizePubkey, shortId } from "@/lib/crypto";
 import { debugLog } from "@/lib/debugLog";
 import { logSendArrival } from "@/lib/sendTrace";
@@ -67,8 +67,8 @@ export async function ingestIncomingDirectMessage(identity, row, options = {}) {
 
   const roomId = await dmRoomId(selfPubkey, peerPubkey);
 
-  // A timer change is a control event: apply it, never render it as a message.
-  if (row.type === CHAT_TIMER_EVENT_TYPE) {
+  // A setting change is a control event: apply it, never render it as a message.
+  if (isSettingEventRow(row)) {
     applyChatTimerRow(roomId, { ...row, peerPubkey });
     return;
   }

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { CHAT_TIMER_EVENT_TYPE, readChatTtlSec } from "@/lib/chatTimer";
+import { isSettingEventRow, readChatTtlSec } from "@/lib/chatTimer";
 import { dmRoomId, normalizePubkey, shortId } from "@/lib/crypto";
 import { debugLog } from "@/lib/debugLog";
 import { logSendStage, startSendTrace } from "@/lib/sendTrace";
@@ -57,7 +57,7 @@ export async function sendDirectMessage(identity, peerPubkey, payload, opts = {}
   const ephemeral = type.startsWith("call-");
   // Every DM in a room follows that room's timer; control events keep the
   // default so a 1-minute chat can still remember its own setting.
-  const ttlSec = type === CHAT_TIMER_EVENT_TYPE ? 0 : readChatTtlSec(roomId);
+  const ttlSec = isSettingEventRow(payload) ? 0 : readChatTtlSec(roomId);
 
   const { id, event, publish } = await api.prepareDirectMessage(sender.privkeyHex, peer, payload, {
     ttlSec,
