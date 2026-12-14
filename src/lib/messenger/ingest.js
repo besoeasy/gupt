@@ -1,7 +1,7 @@
 import { broadcastCacheEvent } from "@/lib/cacheBroadcast";
 import { formatCallEventText } from "@/lib/webrtc";
 import { PREVIEWABLE_MESSAGE_TYPES } from "@/lib/chatListUtils";
-import { isSettingEventRow } from "@/lib/chatTimer";
+import { CHAT_TIMER_SETTING_KEY, isSettingEventRow } from "@/lib/chatTimer";
 import { dmRoomId, normalizePubkey, shortId } from "@/lib/crypto";
 import { debugLog } from "@/lib/debugLog";
 import { logSendArrival } from "@/lib/sendTrace";
@@ -15,11 +15,11 @@ import {
 } from "@/lib/idb";
 import { playMessageSound } from "@/lib/notifications";
 import { clearReplyReminderDismiss } from "@/lib/replyReminders";
-import { groupMessages, groupMeta, roomMessages, roomMeta } from "./state.js";
+import { chatTimers, groupMessages, groupMeta, roomMessages, roomMeta } from "./state.js";
 import { CHAT_TYPES, isChatRow, tsOf, upsertMessage } from "./rows.js";
 import { outboxMessageError, outboxMessageStatus } from "./outboxStatus.js";
 import { buildGroupUnreadPatch, buildRoomMetaPatch } from "./metaPatches.js";
-import { applyChatTimerRow } from "./chatTimers.js";
+import { applyChatTimerRow, recordChatTimerInSettings } from "./chatTimers.js";
 
 export async function ingestRoomRow(roomId, peerPubkey, row, options = {}) {
   if (!roomId || !row?.id) return false;
@@ -69,7 +69,11 @@ export async function ingestIncomingDirectMessage(identity, row, options = {}) {
 
   // A setting change is a control event: apply it, never render it as a message.
   if (isSettingEventRow(row)) {
-    applyChatTimerRow(roomId, { ...row, peerPubkey });
+    const changed = applyChatTimerRow(roomId, { ...row, peerPubkey });
+    if (changed && !row.mine && row.key === CHAT_TIMER_SETTING_KEY) {
+      const ttlSec = chatTimers[roomId]?.ttlSec;
+      if (ttlSec) void recordChatTimerInSettings(identity, roomId, ttlSec);
+    }
     return;
   }
 
