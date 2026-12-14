@@ -7,5 +7,5 @@
 5. **Honour the support window.** Read `src/config/compat.js`; date every shim, delete at expiry.
 6. **Delete expired migrations first.** Run `grep -rn "COMPAT: remove after" src` before every release.
 7. **Never rename a storage key.** Keep keys stable; version payloads with `v` and `w`.
-8. **Always use up-to-date Rabta API.** Before implementing/integrating Rabta, fetch and follow the current spec from https://github.com/besoeasy/rabta/blob/main/api.md (use the raw content if needed: https://raw.githubusercontent.com/besoeasy/rabta/main/api.md). Do not rely on cached/assumed endpoints or payloads.
-9. **Rabta client, not relay operator.** Assume this app only has client access to configured relays. Do not assume relay administration, deployment/environment configuration access, or relay-node private keys. Treat `/api/v1/sync` and `SYNC` peer configuration as operator/server-to-server capabilities, not app features, unless the user explicitly confirms that access. Design app sync around the client-accessible API and our user-owned event data; if a proposal requires operator access, state that dependency instead of assuming it.
+8. **Use the live Rabta API.** Fetch https://raw.githubusercontent.com/besoeasy/rabta/main/api.md before any Rabta work and follow it; never assume endpoints or payloads.
+9. **Rabta client only.** This app has client access to configured relays, nothing more: no relay admin, deploy config or node keys. `/api/v1/sync` and `SYNC` peers are operator-only; if a feature needs operator access, say so instead of assuming it.
