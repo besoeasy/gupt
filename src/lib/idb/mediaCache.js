@@ -9,7 +9,7 @@ import {
   now,
   toNumber,
 } from "./core.js";
-import { purgeDeadOutboxRows, setOutboxOwner } from "./outbox.js";
+import { clearOutboxQueue, purgeDeadOutboxRows, setOutboxOwner } from "./outbox.js";
 import { getFresh, purgeExpiredEntriesForTable } from "./entries.js";
 
 let maintenanceStarted = false;
@@ -226,12 +226,26 @@ export async function ensureDbOwner(pubkeyHex, { wipe = false } = {}) {
   const key = normalizeOwner(pubkeyHex);
   if (!key) return;
   const existing = await db.meta.get("db_owner");
-  const ownerChanged = Boolean(existing?.pubkey && existing.pubkey !== key);
+  const stamped = normalizeOwner(existing?.pubkey) || null;
+  const ownerChanged = Boolean(stamped && stamped !== key);
+  // No stamp means ownership of any existing rows is unprovable (fresh
+  // install, legacy DB, or a crash between clearing meta and re-stamping).
+  // Treat it as changed: clearing empty stores costs nothing, inheriting a
+  // stranger's rows costs a cross-account leak.
+  const unclaimed = !stamped;
   await setOutboxOwner(key);
-  if (wipe || ownerChanged) {
+  if (wipe || ownerChanged || unclaimed) {
+    // The outbox decision follows the PERSISTED stamp, not volatile
+    // memory: on a cold page load the in-memory owner is null even when
+    // the account switched, which used to let the previous owner's
+    // queued events be pushed under the new owner's session. Same-owner
+    // re-login keeps its unsent queue; anyone else's is dropped.
+    if (ownerChanged || unclaimed) {
+      await clearOutboxQueue().catch(() => {});
+    }
     await clearAllCaches();
   }
-  if (!existing || wipe || ownerChanged) {
+  if (!existing || wipe || ownerChanged || unclaimed) {
     await db.meta.put({ key: "db_owner", pubkey: key, createdAt: now() });
   }
 }

@@ -779,7 +779,16 @@ function writeCacheDbRegistry(names, currentName = APP_CACHE_DB_NAME, { trim = t
       ? trimCacheDbRegistry(names, currentName)
       : [...new Set((Array.isArray(names) ? names : []).filter((n) => typeof n === "string" && n))];
     if (currentName && !value.includes(currentName)) value.push(currentName);
-    ls.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify(value));
+    // Even untrimmed (deletion-pending) writes stay bounded: keep the
+    // current name plus the newest pending ones.
+    const capped =
+      value.length > CACHE_DB_REGISTRY_HARD_MAX
+        ? [
+            ...value.filter((n) => n !== currentName).slice(-(CACHE_DB_REGISTRY_HARD_MAX - 1)),
+            ...(currentName ? [currentName] : []),
+          ]
+        : value;
+    ls.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify(capped));
   } catch {
     // Registry is a Firefox fallback only; ignore quota errors.
   }
@@ -792,6 +801,10 @@ function writeCacheDbRegistry(names, currentName = APP_CACHE_DB_NAME, { trim = t
  * the caller is clearing it deliberately (`deleteCacheDatabase`).
  */
 const CACHE_DB_REGISTRY_MAX = 4;
+// Absolute ceiling for untrimmed writes (names whose deletion is still
+// pending): bounded growth while never dropping a pending name silently
+// under normal churn.
+const CACHE_DB_REGISTRY_HARD_MAX = 32;
 
 export function trimCacheDbRegistry(names, currentName = APP_CACHE_DB_NAME) {
   const unique = [
@@ -847,13 +860,26 @@ async function listCacheDbNames() {
  */
 function deleteIdbByName(idb, name) {
   return new Promise((resolve) => {
+    let settled = false;
+    let timer = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve(value);
+    };
     try {
       const req = idb.deleteDatabase(name);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
-      req.onblocked = () => resolve(false);
+      req.onsuccess = () => finish(true);
+      req.onerror = () => finish(false);
+      // Blocked only means another connection is still open (often this
+      // tab's own, which closes on versionchange). The delete completes
+      // when they let go, so wait briefly instead of reporting failure.
+      req.onblocked = () => {
+        timer = setTimeout(() => finish(false), 3000);
+      };
     } catch {
-      resolve(false);
+      finish(false);
     }
   });
 }

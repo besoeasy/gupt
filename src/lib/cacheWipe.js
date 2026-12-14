@@ -2,6 +2,7 @@ import { CACHE_DB_REGISTRY_KEY, clearAllCaches } from "./idb.js";
 import { clearDecryptCache } from "./decryptCache.js";
 import { PENDING_ROUTE_KEY } from "./entryPoint.js";
 import { clearEngineCache } from "./engine/core.js";
+import { broadcastCacheEvent } from "./cacheBroadcast.js";
 import { clearRabtaHttpCache } from "./rabta/index.js";
 
 /**
@@ -111,4 +112,9 @@ export async function wipeAllCachesForFreshLogin() {
 
   // 6. Clear browser Cache Storage API caches
   await clearBrowserCacheStorage();
+
+  // 7. Tell other tabs: their workers must stop writing the previous
+  // owner's rows into the freshly wiped database. Receivers reload after
+  // a short delay (enough for this tab's vault save to land).
+  broadcastCacheEvent({ type: "wipe" });
 }

@@ -175,26 +175,51 @@ export async function purgeExpiredEntriesForTable(tableName) {
   // either, so reconcile cannot resurrect it. Fetched via the expiresAt
   // index (sentinel values only), never a full-table scan.
   if (tableName === "rawEvents") {
-    const legacy = await table
+    const ts = now();
+    const retentionMs = getMaxCacheAgeMs();
+    const ceiling = ts + retentionMs * 4;
+    const horizonCutoff = ts - retentionMs * 4;
+    const staleKeys = new Set();
+    const collect = (row) => {
+      if (!row?.id) return;
+      const envSec = Number(row?.event?.expires_at);
+      const envMs = Number.isFinite(envSec) && envSec > 0 ? envSec * 1000 : 0;
+      // A live envelope expiry inside the ceiling always wins: the relay
+      // still serves this event, so deleting locally would resurrect via
+      // reconcile or lose the only local copy.
+      if (envMs > ts && envMs <= ceiling) return;
+      if (envMs > 0) {
+        staleKeys.add(row.id);
+        return;
+      }
+      // No envelope expiry: delete sentinel/far-future rows only once the
+      // row's own creation is far behind us (or implausibly future-dated),
+      // so recent tagless legacy rows survive until they age out.
+      const createdAt = toNumber(row?.createdAt, 0);
+      if (createdAt > 0 && (createdAt <= horizonCutoff || createdAt > ts + retentionMs)) {
+        staleKeys.add(row.id);
+      }
+    };
+    // Sentinel (MAX_SAFE_INTEGER) and signer-far-future expiries sit above
+    // the ceiling in the expiresAt index.
+    const farFuture = await table
       .where("expiresAt")
-      .above(Number.MAX_SAFE_INTEGER - 1)
+      .above(ceiling)
       .toArray()
       .catch(() => []);
-    const staleKeys = legacy
-      .filter((row) => {
-        const envelopeExpirySec = Number(row?.event?.expires_at);
-        return (
-          Number.isFinite(envelopeExpirySec) &&
-          envelopeExpirySec > 0 &&
-          envelopeExpirySec * 1000 <= now()
-        );
-      })
-      .map((row) => row.id)
-      .filter(Boolean);
-    if (staleKeys.length) {
-      await table.bulkDelete(staleKeys).catch(() => {});
+    for (const row of farFuture) collect(row);
+    // Rows created beyond the horizon whose envelope has passed (or which
+    // never had one) are dead under every policy; collect their ids via
+    // cursor without retaining the rows.
+    await table
+      .where("createdAt")
+      .belowOrEqual(horizonCutoff)
+      .each((row) => collect(row))
+      .catch(() => {});
+    if (staleKeys.size) {
+      await table.bulkDelete([...staleKeys]).catch(() => {});
     }
-    return indexed + staleKeys.length;
+    return indexed + staleKeys.size;
   }
   if (tableName !== "mediaCache" && tableName !== "engineBlobs") return indexed;
   const staleKeys = [];
@@ -359,8 +384,14 @@ export function normalizeRoomMeta(roomId, patch = {}, existing = null) {
       patch?.lastSeenTs !== undefined
         ? toNumber(patch.lastSeenTs, now())
         : toNumber(existing?.lastSeenTs, 0),
-    lastMessage:
-      patch?.lastMessage !== undefined ? patch.lastMessage : existing?.lastMessage || null,
+    // resetPreview (expiry sweep) must drop the embedded message object
+    // too, not just its text/preview fields, or the expired message
+    // survives inside the room row.
+    lastMessage: resetPreview
+      ? null
+      : patch?.lastMessage !== undefined
+        ? patch.lastMessage
+        : existing?.lastMessage || null,
     expiresAt: expiry.expiresAt,
   };
 }
@@ -405,6 +436,8 @@ export function normalizeStoredGroup(group = {}, existing = null) {
     createdAt,
     updatedAt,
     lastMessageTs,
+    // resetLastMessage drops the embedded object inherited via ...clean.
+    lastMessage: group?.resetLastMessage ? null : (clean.lastMessage ?? null),
     unreadCount,
     lastSeenTs,
     expiresAt: activityTs + getMaxCacheAgeMs(),
@@ -453,8 +486,8 @@ export async function putStoredProfile(pubkey, profile, ttlMs = null) {
     name: sanitizeProfileField(profile?.name, 100),
     about: sanitizeProfileField(profile?.about, 500),
     website: sanitizeProfileField(profile?.website, 500),
-    picture: profile?.picture ? String(profile.picture).trim() : "",
-    banner: profile?.banner ? String(profile.banner).trim() : "",
+    picture: profile?.picture ? String(profile.picture).trim().slice(0, 4096) : "",
+    banner: profile?.banner ? String(profile.banner).trim().slice(0, 4096) : "",
     fetchedAt: currentTs,
     expiresAt: currentTs + effectiveTtl,
   });

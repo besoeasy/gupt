@@ -15,9 +15,15 @@ const APP_CACHE = `gupt-app-${BUILD_ID}`;
 // bytes for the same URL. Ciphertext only; decryption stays client-side.
 const RELAY_BLOB_CACHE = "gupt-relay-blobs-v1";
 const RELAY_BLOB_MAX_ENTRIES = 300;
+const RELAY_BLOB_MAX_BYTES = 256 * 1024 * 1024;
 
 const MEDIA_CACHE = "gupt-media-runtime-v1";
 const MEDIA_MAX_ENTRIES = 200;
+const MEDIA_MAX_BYTES = 256 * 1024 * 1024;
+
+// A single response larger than this is served but never stored: entry
+// counts alone do not bound bytes.
+const MAX_ENTRY_BYTES = 64 * 1024 * 1024;
 
 const KEEP_CACHES = [APP_CACHE, RELAY_BLOB_CACHE, MEDIA_CACHE];
 
@@ -47,22 +53,48 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-async function trimCache(cache, maxEntries) {
+async function trimCache(cache, maxEntries, maxBytes = Number.POSITIVE_INFINITY) {
   const keys = await cache.keys();
-  for (let i = 0; i < keys.length - maxEntries; i++) {
+  let excess = keys.length - maxEntries;
+  // Byte accounting from declared content-lengths (headers only, bodies are
+  // not read); opaque/undeclared entries count as 0 and are still bounded
+  // by the entry cap.
+  let totalBytes = 0;
+  const sizes = [];
+  for (const key of keys) {
+    let size = 0;
+    try {
+      const res = await cache.match(key);
+      const len = Number(res?.headers?.get?.("content-length"));
+      if (Number.isFinite(len) && len > 0) size = len;
+    } catch {}
+    sizes.push(size);
+    totalBytes += size;
+  }
+  for (let i = 0; i < keys.length && (excess > 0 || totalBytes > maxBytes); i++) {
     await cache.delete(keys[i]);
+    excess--;
+    totalBytes -= sizes[i];
   }
 }
 
-async function cacheFirst(request, cacheName, maxEntries, { allowOpaque = false } = {}) {
+async function cacheFirst(
+  request,
+  cacheName,
+  maxEntries,
+  { allowOpaque = false, maxBytes = Number.POSITIVE_INFINITY } = {},
+) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
   if (response.status === 200 || (allowOpaque && response.status === 0)) {
     try {
-      await cache.put(request, response.clone());
-      await trimCache(cache, maxEntries);
+      const declared = Number(response.headers?.get?.("content-length"));
+      if (!(Number.isFinite(declared) && declared > MAX_ENTRY_BYTES)) {
+        await cache.put(request, response.clone());
+        await trimCache(cache, maxEntries, maxBytes);
+      }
     } catch {
       // Quota or private mode: serve the response uncached.
     }
@@ -121,12 +153,21 @@ self.addEventListener("fetch", (event) => {
   if (request.headers.has("range")) return;
 
   if (isRelayBlobRequest(url)) {
-    event.respondWith(cacheFirst(request, RELAY_BLOB_CACHE, RELAY_BLOB_MAX_ENTRIES));
+    event.respondWith(
+      cacheFirst(request, RELAY_BLOB_CACHE, RELAY_BLOB_MAX_ENTRIES, {
+        maxBytes: RELAY_BLOB_MAX_BYTES,
+      }),
+    );
     return;
   }
 
   if (isMediaRequest(url)) {
-    event.respondWith(cacheFirst(request, MEDIA_CACHE, MEDIA_MAX_ENTRIES, { allowOpaque: true }));
+    event.respondWith(
+      cacheFirst(request, MEDIA_CACHE, MEDIA_MAX_ENTRIES, {
+        allowOpaque: true,
+        maxBytes: MEDIA_MAX_BYTES,
+      }),
+    );
     return;
   }
 

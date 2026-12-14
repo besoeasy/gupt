@@ -862,6 +862,11 @@ self.onmessage = (event) => {
     if (timer) clearTimeout(timer);
     timer = null;
     pendingImmediate = false;
+    // Forget the identity too: an in-flight round captured the old pubkey
+    // and must not keep repairing it after an account switch. (A single
+    // already-posted repair may still land; the generation bump in
+    // repairEngine.reset() stops everything after it.)
+    selfPubkey = null;
     round = 0;
     lastRoundDirty = false;
     lastConsistencyPct = 100;

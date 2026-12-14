@@ -45,7 +45,9 @@ export function useConversations() {
 
   function persistPinCache() {
     try {
-      localStorage.setItem(PINNED_KEY, JSON.stringify([...pinnedIds.value]));
+      // Local cache copy only (relay settings remain the truth): bound it
+      // so a pathological settings history cannot grow localStorage sans cap.
+      localStorage.setItem(PINNED_KEY, JSON.stringify([...pinnedIds.value].slice(0, 200)));
     } catch {}
   }
 

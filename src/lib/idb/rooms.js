@@ -22,6 +22,10 @@ export async function deleteRoomMessage(messageId) {
     db.messageSearch.delete(key),
     db.rawEvents.delete(key),
     db.mediaCache.delete(decCachedKey(key)),
+    // The durable payload copy dies with the message too (deleteRawEvent
+    // already dequeues; the room path must not leave a copy behind to be
+    // pushed after the local row expired).
+    dequeueOutboxEvents([key]).catch(() => {}),
   ]);
 }
 

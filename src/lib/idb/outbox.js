@@ -300,13 +300,20 @@ const OUTBOX_TERMINAL_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export async function purgeDeadOutboxRows() {
   const rows = await db.outbox.toArray().catch(() => []);
   const ts = now();
+  const retentionMs = readConfiguredRetentionMs();
   const dead = rows.filter((row) => {
     if (row.nextDue === OUTBOX_DONE_AT) {
-      const failedAt = Number(row.failedAt) || 0;
+      const failedAt = Number(row.failedAt) || Number(row.updatedAt) || Number(row.createdAt) || 0;
       return failedAt > 0 && failedAt + OUTBOX_TERMINAL_GRACE_MS <= ts;
     }
+    // Non-terminal: dead once its send deadline passes — the envelope
+    // expiry when stamped, else created_at + retention (the same deadline
+    // scheduleOutboxRetry uses to mark rows terminal). Tagless rows the
+    // drain never attempted must not linger past it either.
     const envelopeExpiryMs = (Number(row?.event?.expires_at) || 0) * 1000;
-    return envelopeExpiryMs > 0 && envelopeExpiryMs <= ts;
+    const createdMs = (Number(row?.event?.created_at) || 0) * 1000 || Number(row.createdAt) || 0;
+    const deadline = envelopeExpiryMs > 0 ? envelopeExpiryMs : createdMs + retentionMs;
+    return deadline > 0 && deadline <= ts;
   });
   if (dead.length) {
     await db.outbox.bulkDelete(dead.map((row) => row.id)).catch(() => {});
