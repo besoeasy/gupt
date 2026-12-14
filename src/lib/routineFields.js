@@ -363,6 +363,58 @@ export function routineWeeklyChart(entries, tracker, { weeks = 15, nowMs = Date.
   }));
 }
 
+/**
+ * Shared vertical scale for the 100-day multi-tracker chart: at least
+ * the daily-goal line (100%), with headroom capped at 150%.
+ */
+export function routineChartMaxPercent(series) {
+  let max = 100;
+  for (const s of series || []) {
+    for (const b of s?.buckets || []) {
+      if (b.percent != null && b.percent > max) max = b.percent;
+    }
+  }
+  return Math.min(150, Math.max(100, max));
+}
+
+/** First bucket of each month in a weekly series, for axis ticks. */
+export function routineMonthTicks(buckets) {
+  const ticks = [];
+  let lastMonth = null;
+  (buckets || []).forEach((bucket, index) => {
+    const month = new Date(bucket.startDay).getMonth();
+    if (month !== lastMonth) {
+      ticks.push({
+        index,
+        label: new Date(bucket.startDay).toLocaleDateString(undefined, { month: "short" }),
+      });
+      lastMonth = month;
+    }
+  });
+  return ticks;
+}
+
+/** Tooltip line for one weekly bucket: range, daily average, logged days. */
+export function routineWeekTitle(tracker, bucket) {
+  const start = new Date(bucket.startDay).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+  const end = new Date(bucket.endDay).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+  const avg = `${bucket.average}${tracker.unit ? ` ${tracker.unit}` : ""}/day`;
+  return bucket.hasData
+    ? `${start} – ${end}: ${avg} (${bucket.loggedDays}/7 days)`
+    : `${start} – ${end}: no entry`;
+}
+
+/** Bar height for a bucket; a logged-but-zero week still draws a sliver. */
+export function routineWeekHeight(bucket) {
+  return Math.max(bucket.hasData && bucket.height === 0 ? 4 : bucket.height, 0);
+}
+
 /** Local `YYYY-MM-DD` key, for grouping and labels. */
 export function routineDayKey(dayMs) {
   const d = new Date(Number(dayMs) || 0);
