@@ -800,7 +800,16 @@ self.onmessage = (event) => {
       `Worker reconfigured for client-side event repair across ${relays.length} relays (user: ${selfPubkey ? selfPubkey.slice(0, 8) + "…" : "none"})`,
     );
     post("ready", { relaysCount: relays.length });
-    if (autoSync && !isSyncing && !timer) {
+    // A relay-list change audits the new mesh immediately. This replaces
+    // the UI's old addServer + triggerSyncNow pair, which ran two rounds
+    // back to back whenever no timer was armed. Identity-only configs keep
+    // the start-only-when-idle behavior.
+    const relaysChanged = Array.isArray(config.relays) && previousRelays !== relays.join("\n");
+    if (autoSync && !isSyncing && (!timer || relaysChanged)) {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
       void runSyncCycle(false);
     }
   } else if (type === "sync-now") {

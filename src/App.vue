@@ -5,6 +5,7 @@ import { CloudOff } from "@/icons";
 import AppNavbar from "@/components/AppNavbar.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppRouteSkeleton from "@/components/AppRouteSkeleton.vue";
+import AppErrorBoundary from "@/components/AppErrorBoundary.vue";
 import AppIncomingCallBanner from "@/components/AppIncomingCallBanner.vue";
 import AppCallPiP from "@/components/AppCallPiP.vue";
 
@@ -199,21 +200,23 @@ watch(
     <div class="app-shell__body">
       <main class="app-shell__main">
         <RouterView v-slot="{ Component, route: currentRoute }">
-          <Suspense :timeout="0">
-            <Transition :name="routeTransitionName" :mode="routeTransitionMode">
-              <component
-                :is="Component"
-                :key="currentRoute.fullPath"
-                class="app-shell__view"
-              />
-            </Transition>
-            <template #fallback>
-              <AppRouteSkeleton
-                :key="`skeleton-${currentRoute.fullPath}`"
-                :kind="currentRoute.meta.skeleton || 'list'"
-              />
-            </template>
-          </Suspense>
+          <AppErrorBoundary>
+            <Suspense :timeout="0">
+              <Transition :name="routeTransitionName" :mode="routeTransitionMode">
+                <component
+                  :is="Component"
+                  :key="currentRoute.fullPath"
+                  class="app-shell__view"
+                />
+              </Transition>
+              <template #fallback>
+                <AppRouteSkeleton
+                  :key="`skeleton-${currentRoute.fullPath}`"
+                  :kind="currentRoute.meta.skeleton || 'list'"
+                />
+              </template>
+            </Suspense>
+          </AppErrorBoundary>
         </RouterView>
       </main>
     </div>

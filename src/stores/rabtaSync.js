@@ -99,16 +99,43 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
     return "rabta-status rabta-status--success";
   });
 
+  // Log appends are batched: worker rounds can post dozens of log lines in
+  // a burst, and replacing the array per line forced the log list to
+  // re-render every row per message. Entries queue newest-first and flush
+  // to the reactive array at most every LOG_FLUSH_MS.
+  const LOG_FLUSH_MS = 250;
+  let pendingLogs = [];
+  let logFlushTimer = null;
+
+  function flushLogs() {
+    if (logFlushTimer) {
+      clearTimeout(logFlushTimer);
+      logFlushTimer = null;
+    }
+    if (!pendingLogs.length) return;
+    const batch = pendingLogs;
+    pendingLogs = [];
+    logs.value = [...batch, ...logs.value].slice(0, 100);
+  }
+
+  function dropPendingLogs() {
+    pendingLogs = [];
+    if (logFlushTimer) {
+      clearTimeout(logFlushTimer);
+      logFlushTimer = null;
+    }
+  }
+
   function appendLog(entry) {
-    logs.value = [
-      {
-        id: Math.random().toString(36).slice(2, 9),
-        timestamp: entry.timestamp || Date.now(),
-        message: entry.message || String(entry),
-        level: entry.level || "info",
-      },
-      ...logs.value.slice(0, 99),
-    ];
+    pendingLogs.unshift({
+      id: Math.random().toString(36).slice(2, 9),
+      timestamp: entry.timestamp || Date.now(),
+      message: entry.message || String(entry),
+      level: entry.level || "info",
+    });
+    if (!logFlushTimer) {
+      logFlushTimer = setTimeout(flushLogs, LOG_FLUSH_MS);
+    }
   }
 
   function clearRestartTimer() {
@@ -333,6 +360,13 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
 
       setupGlobalListeners();
 
+      // The worker starts assuming a visible tab; tell it the truth now
+      // (it only hears later visibilitychange events otherwise, so a
+      // background-opened tab would run the visible cadence indefinitely).
+      if (typeof document !== "undefined" && worker) {
+        worker.postMessage({ type: "visibility", hidden: document.hidden });
+      }
+
       isInitialized = true;
       appendLog({ message: "Independent Rabta sync worker initialized", level: "info" });
     } catch (err) {
@@ -395,6 +429,7 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
 
   function stopWorker() {
     clearRestartTimer();
+    flushLogs();
     if (worker) {
       worker.postMessage({ type: "stop" });
       try {
@@ -425,6 +460,7 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
     consistencyPct.value = 100;
     durationMs.value = 0;
     servers.value = [];
+    dropPendingLogs();
     logs.value = [];
     syncHistory.value = [];
     lastError.value = null;
@@ -512,6 +548,7 @@ export const useRabtaSyncStore = defineStore("rabtaSync", () => {
     stopWorker,
     reset,
     clearLogs: () => {
+      dropPendingLogs();
       logs.value = [];
     },
   };
