@@ -2,6 +2,7 @@ import { compressTextForCache, decompressTextFromCache } from "../messageCompres
 import {
   PROFILE_TTL_MS,
   RELAY_STATS_RETENTION_MS,
+  STORE_SPECS,
   STAGED_UPLOAD_MAX_AGE_MS,
   createExpiry,
   db,
@@ -33,6 +34,14 @@ const CACHE_TABLE_LABELS = {
 };
 
 function getPrimaryKey(tableName, entry) {
+  // The store's own keyPath is authoritative (engineBlobs key on `hash`,
+  // profiles on `pubkey`, relayStats on `relay`); assuming key/id here made
+  // summarizeTable silently skip deleting stale rows in those stores.
+  const keyPath = STORE_SPECS[tableName]?.keyPath;
+  if (typeof keyPath === "string") {
+    const key = entry?.[keyPath];
+    if (key !== undefined && key !== null && key !== "") return key;
+  }
   switch (tableName) {
     case "groups":
       return entry.groupId;
@@ -154,7 +163,53 @@ function isEntryExpired(tableName, entry, currentTime = now()) {
 export async function purgeExpiredEntriesForTable(tableName) {
   const table = db.table(tableName);
   if (!table) return 0;
-  return table.where("expiresAt").belowOrEqual(now()).delete();
+  const indexed = await table.where("expiresAt").belowOrEqual(now()).delete();
+  // Rows written without a stored expiresAt never enter the expiresAt
+  // index, so the delete above cannot see them (legacy engine blobs were
+  // all stored with expiresAt=null). Sweep the two blob stores by
+  // computed expiry too, collecting keys without retaining the rows.
+  // Legacy rawEvents rows stored with expiresAt = MAX_SAFE_INTEGER (the
+  // retired never-expire vault branch) are unreachable by the index delete
+  // above. Heal only those sentinel rows, and only once the event's own
+  // signed expires_at has passed — at that point no relay serves the event
+  // either, so reconcile cannot resurrect it. Fetched via the expiresAt
+  // index (sentinel values only), never a full-table scan.
+  if (tableName === "rawEvents") {
+    const legacy = await table
+      .where("expiresAt")
+      .above(Number.MAX_SAFE_INTEGER - 1)
+      .toArray()
+      .catch(() => []);
+    const staleKeys = legacy
+      .filter((row) => {
+        const envelopeExpirySec = Number(row?.event?.expires_at);
+        return (
+          Number.isFinite(envelopeExpirySec) &&
+          envelopeExpirySec > 0 &&
+          envelopeExpirySec * 1000 <= now()
+        );
+      })
+      .map((row) => row.id)
+      .filter(Boolean);
+    if (staleKeys.length) {
+      await table.bulkDelete(staleKeys).catch(() => {});
+    }
+    return indexed + staleKeys.length;
+  }
+  if (tableName !== "mediaCache" && tableName !== "engineBlobs") return indexed;
+  const staleKeys = [];
+  await table
+    .each((entry) => {
+      if (isEntryExpired(tableName, entry)) {
+        const key = getPrimaryKey(tableName, entry);
+        if (key) staleKeys.push(key);
+      }
+    })
+    .catch(() => {});
+  if (staleKeys.length) {
+    await table.bulkDelete(staleKeys).catch(() => {});
+  }
+  return indexed + staleKeys.length;
 }
 
 export async function summarizeTable(tableName) {
@@ -390,7 +445,9 @@ export async function putStoredProfile(pubkey, profile, ttlMs = null) {
   if (!pubkey) return;
   const key = String(pubkey).toLowerCase();
   const currentTs = now();
-  const effectiveTtl = toNumber(ttlMs, profileTtl());
+  // toNumber(null, fallback) is 0 (Number(null) is finite), so a missing
+  // TTL must branch explicitly or profiles expire at the moment of writing.
+  const effectiveTtl = ttlMs == null ? profileTtl() : toNumber(ttlMs, PROFILE_TTL_MS);
   await db.profiles.put({
     pubkey: key,
     name: sanitizeProfileField(profile?.name, 100),

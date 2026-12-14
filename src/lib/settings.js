@@ -109,8 +109,17 @@ async function decryptSettingsEvents(privkeyHex, pubkeyHex, events) {
       item.key = key || SETTINGS_PIN_KEY;
       item.eventId = event.id;
       const expiryTag = event.tags?.find((t) => t[0] === "expiration");
-      if (expiryTag) {
-        item.expiresAt = Number(expiryTag[1]) * 1000;
+      // Tagless legacy events still carry the signed expires_at; without
+      // this fallback such heads get no item.expiresAt, are never selected
+      // for renewal, and would silently vanish at envelope expiry.
+      const envelopeExpirySec = Number(event.expires_at);
+      const expiresAtMs = expiryTag
+        ? Number(expiryTag[1]) * 1000
+        : Number.isFinite(envelopeExpirySec) && envelopeExpirySec > 0
+          ? envelopeExpirySec * 1000
+          : 0;
+      if (expiresAtMs) {
+        item.expiresAt = expiresAtMs;
         if (item.expiresAt < Date.now()) continue;
       }
       items.push(item);
@@ -151,11 +160,19 @@ export async function fetchSettingsPins(privkeyHex, pubkeyHex) {
 }
 
 /** Set (or clear) whether one chat is pinned. Chains to the previous event. */
-export async function setChatPinned(privkeyHex, pubkeyHex, targetId, pinned, { existingItems } = {}) {
+export async function setChatPinned(
+  privkeyHex,
+  pubkeyHex,
+  targetId,
+  pinned,
+  { existingItems } = {},
+) {
   const cleanTarget = normalizePinTargetId(targetId);
   if (!cleanTarget) throw new Error("Choose a chat first.");
   const items =
-    existingItems || (await getSettingsCached(privkeyHex, pubkeyHex).catch(() => null))?.items || [];
+    existingItems ||
+    (await getSettingsCached(privkeyHex, pubkeyHex).catch(() => null))?.items ||
+    [];
   const existing = reduceSettingsPins(items).find((i) => i.targetId === cleanTarget);
 
   const now = Date.now();
@@ -179,7 +196,9 @@ export async function saveRelaysSetting(privkeyHex, pubkeyHex, relays, { existin
   const cleanRelays = normalizeRelayList(relays);
   if (!cleanRelays.length) throw new Error("Add at least one server first.");
   const items =
-    existingItems || (await getSettingsCached(privkeyHex, pubkeyHex).catch(() => null))?.items || [];
+    existingItems ||
+    (await getSettingsCached(privkeyHex, pubkeyHex).catch(() => null))?.items ||
+    [];
   const existing = latestRelaysBackup(items);
 
   const now = Date.now();
@@ -239,7 +258,11 @@ export async function renewExpiringSettings(privkeyHex, pubkeyHex, items, opts =
 
   const results = [];
   if (pins.length) {
-    const renewedPins = await renewStreamItems(pins, (item) => renewSettingsItem(privkeyHex, pubkeyHex, item), opts);
+    const renewedPins = await renewStreamItems(
+      pins,
+      (item) => renewSettingsItem(privkeyHex, pubkeyHex, item),
+      opts,
+    );
     results.push(...renewedPins);
   }
   if (relaysItem && relaysBackupDue(relaysItem, now)) {

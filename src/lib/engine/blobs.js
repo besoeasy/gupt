@@ -2,7 +2,7 @@
 // its content-addressed hash. The local cache is preferred; relays are
 // the fallback and get verified before caching.
 import { getBlobFromRelays, getBlobVerified, putBlobToRelay, sha256HexOfBytes } from "./core.js";
-import { deleteEngineBlob, evictEngineBlobs, getEngineBlob, putEngineBlob } from "../idb.js";
+import { deleteEngineBlob, getEngineBlob, putEngineBlob } from "../idb.js";
 
 function toBytes(value) {
   if (!value) return null;
@@ -20,7 +20,6 @@ export async function putBlob(bytes, { expiresAt = null } = {}) {
   if (!body?.byteLength) throw new Error("putBlob: empty bytes");
   const hash = await sha256HexOfBytes(body);
   await putEngineBlob(hash, body, { expiresAt });
-  void evictEngineBlobs().catch(() => {});
   return hash;
 }
 
@@ -36,7 +35,6 @@ export async function putVerifiedBlob(hash, bytes, { expiresAt = null } = {}) {
     throw err;
   }
   await putEngineBlob(key, body, { expiresAt });
-  void evictEngineBlobs().catch(() => {});
   return key;
 }
 
@@ -61,7 +59,6 @@ export async function getBlobBytes(hash, { relays = [], signal = null, onProgres
   const bytes = await getBlobFromRelays(relays, key, { signal, onProgress });
   if (!bytes) return null;
   await putEngineBlob(key, bytes, { expiresAt: null }).catch(() => {});
-  void evictEngineBlobs().catch(() => {});
   return bytes;
 }
 

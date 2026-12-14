@@ -3,7 +3,6 @@
 import {
   completeOutboxEvent,
   countLocalRawEvents,
-  evictEngineBlobs,
   getEngineBlob,
   getEngineCursor,
   getEngineWatermark,
@@ -244,7 +243,6 @@ export function createEngineStore({ blobs, log = () => {}, selfHex = null } = {}
 
     async putBlobBytes(hash, bytes, { expiresAt = null } = {}) {
       const stored = await putEngineBlob(hash, bytes, { expiresAt });
-      void evictEngineBlobs().catch(() => {});
       return stored;
     },
 

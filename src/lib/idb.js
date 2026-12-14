@@ -26,6 +26,7 @@ export {
   listOutboxEntries,
   listOutboxEvents,
   outboxQueueSize,
+  purgeDeadOutboxRows,
   queueOutboxEvent,
   recordOutboxRelayState,
   retryOutboxEvent,

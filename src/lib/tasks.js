@@ -112,8 +112,17 @@ async function decryptTaskEvents(privkeyHex, pubkeyHex, events) {
       item.eventId = event.id;
       Object.assign(item, repairDecrypted(item));
       const expiryTag = event.tags?.find((t) => t[0] === "expiration");
-      if (expiryTag) {
-        item.expiresAt = Number(expiryTag[1]) * 1000;
+      // Tagless legacy events still carry the signed expires_at; without
+      // this fallback such heads get no item.expiresAt, are never selected
+      // for renewal, and would silently vanish at envelope expiry.
+      const envelopeExpirySec = Number(event.expires_at);
+      const expiresAtMs = expiryTag
+        ? Number(expiryTag[1]) * 1000
+        : Number.isFinite(envelopeExpirySec) && envelopeExpirySec > 0
+          ? envelopeExpirySec * 1000
+          : 0;
+      if (expiresAtMs) {
+        item.expiresAt = expiresAtMs;
         if (item.expiresAt < Date.now()) continue;
       }
       items.push(item);

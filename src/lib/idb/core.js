@@ -767,11 +767,19 @@ function readCacheDbRegistry() {
   }
 }
 
-function writeCacheDbRegistry(names, currentName = APP_CACHE_DB_NAME) {
+function writeCacheDbRegistry(names, currentName = APP_CACHE_DB_NAME, { trim = true } = {}) {
   const ls = getLocalStorage();
   if (!ls) return;
   try {
-    ls.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify(trimCacheDbRegistry(names, currentName)));
+    // Untrimmed writes preserve names whose database deletion is still
+    // pending (blocked by another tab): trimming them away here would
+    // forget an orphaned full-size database forever on Firefox, where
+    // the registry is the only listing available.
+    const value = trim
+      ? trimCacheDbRegistry(names, currentName)
+      : [...new Set((Array.isArray(names) ? names : []).filter((n) => typeof n === "string" && n))];
+    if (currentName && !value.includes(currentName)) value.push(currentName);
+    ls.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify(value));
   } catch {
     // Registry is a Firefox fallback only; ignore quota errors.
   }
@@ -805,7 +813,9 @@ function rememberCacheDbName(name) {
   if (!name) return;
   const names = readCacheDbRegistry();
   if (names.includes(name)) return;
-  writeCacheDbRegistry([...names, name]);
+  // No trim here: getDb sweeps right after remembering, and trimming first
+  // could drop a stale name before anyone attempted to delete it.
+  writeCacheDbRegistry([...names, name], name, { trim: false });
 }
 
 /** Pure: every cache database name except the one this build uses. */
@@ -830,41 +840,49 @@ async function listCacheDbNames() {
 }
 
 /**
- * Best-effort delete: resolves either way. The cache is disposable, so a
- * blocked or refused deletion is not worth reporting or retrying — the database
- * costs disk until the browser evicts it, never data.
+ * Best-effort delete: resolves with whether the database is actually gone.
+ * A blocked delete (another tab still holds the database open) must stay
+ * visible as not-deleted — callers keep its registry entry so the next
+ * boot retries, instead of forgetting a full-size orphan database.
  */
 function deleteIdbByName(idb, name) {
   return new Promise((resolve) => {
     try {
       const req = idb.deleteDatabase(name);
-      req.onsuccess = () => resolve();
-      req.onerror = () => resolve();
-      req.onblocked = () => resolve();
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+      req.onblocked = () => resolve(false);
     } catch {
-      resolve();
+      resolve(false);
     }
   });
 }
 
 /**
  * Delete every `gupt_cache_*` database except the current one. Fire and forget:
- * the cache is disposable, so a database another tab still holds open is simply
- * left behind — it costs disk, never data. The registry is pruned either way,
- * which keeps it a list of names this build created rather than a to-do list.
+ * a database another tab still holds open cannot be deleted yet, so its name
+ * stays in the registry and the next boot retries — it costs disk until then,
+ * never data. Only names confirmed deleted leave the registry.
  */
 export async function sweepOldCacheDbs(currentName = APP_CACHE_DB_NAME) {
   const idb = getIdbFactory();
   if (!idb) return [];
   const stale = selectStaleCacheDbNames(await listCacheDbNames(), currentName);
   if (!stale.length) return [];
-  await Promise.all(stale.map((name) => deleteIdbByName(idb, name)));
-  const staleSet = new Set(stale);
-  writeCacheDbRegistry(
-    readCacheDbRegistry().filter((name) => !staleSet.has(name)),
-    currentName,
+  const outcomes = await Promise.all(
+    stale.map(async (name) => [name, await deleteIdbByName(idb, name)]),
   );
-  return stale;
+  const deleted = outcomes.filter(([, ok]) => ok).map(([name]) => name);
+  // Prune only databases that are actually gone. Blocked or failed deletes
+  // keep their registry entry (untrimmed) so the next boot retries them;
+  // Chromium also re-discovers them via indexedDB.databases().
+  const deletedSet = new Set(deleted);
+  writeCacheDbRegistry(
+    readCacheDbRegistry().filter((name) => !deletedSet.has(name)),
+    currentName,
+    { trim: false },
+  );
+  return deleted;
 }
 
 /** Delete every cache database this app created, including the current one. */
@@ -881,10 +899,16 @@ export async function deleteCacheDatabase() {
   targets.add(APP_CACHE_DB_NAME);
   const deleted = [];
   for (const name of targets) {
-    await deleteIdbByName(idb, name);
-    deleted.push(name);
+    // Only databases that are actually gone leave the registry; blocked
+    // ones stay listed so the next boot's sweep retries them.
+    if (await deleteIdbByName(idb, name)) deleted.push(name);
   }
-  writeCacheDbRegistry([]);
+  const deletedSet = new Set(deleted);
+  writeCacheDbRegistry(
+    readCacheDbRegistry().filter((name) => !deletedSet.has(name)),
+    APP_CACHE_DB_NAME,
+    { trim: false },
+  );
   if (pending.length) {
     await db.outbox.bulkPut(pending).catch(() => {});
   }
@@ -917,12 +941,13 @@ export async function deleteAllAppDatabases(extraNames = []) {
   } catch {
     // Firefox throws here; the registry plus extras still cover known names.
   }
-  const deleted = [...targets].filter(
+  const candidates = [...targets].filter(
     (name) =>
       name === APP_CACHE_DB_NAME || name.startsWith(CACHE_DB_PREFIX) || extras.includes(name),
   );
-  for (const name of deleted) {
-    await deleteIdbByName(idb, name);
+  const deleted = [];
+  for (const name of candidates) {
+    if (await deleteIdbByName(idb, name)) deleted.push(name);
   }
   return deleted;
 }

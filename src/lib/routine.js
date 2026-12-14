@@ -122,8 +122,17 @@ async function decryptRoutineEvents(privkeyHex, pubkeyHex, events) {
       if (!item?.id) continue;
       item.eventId = event.id;
       const expiryTag = event.tags?.find((t) => t[0] === "expiration");
-      if (expiryTag) {
-        item.expiresAt = Number(expiryTag[1]) * 1000;
+      // Tagless legacy events still carry the signed expires_at; without
+      // this fallback such heads get no item.expiresAt, are never selected
+      // for renewal, and would silently vanish at envelope expiry.
+      const envelopeExpirySec = Number(event.expires_at);
+      const expiresAtMs = expiryTag
+        ? Number(expiryTag[1]) * 1000
+        : Number.isFinite(envelopeExpirySec) && envelopeExpirySec > 0
+          ? envelopeExpirySec * 1000
+          : 0;
+      if (expiresAtMs) {
+        item.expiresAt = expiresAtMs;
         if (item.expiresAt < Date.now()) continue;
       }
       items.push(item);
@@ -172,7 +181,12 @@ function sanitizeTrackerFields(fields, existing = null) {
  * sweep (see renewExpiringRoutineDefinitions), so a goal set once
  * survives indefinitely; editing chains prevEventId like every vault item.
  */
-export async function saveRoutineTracker(privkeyHex, pubkeyHex, fields, { id, existingItems } = {}) {
+export async function saveRoutineTracker(
+  privkeyHex,
+  pubkeyHex,
+  fields,
+  { id, existingItems } = {},
+) {
   const items =
     existingItems || (await getRoutineCached(privkeyHex, pubkeyHex).catch(() => null))?.items || [];
   const { trackers } = splitRoutineItems(items);
@@ -236,7 +250,11 @@ export async function saveRoutineEntry(privkeyHex, pubkeyHex, rawEntry) {
  * Start is local-only (no event); Stop is the only write. `note` answers
  * the tracker's prompt (e.g. Food: "what are you eating?").
  */
-export async function finishRoutineSession(privkeyHex, pubkeyHex, { trackerId, startAt, endAt, note } = {}) {
+export async function finishRoutineSession(
+  privkeyHex,
+  pubkeyHex,
+  { trackerId, startAt, endAt, note } = {},
+) {
   const entry = normalizeRoutineSession({ trackerId, startAt, endAt, note });
   if (!entry) throw new Error("This session has no start time. Please start it again.");
   const now = Date.now();
@@ -304,7 +322,11 @@ export async function renewRoutineDefinition(privkeyHex, pubkeyHex, item) {
  */
 export async function renewExpiringRoutineDefinitions(privkeyHex, pubkeyHex, items, opts = {}) {
   const definitions = (items || []).filter((i) => i?.kind === "definition" && !i?.deleted);
-  return renewStreamItems(definitions, (item) => renewRoutineDefinition(privkeyHex, pubkeyHex, item), opts);
+  return renewStreamItems(
+    definitions,
+    (item) => renewRoutineDefinition(privkeyHex, pubkeyHex, item),
+    opts,
+  );
 }
 
 /** Local day start for a timestamp — re-exported for the view's convenience. */

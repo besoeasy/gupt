@@ -4,11 +4,12 @@ import {
   STAGED_UPLOAD_MAX_AGE_MS,
   createExpiry,
   db,
+  getMaxCacheAgeMs,
   normalizeOwner,
   now,
   toNumber,
 } from "./core.js";
-import { setOutboxOwner } from "./outbox.js";
+import { purgeDeadOutboxRows, setOutboxOwner } from "./outbox.js";
 import { getFresh, purgeExpiredEntriesForTable } from "./entries.js";
 
 let maintenanceStarted = false;
@@ -43,6 +44,35 @@ export async function purgeExpiredCache() {
   ]);
   await purgeExpiredEntriesForTable("engineBlobs").catch(() => {});
   await evictEngineBlobs().catch(() => {});
+  // syncCursors has no expiresAt (and no writers left); stale rows from
+  // older builds expire by inactivity on their updatedAt index.
+  const staleBefore = now() - getMaxCacheAgeMs();
+  await db.syncCursors
+    .where("updatedAt")
+    .belowOrEqual(staleBefore)
+    .delete()
+    .catch(() => {});
+  // meta cursor:/watermark: rows are keyed per relay and never pruned when
+  // a relay goes away; drop the ones idle past retention. db_owner stays.
+  const staleMetaKeys = [];
+  await db.meta
+    .each((row) => {
+      const key = String(row?.key || "");
+      const updatedAt = toNumber(row?.updatedAt, 0);
+      if (
+        updatedAt > 0 &&
+        updatedAt <= staleBefore &&
+        (key.startsWith("cursor:") || key.startsWith("watermark:"))
+      ) {
+        staleMetaKeys.push(key);
+      }
+    })
+    .catch(() => {});
+  if (staleMetaKeys.length) {
+    await db.meta.bulkDelete(staleMetaKeys).catch(() => {});
+  }
+  // Dead outbox rows (envelope-expired ghosts, aged terminal failures).
+  await purgeDeadOutboxRows().catch(() => {});
 }
 
 const PURGE_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -51,8 +81,22 @@ function mediaRowSize(row) {
   return Math.max(0, Number(row?.size) || 0, row?.buf?.byteLength || 0, row?.buf?.length || 0);
 }
 
-/** Trim media + engine blobs together to CACHE_BUDGET_BYTES, oldest first. */
+let evictionInFlight = null;
+
+/**
+ * Trim media + engine blobs together to CACHE_BUDGET_BYTES, oldest first.
+ * Every blob put fires this; concurrent puts (multi-part downloads) share
+ * one in-flight scan instead of each loading both stores whole.
+ */
 export async function evictCacheLru() {
+  if (evictionInFlight) return evictionInFlight;
+  evictionInFlight = evictCacheLruNow().finally(() => {
+    evictionInFlight = null;
+  });
+  return evictionInFlight;
+}
+
+async function evictCacheLruNow() {
   const [mediaRows, blobRows] = await Promise.all([
     db.mediaCache.toArray().catch(() => []),
     db.engineBlobs.toArray().catch(() => []),
@@ -96,7 +140,13 @@ export async function putEngineBlob(hash, buf, { expiresAt = null } = {}) {
     buf: bytes,
     size: bytes.byteLength,
     createdAt: touchedAt,
-    expiresAt: Number.isFinite(expiresAt) ? expiresAt : null,
+    // Expiry is ms since epoch. A null expiry never enters the expiresAt
+    // index (invalid key), so the TTL purge could never see the row and
+    // blobs lived forever; default to the retention window instead.
+    // (Legacy null rows are reclaimed by the computed-expiry sweep in
+    // purgeExpiredEntriesForTable.)
+    expiresAt:
+      Number.isFinite(expiresAt) && expiresAt > 0 ? expiresAt : createExpiry(touchedAt).expiresAt,
     lastAccessedAt: touchedAt,
   });
 
