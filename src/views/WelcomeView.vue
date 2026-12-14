@@ -160,18 +160,12 @@ async function submit() {
       <header class="welcome__header">
         <span class="welcome__brand" role="img" aria-label="GUPT">
           <svg class="welcome__brand-svg" viewBox="0 0 32 32" aria-hidden="true">
-            <defs>
-              <linearGradient id="welcome-accent" x1="6" x2="26" y1="6" y2="26" gradientUnits="userSpaceOnUse">
-                <stop stop-color="var(--app-warning)" />
-                <stop offset="1" stop-color="var(--app-accent-heart)" />
-              </linearGradient>
-            </defs>
             <rect width="32" height="32" rx="7" fill="var(--app-text)" />
-            <path
-              d="M16 5.5c-5.8 0-10.5 4.7-10.5 10.5s4.7 10.5 10.5 10.5c3.1 0 5.9-1.3 7.9-3.4V18.7h-4.5v-4.3h9.1v9.7C26.1 27 21.3 29 16 29c-7.2 0-13-5.8-13-13S8.8 3 16 3c3.8 0 7.2 1.6 9.7 4.1l-2.9 2.8C21 7.5 18.6 5.5 16 5.5Z"
-              fill="url(#welcome-accent)"
-            />
-            <circle cx="23" cy="9" r="1.8" fill="var(--app-bg)" fill-opacity="0.92" />
+            <g transform="translate(2 2) scale(0.875)">
+              <path d="M16 9.66 A7.5 7.5 0 0 1 16 22.34 A7.5 7.5 0 0 1 16 9.66 Z" fill="var(--app-primary)" />
+              <circle cx="12" cy="16" r="7.5" fill="none" stroke="var(--app-bg)" stroke-width="3" />
+              <circle cx="20" cy="16" r="7.5" fill="none" stroke="var(--app-bg)" stroke-width="3" />
+            </g>
           </svg>
         </span>
         <p class="welcome__eyebrow">Private messaging</p>
