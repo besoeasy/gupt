@@ -383,6 +383,17 @@ export async function isCurrent(pubkeyHex) {
  * apart from expiry. Clears the record first (so a blocked database delete can
  * never leave a usable key behind) and then drops the database itself.
  */
+/** Close the cached vault connection (factory reset deletes the database). */
+export async function closeVault() {
+  const db = await openDb().catch(() => null);
+  dbPromise = null;
+  try {
+    db?.close();
+  } catch {
+    // Already closed.
+  }
+}
+
 export async function forget() {
   lastTouchAt = 0;
   activeTtlMs = VAULT_TTL_MS;

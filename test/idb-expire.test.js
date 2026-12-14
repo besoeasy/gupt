@@ -28,9 +28,10 @@ const {
   getStoredProfile,
   setOutboxOwner,
   clearOutboxQueue,
+  ensureDbOwner,
   sweepOldCacheDbs,
 } = await import("../src/lib/idb.js");
-const { db } = await import("../src/lib/idb/core.js");
+const { db, setDbOwnerPubkey } = await import("../src/lib/idb/core.js");
 
 const CURRENT = `gupt_cache_${SCHEMA_FINGERPRINT}`;
 const OLD_A = "gupt_cache_1a2b3c4d";
@@ -226,32 +227,118 @@ test("purge drops idle cursor/watermark meta rows and stale syncCursors", async 
   await db.meta.delete("watermark:engine:wm:owner:https://live.example:inbound");
 });
 
-test("sweep keeps registry entries for blocked deletes and retries them next boot", async () => {
+test("a cold-start account switch cannot inherit the previous owner's outbox", async () => {
+  const ownerA = "a".repeat(64);
+  const ownerB = "b".repeat(64);
+  await db.meta.put({ key: "db_owner", pubkey: ownerA, createdAt: Date.now() });
+  await db.outbox.put({
+    id: "leak-1",
+    event: { id: "leak-1", pubkey: ownerA, kind: 1, created_at: 1_800_000_000, content: "secret" },
+    origin: "dm",
+    attempts: 0,
+    nextDue: 0,
+    createdAt: Date.now(),
+  });
+  // Simulate a fresh page load: the in-memory owner is forgotten, only the
+  // persisted stamp knows the queue belonged to someone else.
+  setDbOwnerPubkey(null);
+  await ensureDbOwner(ownerB);
+  assert.equal(await db.outbox.get("leak-1"), null, "previous owner's queued event is dropped");
+  assert.equal((await db.meta.get("db_owner"))?.pubkey, ownerB);
+
+  // Same-owner re-login keeps its unsent queue (durability).
+  await db.outbox.put({
+    id: "keep-1",
+    event: { id: "keep-1", pubkey: ownerB, kind: 1, created_at: 1_800_000_000, content: "mine" },
+    origin: "dm",
+    attempts: 0,
+    nextDue: 0,
+    createdAt: Date.now(),
+  });
+  setDbOwnerPubkey(null);
+  await ensureDbOwner(ownerB, { wipe: true });
+  assert.ok(await db.outbox.get("keep-1"), "same owner's unsent queue survives re-login");
+  await clearOutboxQueue();
+});
+
+test("raw event expiry is clamped and NaN tags fall back instead of living forever", async () => {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const farFutureId = "5".repeat(64);
+  await putRawEvent(
+    {
+      id: farFutureId,
+      pubkey: "aa",
+      kind: 1,
+      created_at: nowSec,
+      expires_at: nowSec + 10 * 365 * 24 * 60 * 60,
+      tags: [],
+      data: {},
+    },
+    "dm",
+  );
+  const farFuture = await db.rawEvents.get(farFutureId);
+  assert.ok(
+    farFuture.expiresAt <= Date.now() + 400 * 24 * 60 * 60 * 1000 + 5000,
+    "signer far-future expiry is clamped to the 400d ceiling",
+  );
+
+  const nanTagId = "4".repeat(64);
+  await putRawEvent(
+    {
+      id: nanTagId,
+      pubkey: "aa",
+      kind: 1,
+      created_at: nowSec,
+      tags: [["expiration", "not-a-number"]],
+      data: {},
+    },
+    "dm",
+  );
+  const nanTag = await db.rawEvents.get(nanTagId);
+  assert.ok(Number.isFinite(nanTag.expiresAt), "NaN expiration tag falls back to a finite expiry");
+  assert.equal(nanTag.expiresAt, nowSec * 1000 + 100 * 24 * 60 * 60 * 1000);
+  await db.rawEvents.delete(farFutureId);
+  await db.rawEvents.delete(nanTagId);
+  await db.outbox.delete(farFutureId).catch(() => {});
+  await db.outbox.delete(nanTagId).catch(() => {});
+});
+
+test("sweep waits out briefly-blocked deletes and keeps failed ones registered", async () => {
   localStorage.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify([OLD_A, CURRENT]));
 
-  let finish = "onblocked";
+  let behavior = "blocked-then-success";
   globalThis.indexedDB = {
     async databases() {
       return [{ name: OLD_A }, { name: CURRENT }];
     },
     deleteDatabase() {
       const req = {};
-      queueMicrotask(() => req[finish]?.());
+      if (behavior === "blocked-then-success") {
+        queueMicrotask(() => req.onblocked?.());
+        setTimeout(() => req.onsuccess?.(), 10);
+      } else {
+        queueMicrotask(() => req[behavior]?.());
+      }
       return req;
     },
   };
-  assert.deepEqual(await sweepOldCacheDbs(CURRENT), [], "a blocked delete reports nothing deleted");
+  assert.deepEqual(
+    await sweepOldCacheDbs(CURRENT),
+    [OLD_A],
+    "a briefly-blocked delete completes when the holder lets go",
+  );
+  assert.deepEqual(JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)), [CURRENT]);
+
+  localStorage.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify([OLD_A, CURRENT]));
+  behavior = "onerror";
+  assert.deepEqual(await sweepOldCacheDbs(CURRENT), [], "a failed delete never rejects");
   assert.deepEqual(
     JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)),
     [OLD_A, CURRENT],
-    "the blocked name stays registered instead of being forgotten",
+    "the failed name stays registered instead of being forgotten",
   );
 
-  finish = "onerror";
-  assert.deepEqual(await sweepOldCacheDbs(CURRENT), [], "a failed delete never rejects");
-  assert.deepEqual(JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)), [OLD_A, CURRENT]);
-
-  finish = "onsuccess";
+  behavior = "onsuccess";
   assert.deepEqual(
     await sweepOldCacheDbs(CURRENT),
     [OLD_A],

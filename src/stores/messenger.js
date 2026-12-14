@@ -133,6 +133,22 @@ function handleCacheBroadcast(event) {
         groupMeta[event.groupId] = { ...groupMeta[event.groupId], unreadCount: 0 };
       }
       break;
+    case "wipe":
+      // Another tab switched accounts and wiped the shared cache DB.
+      // Stop writing as the old owner, then reload once the other tab has
+      // had a moment to finish saving the new vault record.
+      void (async () => {
+        try {
+          const { stopEngineBridge } = await import("@/lib/engine/bridge");
+          stopEngineBridge?.();
+        } catch {}
+        try {
+          const { useRabtaSyncStore } = await import("@/stores/rabtaSync");
+          useRabtaSyncStore()?.stopWorker?.();
+        } catch {}
+        setTimeout(() => window.location.reload(), 1500);
+      })();
+      break;
     default:
       break;
   }

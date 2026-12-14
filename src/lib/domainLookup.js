@@ -10,6 +10,9 @@ const RESOLVERS = [
 
 const DNS_CACHE_PREFIX = "gupt_domain_cache:";
 const PIN_STORE_KEY = "gupt_domain_pins";
+const PIN_MAX_ENTRIES = 200;
+const DOMAIN_CACHE_MAX_KEYS = 200;
+const DOMAIN_CACHE_STALE_MS = 30 * 24 * 60 * 60 * 1000;
 const LOOKUP_TIMEOUT_MS = 5000;
 const MAX_TTL_MS = 10 * 60 * 1000;
 const MIN_TTL_MS = 60 * 1000;
@@ -124,6 +127,14 @@ export function pinDomain(domain, pubkey) {
   } else {
     pins[normalized] = { pubkey, firstAt: Date.now(), lastSeenAt: Date.now() };
   }
+  // Bound the pin store: least-recently-seen domains evict first.
+  const pinKeys = Object.keys(pins);
+  if (pinKeys.length > PIN_MAX_ENTRIES) {
+    pinKeys.sort((a, b) => (Number(pins[a]?.lastSeenAt) || 0) - (Number(pins[b]?.lastSeenAt) || 0));
+    for (const stale of pinKeys.slice(0, pinKeys.length - PIN_MAX_ENTRIES)) {
+      delete pins[stale];
+    }
+  }
   writePins(pins);
 }
 
@@ -146,8 +157,44 @@ function readCache(domain) {
 function writeCache(domain, entry) {
   try {
     localStorage.setItem(DNS_CACHE_PREFIX + domain, JSON.stringify(entry));
+    pruneDomainCache();
   } catch {
     // storage full — ignore
+  }
+}
+
+// Expired entries are kept briefly as a stale fallback for resolver
+// outages, but per-domain keys otherwise accumulate forever. Drop entries
+// untouched past the stale window, then cap the total key count.
+function pruneDomainCache() {
+  try {
+    const now = Date.now();
+    const entries = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(DNS_CACHE_PREFIX)) continue;
+      let ts = 0;
+      try {
+        ts = Number(JSON.parse(localStorage.getItem(key) || "null")?.ts) || 0;
+      } catch {}
+      entries.push({ key, ts });
+    }
+    const kept = [];
+    for (const entry of entries) {
+      if (entry.ts > 0 && entry.ts < now - DOMAIN_CACHE_STALE_MS) {
+        localStorage.removeItem(entry.key);
+      } else {
+        kept.push(entry);
+      }
+    }
+    if (kept.length > DOMAIN_CACHE_MAX_KEYS) {
+      kept.sort((a, b) => a.ts - b.ts);
+      for (const stale of kept.slice(0, kept.length - DOMAIN_CACHE_MAX_KEYS)) {
+        localStorage.removeItem(stale.key);
+      }
+    }
+  } catch {
+    // storage unavailable — ignore
   }
 }
 

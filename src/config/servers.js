@@ -3,6 +3,7 @@ export const DEFAULT_RELAYS = Object.freeze(["https://rabta.gupt.app", "https://
 export const RABTA_DOCKER_IMAGE = "ghcr.io/besoeasy/rabta:latest";
 
 const USER_RELAYS_STORAGE_KEY = "gupt_configured_relays";
+export const MAX_CONFIGURED_RELAYS = 100;
 
 export const DEFAULT_ICE_SERVERS = Object.freeze([
   Object.freeze({
@@ -71,11 +72,12 @@ export function normalizeRelayUrl(relay) {
 
 export function readConfiguredRelays() {
   const relays = readStoredList(USER_RELAYS_STORAGE_KEY, DEFAULT_RELAYS, normalizeRelayUrl);
-  return relays.length ? relays : [...DEFAULT_RELAYS];
+  return (relays.length ? relays : [...DEFAULT_RELAYS]).slice(0, MAX_CONFIGURED_RELAYS);
 }
 
 export function saveConfiguredRelays(relays) {
-  const saved = writeStoredList(USER_RELAYS_STORAGE_KEY, relays, normalizeRelayUrl);
+  const capped = (Array.isArray(relays) ? relays : []).slice(0, MAX_CONFIGURED_RELAYS);
+  const saved = writeStoredList(USER_RELAYS_STORAGE_KEY, capped, normalizeRelayUrl);
   // One write door for the relay list: let the engine re-read its config and
   // reactive readers (navbar nudge, Settings panel) update without a reload.
   if (typeof window !== "undefined") {

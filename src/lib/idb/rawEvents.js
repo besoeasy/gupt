@@ -54,6 +54,7 @@ export async function putRawEvent(event, origin, denorm = {}) {
   if (!event?.id) return;
   const createdAt = toNumber(event.created_at, 0) * 1000;
   const expiryTag = event.tags?.find((t) => t[0] === "expiration");
+  const tagExpirySec = expiryTag ? Number(expiryTag[1]) : NaN;
   const envelopeExpirySec = Number(event.expires_at);
 
   // Local retention follows the relay's own expiry for the event: relays
@@ -63,14 +64,19 @@ export async function putRawEvent(event, origin, denorm = {}) {
   // (100d live items, 200d tombstones) and renewal republishes heads
   // well before either passes, so aligning locally is lossless for
   // well-formed events; tagless fallbacks land on created+retention.
+  // The candidate is then clamped to now + 4x retention: expires_at and
+  // created_at are signer-controlled, and an unclamped far-future date
+  // (or a NaN tag) would make the row purge-immortal. 4x retention (400d)
+  // equals the protocol max TTL, so well-formed events are unaffected.
   let expiresAt;
   if (Number.isFinite(envelopeExpirySec) && envelopeExpirySec > 0) {
     expiresAt = envelopeExpirySec * 1000;
-  } else if (expiryTag) {
-    expiresAt = Number(expiryTag[1]) * 1000;
+  } else if (Number.isFinite(tagExpirySec) && tagExpirySec > 0) {
+    expiresAt = tagExpirySec * 1000;
   } else {
     expiresAt = createdAt + readConfiguredRetentionMs();
   }
+  expiresAt = Math.min(expiresAt, now() + readConfiguredRetentionMs() * 4);
 
   const existing = await db.rawEvents.get(event.id).catch(() => null);
 

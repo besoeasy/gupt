@@ -8,6 +8,10 @@ import { VAULT_DB_NAME } from "./keyVault.js";
  */
 async function stopBackgroundWork() {
   try {
+    const { closeVault } = await import("./keyVault.js");
+    await closeVault();
+  } catch {}
+  try {
     const { messenger } = await import("@/stores/messenger");
     messenger?.stop?.();
   } catch {}

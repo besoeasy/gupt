@@ -12,6 +12,7 @@ import { readStoredMap, writeStoredMap } from "./storedMap.js";
 
 export const CHAT_TIMER_EVENT_TYPE = "chat-timer";
 export const CHAT_TIMER_STORAGE_KEY = "gupt_chat_timers_v1";
+export const CHAT_TIMER_MAX_ROOMS = 200;
 export const CHAT_TIMER_MIN_SEC = 60;
 export const CHAT_TIMER_DEFAULT_SEC = RETENTION_DAYS * 24 * 60 * 60;
 
@@ -107,6 +108,15 @@ export function writeStoredChatTimer(roomId, setting) {
     updatedAt: Number(setting.updatedAt || 0),
     eventId: String(setting.eventId || ""),
   };
+  // Bound the map: one entry per room ever timed, least-recently-updated
+  // evicted first (the setting itself also lives on relays as an event).
+  const ids = Object.keys(store);
+  if (ids.length > CHAT_TIMER_MAX_ROOMS) {
+    ids.sort((a, b) => (Number(store[a]?.updatedAt) || 0) - (Number(store[b]?.updatedAt) || 0));
+    for (const stale of ids.slice(0, ids.length - CHAT_TIMER_MAX_ROOMS)) {
+      delete store[stale];
+    }
+  }
   writeStore(store);
 }
 

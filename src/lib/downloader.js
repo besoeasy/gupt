@@ -177,7 +177,7 @@ export async function fetchBlobChunk(
         Number.isFinite(maxBytes) && maxBytes > 0
           ? Math.floor(maxBytes)
           : totalExpected > 0
-            ? totalExpected
+            ? Math.min(totalExpected, BLOB_DOWNLOAD_FALLBACK_MAX_BYTES)
             : BLOB_DOWNLOAD_FALLBACK_MAX_BYTES;
       let bodyBytes;
 
