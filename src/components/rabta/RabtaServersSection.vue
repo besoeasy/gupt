@@ -22,9 +22,10 @@ function handleAddServer() {
 
   isAdding.value = true;
   try {
+    // addServer posts the new relay list; the worker audits a changed
+    // mesh immediately on config, so no second manual sync is queued.
     rabtaSync.addServer(url);
     newServerUrl.value = "";
-    rabtaSync.triggerSyncNow();
   } catch (err) {
     addError.value = err?.message || "Failed to add server";
   } finally {
