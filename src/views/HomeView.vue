@@ -270,8 +270,6 @@ function rowDelay(groupIndex, itemIndex) {
           :sync-state="syncState"
           :sync-status-label="syncStatusLabel"
           :sync-summary="syncSummary"
-          :online-count="rabtaSync.onlineServers"
-          :total-count="rabtaSync.totalServers"
         />
       </div>
     </div>
