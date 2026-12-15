@@ -311,10 +311,10 @@ onMounted(() => {
   flex-direction: column;
   gap: 20px;
   padding: 20px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  box-shadow: var(--app-shadow);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   animation: rise-in 320ms var(--app-ease-standard) backwards;
 }
 .note-card__top {
@@ -421,8 +421,10 @@ onMounted(() => {
 }
 .note-card {
   gap: var(--app-space-4);
-  padding: var(--app-space-5);
-  border-radius: var(--app-radius-md);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
@@ -439,7 +441,7 @@ onMounted(() => {
     padding: var(--app-space-6);
   }
   .note-card {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
