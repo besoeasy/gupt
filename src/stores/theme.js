@@ -8,7 +8,7 @@ const isDark = ref(
 let themeTransitionTimer = 0;
 
 function syncThemeColor(dark) {
-  const color = dark ? "#000000" : "#ffffff";
+  const color = dark ? "#0b100e" : "#f6f3ea";
   const metas = document.querySelectorAll('meta[name="theme-color"]');
   if (metas.length === 0) {
     const meta = document.createElement("meta");

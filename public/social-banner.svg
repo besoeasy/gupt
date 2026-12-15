@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
   <title id="title">GUPT — No phone number. No email. No account.</title>
-  <desc id="desc">GUPT wordmark on black, with the line: No phone number, no email, no account.</desc>
+  <desc id="desc">GUPT wordmark on pine-black, with the line: No phone number, no email, no account.</desc>
 
-  <rect width="1200" height="630" fill="#000000" />
+  <rect width="1200" height="630" fill="#0b100e" />
 
-  <text x="600" y="342" text-anchor="middle" fill="#ededed" font-size="176" font-weight="800" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" letter-spacing="-8">GUPT</text>
+  <text x="600" y="342" text-anchor="middle" fill="#ece8dd" font-size="176" font-weight="800" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" letter-spacing="-8">GUPT</text>
 
-  <text x="600" y="408" text-anchor="middle" fill="#8a8a8a" font-size="19" font-weight="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="4.2">NO PHONE NUMBER · NO EMAIL · NO ACCOUNT</text>
+  <text x="600" y="408" text-anchor="middle" fill="#b7b4a8" font-size="19" font-weight="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="4.2">NO PHONE NUMBER · NO EMAIL · NO ACCOUNT</text>
 
-  <text x="600" y="580" text-anchor="middle" fill="#6f6f6f" font-size="13" font-weight="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="3.9">gupt.app</text>
+  <text x="600" y="580" text-anchor="middle" fill="#9a988c" font-size="13" font-weight="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="3.9">gupt.app</text>
 </svg>
