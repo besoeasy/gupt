@@ -284,7 +284,8 @@ function editMessage() {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 1rem;
+  padding: var(--app-space-4) var(--app-space-4)
+    calc(var(--app-space-4) + env(safe-area-inset-bottom, 0px));
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   background-color: color-mix(in oklab,var(--app-bg) 80%,transparent);
@@ -298,7 +299,7 @@ function editMessage() {
   border-width: 1px;
   border-color: var(--app-surface-raised);
   background-color: var(--app-bg-soft);
-  padding: 1.25rem;
+  padding: var(--app-space-5);
   color: var(--app-text);
   box-shadow: var(--app-shadow);
 }
@@ -306,6 +307,7 @@ function editMessage() {
 @media (min-width: 40rem) {
   .chat-message-bubble__info-overlay {
     align-items: center;
+    padding: var(--app-gutter);
   }
 }
 

@@ -209,8 +209,8 @@ function download() {
 
 .chat-message-bubble__lightbox-actions {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: calc(var(--app-space-4) + env(safe-area-inset-top, 0px));
+  right: var(--app-gutter);
   z-index: 10;
   display: flex;
   align-items: center;

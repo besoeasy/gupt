@@ -99,7 +99,7 @@ const callStore = useCallStore();
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--app-space-4);
+  padding: var(--app-gutter);
   background: color-mix(in oklab, #000 58%, transparent);
   backdrop-filter: blur(3px);
 }

@@ -1343,7 +1343,7 @@ function entryTime(entry) {
 
 .activities-sheet {
   position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center;
-  background: color-mix(in oklab, var(--app-bg) 70%, transparent); padding: var(--app-space-3);
+  background: color-mix(in oklab, var(--app-bg) 70%, transparent); padding: var(--app-space-3) var(--app-space-3) calc(var(--app-space-3) + env(safe-area-inset-bottom, 0px));
   animation: activities-fade 200ms var(--app-ease-standard) both;
 }
 .activities-sheet__panel {
@@ -1352,7 +1352,7 @@ function entryTime(entry) {
   background: var(--app-surface); color: var(--app-text);
   animation: activities-sheet-in 320ms var(--app-ease-spring) both;
 }
-@media (min-width: 40rem) { .activities-sheet { align-items: center; } }
+@media (min-width: 40rem) { .activities-sheet { align-items: center; padding: var(--app-gutter); } }
 .activities-sheet__head { display: flex; align-items: center; justify-content: space-between; }
 .activities-sheet__head h2 { margin: 0; font-size: var(--app-text-heading); font-weight: 600; }
 .activities-sheet__field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }

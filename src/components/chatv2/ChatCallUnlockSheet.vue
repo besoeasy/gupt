@@ -128,7 +128,8 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   gap: var(--app-space-4);
   width: 100%;
   max-width: 25rem;
-  padding: var(--app-space-4) var(--app-space-5) var(--app-space-5);
+  padding: var(--app-space-4) var(--app-space-5)
+    calc(var(--app-space-5) + env(safe-area-inset-bottom, 0px));
   border: 1px solid var(--app-border);
   border-bottom: 0;
   border-radius: var(--app-radius-lg) var(--app-radius-lg) 0 0;
@@ -348,7 +349,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 @media (min-width: 40rem) {
   .unlock {
     align-items: center;
-    padding: var(--app-space-4);
+    padding: var(--app-gutter);
   }
 
   .unlock__panel {
