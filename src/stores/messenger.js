@@ -48,6 +48,7 @@ import {
   setChatTimer,
   syncChatTimersFromSettings,
 } from "@/lib/messenger/chatTimers.js";
+import { loadAndApplyPrefsSetting } from "@/lib/prefsSettingsSync.js";
 import { expireMessagesNow, startExpirySweep, stopExpirySweep } from "@/lib/messenger/expiry.js";
 import {
   hydrateGroup,
@@ -299,6 +300,7 @@ async function start(identity) {
     await reconcileEngineRows(identity);
     await hydrateInbox();
     await syncChatTimersFromSettings(identity).catch(() => {});
+    void loadAndApplyPrefsSetting(identity, { fetch: true }).catch(() => {});
     startExpirySweep();
     startCallSignalSubscription(identity);
     startDirectMessageSubscription(identity);
@@ -344,6 +346,7 @@ async function ingestEngineRows(identity, rows, { silent = false } = {}) {
 
   if (hasSettings) {
     tasks.push(syncChatTimersFromSettings(identity).catch(() => {}));
+    tasks.push(loadAndApplyPrefsSetting(identity).catch(() => {}));
   }
 
   if (groupRows.length) {

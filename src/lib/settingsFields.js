@@ -5,6 +5,7 @@ export const SETTINGS_TAG = "gupt_setting";
 export const SETTINGS_PIN_KEY = "pins";
 export const SETTINGS_RELAYS_KEY = "relays";
 export const SETTINGS_TIMER_KEY = "timer";
+export const SETTINGS_PREFS_KEY = "prefs";
 
 /** How often a relays backup re-saves itself even without changes. */
 export const RELAYS_BACKUP_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -90,6 +91,32 @@ export function reduceSettingsTimers(items) {
   return [...byTarget.values()];
 }
 
+/** Normalize one decrypted app-prefs payload (theme + sound). */
+export function normalizeSettingsPrefs(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const theme = raw.theme === "light" || raw.theme === "dark" ? raw.theme : null;
+  const soundEnabled = typeof raw.soundEnabled === "boolean" ? raw.soundEnabled : null;
+  if (!theme && soundEnabled === null) return null;
+  return {
+    key: SETTINGS_PREFS_KEY,
+    theme,
+    soundEnabled,
+    deleted: raw.deleted === true,
+    createdAt: finiteOr(raw.createdAt, 0) || null,
+    updatedAt: finiteOr(raw.updatedAt, 0) || 0,
+    prevEventId: raw.prevEventId ? String(raw.prevEventId) : null,
+  };
+}
+
+/** Newest live prefs item, or null when none/empty. */
+export function latestSettingsPrefs(items) {
+  const prefs = (items || []).filter((i) => i?.key === SETTINGS_PREFS_KEY && !i.deleted);
+  if (!prefs.length) return null;
+  return prefs.reduce((best, item) =>
+    (item.updatedAt || 0) >= (best.updatedAt || 0) ? item : best,
+  );
+}
+
 /** Normalize a relay URL list for the backup payload (max 32 entries). */
 export function normalizeRelayList(values) {
   const seen = new Set();
@@ -148,5 +175,6 @@ export function splitSettingsItems(items) {
     pins: reduceSettingsPins(list),
     relays: latestRelaysBackup(list),
     timers: reduceSettingsTimers(list),
+    prefs: latestSettingsPrefs(list),
   };
 }

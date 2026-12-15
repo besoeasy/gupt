@@ -59,5 +59,10 @@ export const useThemeStore = defineStore("theme", () => {
     isDark.value = !isDark.value;
   }
 
-  return { isDark, toggle };
+  /** Apply a synced value (settings stream); localStorage stays the boot cache. */
+  function setDark(dark) {
+    isDark.value = Boolean(dark);
+  }
+
+  return { isDark, toggle, setDark };
 });
