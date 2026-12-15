@@ -529,7 +529,8 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  padding: var(--app-space-4) var(--app-space-5);
+  padding: var(--app-space-4) var(--app-space-5)
+    calc(var(--app-space-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .donation-qr__btn {
@@ -574,7 +575,7 @@ onBeforeUnmount(() => {
 @media (min-width: 40rem) {
   .donation-qr {
     align-items: center;
-    padding: var(--app-space-4);
+    padding: var(--app-gutter);
   }
 
   .donation-qr__panel {

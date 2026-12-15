@@ -130,11 +130,14 @@ const emit = defineEmits(["confirm", "cancel"]);
   height: 13px;
 }
 
+/* A bottom sheet on phones, so the last row carries the home-indicator
+   inset; centred above 40rem the inset resolves to 0 and changes nothing. */
 .confirm__actions {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  padding: var(--app-space-4) var(--app-space-5);
+  padding: var(--app-space-4) var(--app-space-5)
+    calc(var(--app-space-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .confirm__btn {
@@ -185,7 +188,7 @@ const emit = defineEmits(["confirm", "cancel"]);
 @media (min-width: 40rem) {
   .confirm {
     align-items: center;
-    padding: var(--app-space-4);
+    padding: var(--app-gutter);
   }
 
   .confirm__panel {

@@ -1069,7 +1069,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 12vh var(--app-space-4) var(--app-space-4);
+  padding: 12vh var(--app-gutter) var(--app-gutter);
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(6px);
   animation: palette-fade 160ms var(--app-ease-standard) both;
@@ -1093,7 +1093,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: var(--app-space-3) var(--app-space-4);
   border-bottom: 1px solid var(--app-border);
 }
 
@@ -1172,7 +1172,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
 
 .home-palette__empty {
   margin: 0;
-  padding: 18px 16px;
+  padding: var(--app-space-4);
   font-size: var(--app-text-body);
   color: var(--app-muted);
 }

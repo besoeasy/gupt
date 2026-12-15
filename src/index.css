@@ -455,8 +455,10 @@
   /* Every routed view caps its column here, aligned with the navbar. */
   --app-content-max: 72rem;
   /* One horizontal rhythm for every routed column, the navbar, the chat
-     panes and the route skeleton: 16px on phones, 24px from 40rem, 32px
-     from 64rem. Media queries below widen it in step with the column. */
+     panes, the route skeleton and the full-width overlays: 16px on phones,
+     24px from 40rem, 32px from 64rem. Media queries below widen it in step
+     with the column. Bottom sheets add the home-indicator inset to their
+     last row from env(safe-area-inset-bottom). */
   --app-gutter: var(--app-space-4);
   --app-focus-ring: 0 0 0 2px color-mix(in srgb, var(--app-primary) 55%, transparent);
   --app-glow-amber: 0 0 7px color-mix(in srgb, var(--app-warning) 55%, transparent);

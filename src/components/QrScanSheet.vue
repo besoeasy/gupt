@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) var(--app-gutter) 0;
 }
 
 .qr-scan__eyebrow {
@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 12px;
   margin-top: auto;
-  padding: 18px 20px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  padding: 18px var(--app-gutter) calc(env(safe-area-inset-bottom, 0px) + 18px);
   background: linear-gradient(180deg, transparent, var(--scan-scrim-strong) 32%);
 }
 
