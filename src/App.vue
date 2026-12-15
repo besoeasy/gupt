@@ -255,8 +255,12 @@ watch(
   overflow: hidden;
 }
 
+/* Flow routes scroll inside the main column, so the shell owns the viewport
+   height and the column below it does the scrolling. A `min-height` here
+   would let the page outgrow the column and gain a phantom scrollbar. */
 .app-shell--flow {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .app-shell__body {
@@ -283,14 +287,20 @@ watch(
   overflow-y: auto;
 }
 
+/* A flow view fills the column when its content is short and grows past it
+   when it is not. A fixed `height` would pin the box to one screen and push
+   each page's bottom padding out of reach on long pages. */
 .app-shell__view {
   position: relative;
   isolation: isolate;
-  height: 100%;
+  height: auto;
+  min-height: 100%;
   will-change: transform;
 }
 
 .app-shell--full .app-shell__view {
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 

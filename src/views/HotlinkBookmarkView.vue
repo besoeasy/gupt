@@ -232,7 +232,6 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100dvh;
   padding: var(--app-space-6) var(--app-gutter);
   background: var(--app-bg);
   color: var(--app-text);

@@ -299,7 +299,6 @@ onMounted(loadPost);
 <style scoped>
 /* Ledger pass: the post page is a sheet, its thread a ruled ledger. */
 .feed-detail {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

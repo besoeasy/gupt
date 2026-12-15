@@ -989,7 +989,6 @@ function entryTime(entry) {
 
 <style scoped>
 .activities-view {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

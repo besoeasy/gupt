@@ -404,7 +404,6 @@ onMounted(() => {
 /* Ledger pass: one bookmark sheet with a favicon register and mono controls. */
 
 .bookmark-page {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

@@ -282,7 +282,6 @@ async function confirmDelete() {
 /* Ledger pass: tasks are a ruled list with a check column. */
 
 .tasks-view {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

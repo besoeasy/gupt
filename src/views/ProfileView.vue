@@ -186,7 +186,6 @@ async function openDm() {
 .profile-view {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

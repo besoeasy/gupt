@@ -233,7 +233,6 @@ async function confirmDelete() {
 /* Ledger pass: contacts are a ruled address sheet. */
 
 .contacts {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

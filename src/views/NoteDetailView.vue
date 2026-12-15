@@ -273,7 +273,6 @@ onMounted(() => {
 
 <style scoped>
 .note-page {
-  min-height: 100dvh;
   padding-bottom: 64px;
   overflow-x: hidden;
   overflow-y: auto;

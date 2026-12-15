@@ -373,7 +373,6 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
 /* Ledger pass: one task sheet, mono controls, a ruled record. */
 
 .task-detail {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

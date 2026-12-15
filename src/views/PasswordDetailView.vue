@@ -335,7 +335,6 @@ onMounted(() => {
 <style scoped>
 /* Ledger pass: the vault entry is one identity sheet and one ruled form. */
 .vault-page {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
