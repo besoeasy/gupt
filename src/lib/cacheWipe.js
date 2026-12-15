@@ -88,6 +88,11 @@ export async function wipeAllCachesForFreshLogin() {
       } catch {}
 
       try {
+        const { useContactsStore } = await import("@/stores/contacts");
+        useContactsStore?.(activePinia)?.clear?.();
+      } catch {}
+
+      try {
         const { useRabtaSyncStore } = await import("@/stores/rabtaSync");
         useRabtaSyncStore?.(activePinia)?.reset?.();
       } catch {}

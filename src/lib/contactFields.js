@@ -155,6 +155,42 @@ export function contactDisplaySubtitle(item) {
   );
 }
 
+/** vCard 3.0 escaping: backslash, semicolon, comma and newlines. */
+function escapeVCard(value) {
+  return String(value ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\r\n|\r|\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+
+/**
+ * One contact as a vCard 3.0 string, so the sheet can be copied into any
+ * phone's address book. Built on-device from the decrypted record only.
+ */
+export function contactToVCard(item) {
+  if (!item) return "";
+  const name = String(item.name || "").trim();
+  if (!name) return "";
+
+  const lines = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    `N:;${escapeVCard(name)};;;`,
+    `FN:${escapeVCard(name)}`,
+  ];
+  for (const email of item.emails || []) lines.push(`EMAIL;TYPE=INTERNET:${escapeVCard(email)}`);
+  for (const phone of item.phones || []) lines.push(`TEL;TYPE=CELL:${escapeVCard(phone)}`);
+
+  const label = String(item.location?.label || "").trim();
+  if (label) lines.push(`ADR;TYPE=HOME:;;${escapeVCard(label)};;;;`);
+  if (item.notes) lines.push(`NOTE:${escapeVCard(item.notes)}`);
+  if (item.tags?.length) lines.push(`CATEGORIES:${item.tags.map(escapeVCard).join(",")}`);
+
+  lines.push("END:VCARD");
+  return lines.join("\r\n");
+}
+
 /** Live contact already saved for this peer key, if any. */
 export function findContactByPubkey(items, pubkey) {
   const key = String(pubkey || "")

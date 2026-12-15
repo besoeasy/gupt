@@ -22,6 +22,7 @@ import {
   reduceContacts,
   contactSearchText,
   contactDisplaySubtitle,
+  contactToVCard,
   findContactByPubkey,
 } from "./contactFields.js";
 
@@ -40,6 +41,7 @@ export {
   reduceContacts,
   contactSearchText,
   contactDisplaySubtitle,
+  contactToVCard,
   findContactByPubkey,
 };
 

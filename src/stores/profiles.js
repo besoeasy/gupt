@@ -3,12 +3,17 @@ import { defineStore } from "pinia";
 import { pubkeyName } from "@/lib/crypto";
 import { api } from "@/lib/api";
 import { getStoredProfile, peekStoredProfile, putStoredProfile } from "@/lib/idb";
+import { useContactsStore } from "@/stores/contacts";
 
 const EMPTY_PROFILE = Object.freeze({ name: "", about: "", picture: "", status: "" });
 
 export const useProfileStore = defineStore("profiles", () => {
   const profiles = reactive({});
   const inFlight = new Map();
+  // A name you saved for a contact is the one you recognise; it outranks both
+  // the peer's self-published profile and the generated fallback everywhere a
+  // display name is needed (chat list, header, sender labels, call banners).
+  const contacts = useContactsStore();
 
   async function resolveProfile(pubkey, { forceRefresh = false } = {}) {
     const pk = String(pubkey || "").trim();
@@ -67,6 +72,8 @@ export const useProfileStore = defineStore("profiles", () => {
 
   function displayName(pubkey) {
     if (!pubkey) return "";
+    const saved = contacts.nameFor(pubkey);
+    if (saved) return saved;
     return profiles[pubkey]?.name || pubkeyName(pubkey);
   }
 

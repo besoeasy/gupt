@@ -1,5 +1,6 @@
 import { ref, computed, watch, onBeforeUnmount } from "vue";
 import { addPeerContact, getContactForPeer } from "@/lib/contacts";
+import { useContactsStore } from "@/stores/contacts";
 import { triggerHaptic, HAPTIC } from "@/lib/haptics";
 
 // "Add to contacts" for the DM peer: a DM is often the first place a key
@@ -16,6 +17,7 @@ export function usePeerContact({
   router,
   onError,
 }) {
+  const contactsStore = useContactsStore();
   const peerContact = ref(null);
   const contactSaving = ref(false);
   const contactSaved = ref(false);
@@ -61,6 +63,7 @@ export function usePeerContact({
         name: displayName(peer),
       });
       peerContact.value = saved || null;
+      if (saved) contactsStore.upsert(saved);
       contactSaved.value = true;
       triggerHaptic(HAPTIC.success);
       clearTimeout(contactSavedTimer);
