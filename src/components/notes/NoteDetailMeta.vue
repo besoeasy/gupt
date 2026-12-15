@@ -71,10 +71,10 @@ function formatDate(ts) {
   flex-direction: column;
   gap: 20px;
   padding: 20px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  box-shadow: var(--app-shadow);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   animation: rise-in 320ms var(--app-ease-standard) backwards;
 }
 .note-icon {
@@ -187,8 +187,10 @@ function formatDate(ts) {
 }
 .note-meta {
   gap: var(--app-space-4);
-  padding: var(--app-space-5);
-  border-radius: var(--app-radius-md);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
@@ -218,9 +220,6 @@ function formatDate(ts) {
 }
 .note-meta__grid {
   gap: 0;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  overflow: hidden;
 }
 .note-meta__item {
   padding: 11px 12px;
@@ -232,7 +231,7 @@ function formatDate(ts) {
   border-top: 1px solid var(--app-border);
 }
 .note-meta__key {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -248,7 +247,7 @@ function formatDate(ts) {
 }
 @media (min-width: 640px) {
   .note-meta {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
   .note-meta__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
