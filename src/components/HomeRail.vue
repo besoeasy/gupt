@@ -1,16 +1,32 @@
 <script setup>
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { ArrowUpRight, ChevronRight } from "@/icons";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  CircleCheckBig,
+  FileText,
+  MessageCircle,
+} from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
 
-// Right rail of Home: one random integration spotlight, the GitHub
-// panel and support. Flat and quiet by design — hairline-separated
-// sections, mono labels, no cards or boxes competing with the main
-// destination list. Stacks below the list on narrow screens (the
-// parent grid handles that). The full integrations list lives on
-// its own page (/integrations); the rail shows one at random so the
-// column stays slim. Sync status lives in the page header, not here.
+// Right rail of Home: recent items to pick up where you left off, one
+// random integration spotlight, the GitHub panel and support. Flat and
+// quiet by design — hairline-separated sections, mono labels, no cards
+// or boxes competing with the main destination list. Stacks below the
+// list on narrow screens (the parent grid handles that). The full
+// integrations list lives on its own page (/integrations); the rail
+// shows one at random so the column stays slim. Sync status lives in
+// the page header, not here.
+defineProps({
+  recent: { type: Array, default: () => [] },
+});
+
+const recentIcons = {
+  chat: MessageCircle,
+  note: FileText,
+  task: CircleCheckBig,
+};
 
 // Text-only spotlight entries: no icons or accents here — the rail
 // theme is flat monochrome rows (colour lives on the detail pages).
@@ -60,7 +76,26 @@ const featured = computed(() => integrations[featuredIndex.value]);
 </script>
 
 <template>
-  <aside class="home-rail" aria-label="Integrations and support">
+  <aside class="home-rail" aria-label="Recent, integrations and support">
+    <div v-if="recent.length" class="home-rail__section">
+      <h2 class="home-rail__label">Recent</h2>
+      <RouterLink
+        v-for="item in recent"
+        :key="item.key"
+        :to="item.to"
+        class="home-rail__recent"
+      >
+        <component
+          :is="recentIcons[item.type]"
+          class="home-rail__recent-icon"
+          :stroke-width="2"
+          aria-hidden="true"
+        />
+        <span class="home-rail__recent-title">{{ item.title }}</span>
+        <span class="home-rail__recent-age">{{ item.age }}</span>
+      </RouterLink>
+    </div>
+
     <div class="home-rail__section">
       <h2 class="home-rail__label">Integrations</h2>
       <RouterLink :to="featured.to" class="home-rail__spotlight">
@@ -132,6 +167,46 @@ const featured = computed(() => integrations[featuredIndex.value]);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
+  color: var(--app-muted-2);
+}
+
+/* Recent rows: quiet links back into the last chat, note or task. */
+.home-rail__recent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 4px;
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text);
+  text-decoration: none;
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-rail__recent:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.home-rail__recent-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--app-muted-2);
+}
+
+.home-rail__recent-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-rail__recent-age {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
   color: var(--app-muted-2);
 }
 
@@ -238,13 +313,15 @@ const featured = computed(() => integrations[featuredIndex.value]);
 }
 
 @media (hover: hover) {
-  .home-rail__spotlight:hover {
+  .home-rail__spotlight:hover,
+  .home-rail__recent:hover {
     background: var(--app-surface-raised);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-rail__spotlight,
+  .home-rail__recent,
   .home-rail__row {
     transition: none;
   }
