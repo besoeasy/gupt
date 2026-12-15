@@ -1102,8 +1102,8 @@ function entryTime(entry) {
 
 .activities-view__empty {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--app-space-3);
-  padding: var(--app-space-8) var(--app-space-5); border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md); background: var(--app-surface); text-align: center;
+  padding: var(--app-space-8) var(--app-space-5); border: 0;
+  border-radius: 0; background: transparent; text-align: center;
   animation: activities-rise 420ms var(--app-ease-emphasized) both;
 }
 .activities-view__empty-eyebrow {

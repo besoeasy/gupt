@@ -130,7 +130,7 @@ const permanentQr = computed(() => {
     min-height: 0;
   }
   .invite-view__section-3 {
-    padding: 1.25rem;
+    padding: 1.25rem 0;
   }
 }
 .invite-view__subtitle-permanent-public {
@@ -169,10 +169,10 @@ const permanentQr = computed(() => {
   min-width: 0;
   align-items: center;
   gap: var(--app-space-3);
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface-soft);
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .invite-view__permanent-id-text {
   display: flex;
@@ -274,12 +274,9 @@ const permanentQr = computed(() => {
   color: var(--app-text);
 }
 .invite-view__section-3 {
-  border-radius: 22px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-border-quiet);
-  background-color: var(--app-surface-inset);
-  padding: 1rem;
+  border-radius: 0;
+  background: transparent;
+  padding: 1rem 0;
 }
 .invite-view__permanent-field {
   border-radius: 18px;
@@ -428,10 +425,10 @@ const permanentQr = computed(() => {
   }
 }
 .invite-view__section-3 {
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
 .invite-view__permanent-head {
@@ -501,7 +498,7 @@ const permanentQr = computed(() => {
 }
 @media (min-width: 40rem) {
   .invite-view__section-3 {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
 }
 @media (hover: hover) {

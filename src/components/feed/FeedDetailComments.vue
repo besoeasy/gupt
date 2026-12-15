@@ -236,10 +236,10 @@ const emit = defineEmits(["refresh", "submit-comment", "save-comment", "delete-c
 }
 .feed-detail__empty {
   margin: 0;
-  padding: var(--app-space-4);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface-soft);
+  padding: var(--app-space-4) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   font-size: 11.5px;
   text-align: center;
   color: var(--app-muted-2);
