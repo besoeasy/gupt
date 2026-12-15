@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from "vue";
-import { RouterLink } from "vue-router";
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { RouterLink, useRouter } from "vue-router";
 import {
   Activity,
   ArrowUpRight,
@@ -15,20 +15,29 @@ import {
   Newspaper,
   Plug,
   RefreshCw,
+  Search,
   Settings,
   Sun,
   UserRound,
   Users,
 } from "@/icons";
 import HomeRail from "@/components/HomeRail.vue";
+import { useConversations } from "@/composables/useConversations";
 import { pubkeyName } from "@/lib/crypto";
+import { getBookmarksCached } from "@/lib/bookmarks";
+import { getNotesCached } from "@/lib/notes";
+import { getPasswordsCached } from "@/lib/passwords";
+import { getTasksCached } from "@/lib/tasks";
+import { taskCounts } from "@/lib/taskFields";
 import { useIdentityStore } from "@/stores/identity";
 import { useRabtaSyncStore } from "@/stores/rabtaSync";
 import { useThemeStore } from "@/stores/theme";
 
+const router = useRouter();
 const identity = useIdentityStore();
 const rabtaSync = useRabtaSyncStore();
 const theme = useThemeStore();
+const { conversations, unreadTotal } = useConversations();
 
 // Live sync state for the header status line: the square swatch
 // carries the state at a glance, the summary line spells it out.
@@ -84,13 +93,157 @@ const todayLabel = computed(() =>
   }),
 );
 
+// Cached item counts and recent rows for the glance strip, row meta
+// and Recent rail. IndexedDB is disposable: only a quiet hint, it
+// fades in when cached data is present.
+const noteItems = ref([]);
+const taskItems = ref([]);
+const itemCounts = ref({
+  notes: 0,
+  passwords: 0,
+  bookmarks: 0,
+  tasks: taskCounts([]),
+});
+
+let countsAlive = true;
+
+async function loadCounts() {
+  const privkey = identity.privkeyHex;
+  const pubkey = identity.pubkeyHex;
+  if (!privkey || !pubkey) return;
+  const [tasks, notes, bookmarks, passwords] = await Promise.all([
+    getTasksCached(privkey, pubkey).catch(() => null),
+    getNotesCached(privkey, pubkey).catch(() => null),
+    getBookmarksCached(privkey, pubkey).catch(() => null),
+    getPasswordsCached(privkey, pubkey).catch(() => null),
+  ]);
+  if (!countsAlive) return;
+  taskItems.value = tasks?.items || [];
+  noteItems.value = notes?.items || [];
+  itemCounts.value = {
+    notes: notes?.items?.length || 0,
+    passwords: passwords?.items?.length || 0,
+    bookmarks: bookmarks?.items?.length || 0,
+    tasks: taskCounts(taskItems.value),
+  };
+}
+
+const dueTaskCount = computed(
+  () => itemCounts.value.tasks.overdue + itemCounts.value.tasks.today,
+);
+
+const stats = computed(() => [
+  {
+    label: "Unread",
+    value: unreadTotal.value,
+    unit: unreadTotal.value === 1 ? "chat" : "chats",
+    to: "/chat",
+    tone: unreadTotal.value > 0 ? "primary" : "",
+  },
+  {
+    label: "Due",
+    value: dueTaskCount.value,
+    unit: dueTaskCount.value === 1 ? "task" : "tasks",
+    to: "/tasks",
+    tone: dueTaskCount.value > 0 ? "warn" : "",
+  },
+  {
+    label: "Notes",
+    value: itemCounts.value.notes,
+    unit: itemCounts.value.notes === 1 ? "item" : "items",
+    to: "/notes",
+    tone: "",
+  },
+]);
+
+function rowMetaFor(name) {
+  if (!countsAlive) return null;
+  if (name === "Chat" && unreadTotal.value > 0) {
+    return { text: `${unreadTotal.value} unread`, tone: "primary" };
+  }
+  if (name === "Tasks" && dueTaskCount.value > 0) {
+    return { text: `${dueTaskCount.value} due`, tone: "warn" };
+  }
+  if (name === "Tasks" && itemCounts.value.tasks.open > 0) {
+    return { text: `${itemCounts.value.tasks.open} open`, tone: "" };
+  }
+  if (name === "Notes" && itemCounts.value.notes > 0) {
+    return { text: String(itemCounts.value.notes), tone: "" };
+  }
+  if (name === "Passwords" && itemCounts.value.passwords > 0) {
+    return { text: String(itemCounts.value.passwords), tone: "" };
+  }
+  if (name === "Bookmarks" && itemCounts.value.bookmarks > 0) {
+    return { text: String(itemCounts.value.bookmarks), tone: "" };
+  }
+  return null;
+}
+
+function relativeAge(ts) {
+  if (!ts) return "";
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "1d";
+  if (days < 30) return `${days}d`;
+  return `${Math.floor(days / 30)}mo`;
+}
+
+const recentItems = computed(() => {
+  const out = [];
+  for (const c of conversations.value.slice(0, 6)) {
+    if (!c.displayName || !c.lastMessageTs) continue;
+    out.push({
+      key: `chat:${c.roomId}`,
+      type: "chat",
+      title: c.displayName,
+      to: c.isGroup ? `/chat/group:${c.roomId}` : `/chat/dm:${c.roomId}`,
+      ts: c.lastMessageTs,
+    });
+  }
+  for (const n of noteItems.value.slice(0, 6)) {
+    if (!n?.id) continue;
+    out.push({
+      key: `note:${n.id}`,
+      type: "note",
+      title: n.title || "Note",
+      to: `/notes/${n.id}`,
+      ts: Number(n.updatedAt) || 0,
+    });
+  }
+  for (const t of taskItems.value) {
+    if (!t?.id || t.done) continue;
+    out.push({
+      key: `task:${t.id}`,
+      type: "task",
+      title: t.title || "Task",
+      to: `/tasks/${t.id}`,
+      ts: Number(t.updatedAt) || Number(t.dueAt) || 0,
+    });
+  }
+  return out
+    .filter((item) => item.ts > 0)
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 3)
+    .map((item) => ({ ...item, age: relativeAge(item.ts) }));
+});
+
+onMounted(loadCounts);
+onUnmounted(() => {
+  countsAlive = false;
+});
+
 // Destination groups for the main column, quietest first: talking,
 // your personal items, then profile & system. A random integration
 // spotlights in the right rail (HomeRail) and support lives there;
 // sync status is in the header only, not a row.
 const groups = [
   {
-    label: null,
+    label: "Talk & feed",
     items: [
       {
         name: "Chat",
@@ -109,7 +262,7 @@ const groups = [
     ],
   },
   {
-    label: "Your items",
+    label: "Your space",
     items: [
       { name: "Notes", to: "/notes", icon: FileText, accent: "var(--app-warning)" },
       {
@@ -171,6 +324,77 @@ function rowDelay(groupIndex, itemIndex) {
     .reduce((sum, group) => sum + group.items.length, 0);
   return `${(before + itemIndex) * 36 + 60}ms`;
 }
+
+// Quick jump palette (⌘K / Ctrl+K): filter every destination on the
+// page and open it with Enter straight from the keyboard.
+const allDestinations = groups.flatMap((group) =>
+  group.items.map((item) => ({ ...item, group: group.label || "Home" })),
+);
+
+const paletteOpen = ref(false);
+const paletteQuery = ref("");
+const paletteIndex = ref(0);
+const paletteInput = ref(null);
+
+const paletteResults = computed(() => {
+  const q = paletteQuery.value.trim().toLowerCase();
+  if (!q) return allDestinations;
+  return allDestinations.filter(
+    (item) =>
+      item.name.toLowerCase().includes(q) || item.group.toLowerCase().includes(q),
+  );
+});
+
+async function openPalette() {
+  paletteOpen.value = true;
+  paletteQuery.value = "";
+  paletteIndex.value = 0;
+  await nextTick();
+  paletteInput.value?.focus();
+}
+
+function closePalette() {
+  paletteOpen.value = false;
+}
+
+function movePalette(delta) {
+  const total = paletteResults.value.length;
+  if (!total) return;
+  paletteIndex.value = (paletteIndex.value + delta + total) % total;
+}
+
+function choosePalette(item) {
+  if (!item) return;
+  closePalette();
+  router.push(item.to);
+}
+
+function onPaletteKeydown(event) {
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    movePalette(1);
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    movePalette(-1);
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    choosePalette(paletteResults.value[paletteIndex.value]);
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    closePalette();
+  }
+}
+
+function onGlobalKeydown(event) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    if (paletteOpen.value) closePalette();
+    else void openPalette();
+  }
+}
+
+onMounted(() => window.addEventListener("keydown", onGlobalKeydown));
+onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
 </script>
 
 <template>
@@ -211,6 +435,32 @@ function rowDelay(groupIndex, itemIndex) {
         </button>
       </header>
 
+      <button
+        type="button"
+        class="home-jump"
+        aria-label="Jump to a page (Command or Control K)"
+        @click="openPalette"
+      >
+        <Search class="home-jump__icon" :stroke-width="2" aria-hidden="true" />
+        <span class="home-jump__text">Jump to a page…</span>
+        <kbd class="home-jump__kbd">⌘K</kbd>
+      </button>
+
+      <div class="home-glance">
+        <RouterLink
+          v-for="stat in stats"
+          :key="stat.label"
+          :to="stat.to"
+          class="home-stat"
+          :class="stat.tone && `home-stat--${stat.tone}`"
+        >
+          <span class="home-stat__label">{{ stat.label }}</span>
+          <span class="home-stat__value">
+            {{ stat.value }}<em>{{ stat.unit }}</em>
+          </span>
+        </RouterLink>
+      </div>
+
       <div class="home-body">
         <div class="home-body__main">
           <section
@@ -249,6 +499,16 @@ function rowDelay(groupIndex, itemIndex) {
               />
               <span class="home-nav-row__label">{{ item.name }}</span>
               <span class="home-nav-row__side">
+                <span
+                  v-if="rowMetaFor(item.name)"
+                  class="home-nav-row__meta"
+                  :class="
+                    rowMetaFor(item.name).tone &&
+                    `home-nav-row__meta--${rowMetaFor(item.name).tone}`
+                  "
+                >
+                  {{ rowMetaFor(item.name).text }}
+                </span>
                 <span v-if="item.syncStatus" class="home-nav-row__sync">
                   <span
                     class="home-sync__dot"
@@ -269,7 +529,62 @@ function rowDelay(groupIndex, itemIndex) {
           </section>
         </div>
 
-        <HomeRail />
+        <HomeRail :recent="recentItems" />
+      </div>
+    </div>
+
+    <div
+      v-if="paletteOpen"
+      class="home-palette"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Jump to a page"
+      @click.self="closePalette"
+    >
+      <div class="home-palette__panel">
+        <div class="home-palette__search">
+          <Search class="home-palette__icon" :stroke-width="2" aria-hidden="true" />
+          <input
+            ref="paletteInput"
+            v-model="paletteQuery"
+            type="text"
+            class="home-palette__input"
+            placeholder="Jump to a page…"
+            aria-label="Jump to a page"
+            autocomplete="off"
+            spellcheck="false"
+            @input="paletteIndex = 0"
+            @keydown="onPaletteKeydown"
+          />
+          <kbd class="home-jump__kbd">Esc</kbd>
+        </div>
+        <ul v-if="paletteResults.length" class="home-palette__list" role="listbox">
+          <li
+            v-for="(item, index) in paletteResults"
+            :key="item.name"
+            role="option"
+            :aria-selected="index === paletteIndex"
+          >
+            <button
+              type="button"
+              class="home-palette__item"
+              :class="{ 'home-palette__item--active': index === paletteIndex }"
+              :style="{ '--accent': item.accent }"
+              @mouseenter="paletteIndex = index"
+              @click="choosePalette(item)"
+            >
+              <component
+                :is="item.icon"
+                class="home-palette__item-icon"
+                :stroke-width="1.8"
+                aria-hidden="true"
+              />
+              <span class="home-palette__item-name">{{ item.name }}</span>
+              <span class="home-palette__item-group">{{ item.group }}</span>
+            </button>
+          </li>
+        </ul>
+        <p v-else class="home-palette__empty">No page matches “{{ paletteQuery }}”.</p>
       </div>
     </div>
   </main>
@@ -363,6 +678,139 @@ function rowDelay(groupIndex, itemIndex) {
   font-weight: 600;
 }
 
+/* Jump bar: opens the ⌘K palette that filters every destination. */
+.home-jump {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: var(--app-space-4);
+  padding: 10px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-bg-soft);
+  color: var(--app-muted);
+  font-size: var(--app-text-body);
+  text-align: left;
+  cursor: pointer;
+  animation: ledger-rise 460ms var(--app-ease-emphasized) 60ms both;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-jump__icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--app-muted-2);
+}
+
+.home-jump__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-jump__kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 6px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-bg);
+  color: var(--app-muted-2);
+}
+
+.home-jump:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .home-jump:hover {
+    border-color: var(--app-border-strong);
+    color: var(--app-text);
+  }
+
+  .home-jump:hover .home-jump__icon {
+    color: var(--app-text);
+  }
+}
+
+/* At-a-glance counts: unread chats, due tasks, notes. */
+.home-glance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--app-space-2);
+  margin-top: var(--app-space-3);
+  animation: ledger-rise 460ms var(--app-ease-emphasized) 100ms both;
+}
+
+.home-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-bg-soft);
+  color: var(--app-text);
+  text-decoration: none;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-stat:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.home-stat__label {
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+}
+
+.home-stat__value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.home-stat__value em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--app-muted);
+}
+
+.home-stat--primary .home-stat__value em {
+  color: var(--app-primary);
+}
+
+.home-stat--warn .home-stat__value em {
+  color: var(--app-warning);
+}
+
+@media (hover: hover) {
+  .home-stat:hover {
+    border-color: var(--app-border-strong);
+    transform: translateY(-1px);
+  }
+}
+
 /* Square sync swatch + state colours. */
 .home-sync__dot {
   flex-shrink: 0;
@@ -447,13 +895,6 @@ function rowDelay(groupIndex, itemIndex) {
     padding-inline: var(--app-space-6);
   }
 
-  /* The rail's Sync block carries the full summary at this width, so
-     the header status line would only repeat it. It stays below
-     56rem, where the rail stacks under the fold. */
-  .home-hero__status {
-    display: none;
-  }
-
   .home-body {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: var(--app-space-8);
@@ -536,6 +977,30 @@ function rowDelay(groupIndex, itemIndex) {
   color: var(--app-muted-2);
 }
 
+.home-nav-row__meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 7px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-bg-soft);
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+
+.home-nav-row__meta--primary {
+  border-color: transparent;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
+.home-nav-row__meta--warn {
+  border-color: transparent;
+  background: var(--app-warning-soft);
+  color: var(--app-warning);
+}
+
 .home-nav-row__chev {
   width: 14px;
   height: 14px;
@@ -565,6 +1030,142 @@ function rowDelay(groupIndex, itemIndex) {
   }
 }
 
+/* ⌘K jump palette: one quiet sheet over a dimmed page. */
+.home-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh var(--app-space-4) var(--app-space-4);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  animation: palette-fade 160ms var(--app-ease-standard) both;
+}
+
+.home-palette__panel {
+  width: 100%;
+  max-width: 520px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+  animation: palette-rise 220ms var(--app-ease-emphasized) both;
+}
+
+.home-palette__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.home-palette__icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--app-muted-2);
+}
+
+.home-palette__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--app-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.home-palette__input::placeholder {
+  color: var(--app-placeholder);
+}
+
+.home-palette__list {
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.home-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-palette__item--active {
+  background: var(--app-surface-raised);
+}
+
+.home-palette__item--active .home-palette__item-icon {
+  color: var(--accent, var(--app-text));
+}
+
+.home-palette__item-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--app-muted);
+}
+
+.home-palette__item-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.home-palette__item-group {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--app-muted-2);
+  white-space: nowrap;
+}
+
+.home-palette__empty {
+  margin: 0;
+  padding: 18px 16px;
+  font-size: var(--app-text-body);
+  color: var(--app-muted);
+}
+
+@keyframes palette-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes palette-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes home-row-in {
   from {
     opacity: 0;
@@ -588,8 +1189,17 @@ function rowDelay(groupIndex, itemIndex) {
   .home-nav-row,
   .home-nav-row__icon,
   .home-nav-row__chev,
-  .home-sync__dot {
+  .home-sync__dot,
+  .home-jump,
+  .home-stat {
     transition: none;
+  }
+
+  .home-jump,
+  .home-glance,
+  .home-palette,
+  .home-palette__panel {
+    animation: none;
   }
 
   .home-sync__dot--live {
