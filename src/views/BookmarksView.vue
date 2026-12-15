@@ -602,10 +602,8 @@ function navigateToDetail(item) {
 .bookmarks-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
   animation: ledger-fade 320ms var(--app-ease-standard) both;
 }
 
@@ -613,7 +611,7 @@ function navigateToDetail(item) {
   display: flex;
   align-items: center;
   gap: var(--app-space-3);
-  padding: 12px 14px;
+  padding: 12px 2px;
   cursor: pointer;
   transition: background-color var(--app-dur-fast) var(--app-ease-standard);
 }

@@ -556,10 +556,8 @@ async function confirmDelete() {
 .notes-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
   animation: ledger-fade 320ms var(--app-ease-standard) both;
 }
 
@@ -567,7 +565,7 @@ async function confirmDelete() {
   display: flex;
   align-items: flex-start;
   gap: var(--app-space-3);
-  padding: 14px;
+  padding: 14px 2px;
   cursor: pointer;
   transition: background-color var(--app-dur-fast) var(--app-ease-standard);
 }
