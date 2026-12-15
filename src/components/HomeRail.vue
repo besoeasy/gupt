@@ -11,21 +11,10 @@ import DonationOptions from "@/components/DonationOptions.vue";
 // on narrow screens (the parent grid handles that). The full
 // integrations list lives on its own page (/integrations); the rail
 // shows one at random so the column stays slim.
-const props = defineProps({
+defineProps({
   syncState: { type: String, default: "muted" },
   syncStatusLabel: { type: String, default: "" },
   syncSummary: { type: String, default: "" },
-  onlineCount: { type: Number, default: 0 },
-  totalCount: { type: Number, default: 0 },
-});
-
-// Minimal sync graphic: one ring whose fill is the online fraction,
-// with "online/total" set in the centre. Colour follows sync state.
-const RING_R = 30;
-const RING_C = 2 * Math.PI * RING_R;
-const ringOffset = computed(() => {
-  const pct = props.totalCount > 0 ? props.onlineCount / props.totalCount : 0;
-  return RING_C * (1 - Math.min(1, Math.max(0, pct)));
 });
 
 // Text-only spotlight entries: no icons or accents here — the rail
@@ -84,44 +73,6 @@ const featured = computed(() => integrations[featuredIndex.value]);
         class="home-rail__sync-link"
         :aria-label="`Rabta Sync: ${syncStatusLabel}`"
       >
-        <svg
-          class="home-rail__ring"
-          viewBox="0 0 72 72"
-          width="68"
-          height="68"
-          aria-hidden="true"
-        >
-          <circle
-            class="home-rail__ring-track"
-            cx="36"
-            cy="36"
-            :r="RING_R"
-            fill="none"
-            stroke-width="5"
-          />
-          <circle
-            class="home-rail__ring-fill"
-            :class="`home-rail__ring-fill--${syncState}`"
-            cx="36"
-            cy="36"
-            :r="RING_R"
-            fill="none"
-            stroke-width="5"
-            stroke-linecap="round"
-            :stroke-dasharray="RING_C"
-            :stroke-dashoffset="ringOffset"
-            transform="rotate(-90 36 36)"
-          />
-          <text
-            class="home-rail__ring-text"
-            x="36"
-            y="36"
-            text-anchor="middle"
-            dominant-baseline="central"
-          >
-            {{ onlineCount }}/{{ totalCount }}
-          </text>
-        </svg>
         <span class="home-rail__sync-text">
           <span class="home-rail__sync">
             <span
@@ -236,7 +187,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
   background: var(--app-danger);
 }
 
-/* Sync ring + status text, as one quiet link to the sync page. */
+/* Sync status text, as one quiet link to the sync page. */
 .home-rail__sync-link {
   display: flex;
   align-items: center;
@@ -249,38 +200,6 @@ const featured = computed(() => integrations[featuredIndex.value]);
 .home-rail__sync-link:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: 4px;
-}
-
-.home-rail__ring {
-  flex-shrink: 0;
-}
-
-.home-rail__ring-track {
-  stroke: var(--app-border);
-}
-
-.home-rail__ring-fill {
-  stroke: var(--app-muted-2);
-  transition: stroke-dashoffset 800ms var(--app-ease-standard);
-}
-
-.home-rail__ring-fill--success {
-  stroke: var(--app-success);
-}
-
-.home-rail__ring-fill--warning {
-  stroke: var(--app-warning);
-}
-
-.home-rail__ring-fill--danger {
-  stroke: var(--app-danger);
-}
-
-.home-rail__ring-text {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  fill: var(--app-text);
 }
 
 .home-rail__sync-text {
@@ -406,8 +325,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 
 @media (prefers-reduced-motion: reduce) {
   .home-rail__spotlight,
-  .home-rail__row,
-  .home-rail__ring-fill {
+  .home-rail__row {
     transition: none;
   }
 }
