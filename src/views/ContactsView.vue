@@ -134,7 +134,12 @@ async function confirmDelete() {
         <button type="button" class="contacts__btn" @click="searchQuery = ''; activeTag = 'all'">Clear filters</button>
       </div>
 
-      <div v-else class="contacts__list">
+      <TransitionGroup
+        v-else
+        tag="div"
+        name="app-list"
+        class="contacts__list app-list-host"
+      >
         <article v-for="item in filteredItems" :key="item.id" class="contacts__card" @click="router.push(`/contacts/${item.id}`)">
           <div class="contacts__avatar" aria-hidden="true">{{ (item.name || "?").slice(0, 1).toUpperCase() }}</div>
           <div class="contacts__body">
@@ -151,7 +156,7 @@ async function confirmDelete() {
             <button type="button" class="contacts__icon-btn contacts__icon-btn--danger" title="Delete contact" @click="pendingDelete = item"><Trash2 /></button>
           </div>
         </article>
-      </div>
+      </TransitionGroup>
     </main>
 
     <AppConfirmDialog

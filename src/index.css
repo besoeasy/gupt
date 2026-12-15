@@ -700,6 +700,60 @@ dialog[open] .app-modal-panel {
   will-change: transform;
 }
 
+/* Shared list mutation transitions: rows fade/slide in and out while the
+   remaining rows FLIP to their new slots. The host is positioned so a
+   leaving row can lift out of flow without collapsing the list first. */
+.app-list-host {
+  position: relative;
+}
+
+.app-list-enter-active {
+  transition:
+    opacity 240ms var(--app-ease-standard),
+    transform 280ms var(--app-ease-swift);
+}
+
+.app-list-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms var(--app-ease-in),
+    transform 180ms var(--app-ease-in);
+}
+
+.app-list-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.995);
+}
+
+.app-list-leave-to {
+  opacity: 0;
+  transform: translateX(12px) scale(0.985);
+}
+
+.app-list-move {
+  transition: transform 300ms var(--app-ease-swift);
+  will-change: transform;
+}
+
+@keyframes app-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .app-badge-pop {
   animation: app-badge-pop 300ms var(--app-ease-spring) both;
 }

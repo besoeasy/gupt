@@ -81,7 +81,11 @@ const emit = defineEmits(["select", "toggle-pin"]);
           {{ conv.secondaryLabel || "No messages yet" }}
         </p>
 
-        <span v-if="conv.unreadCount > 0" class="chat-card__badge app-badge-pop">
+        <span
+          v-if="conv.unreadCount > 0"
+          :key="conv.unreadCount"
+          class="chat-card__badge app-badge-pop"
+        >
           {{ conv.unreadCount > 99 ? "99+" : conv.unreadCount }}
         </span>
       </div>

@@ -179,28 +179,32 @@ const emit = defineEmits(["toggle-recording"]);
     <input :ref="els.setFileInput" type="file" multiple class="chat-compose-bar__field-file-2" @change="onFileChange" />
 
     <div class="chat-compose-bar__footer-send">
-      <button
-        v-if="!text.trim()"
-        type="button"
-        @click="emit('toggle-recording')"
-        :disabled="disabled"
-        class="chat-compose-bar__button-voice-note"
-        title="Voice Note"
-      >
-        <Mic class="chat-compose-bar__mic" :stroke-width="1.8" />
-      </button>
+      <Transition name="send-swap" mode="out-in">
+        <button
+          v-if="!text.trim()"
+          key="voice"
+          type="button"
+          @click="emit('toggle-recording')"
+          :disabled="disabled"
+          class="chat-compose-bar__button-voice-note"
+          title="Voice Note"
+        >
+          <Mic class="chat-compose-bar__mic" :stroke-width="1.8" />
+        </button>
 
-      <button
-        v-else
-        type="button"
-        @click="handleSend"
-        :disabled="disabled"
-        class="chat-compose-bar__button-send-message"
-        title="Send Message"
-      >
-        <span>Send</span>
-        <SendHorizontal class="chat-compose-bar__send-horizontal-2" :stroke-width="2.2" />
-      </button>
+        <button
+          v-else
+          key="send"
+          type="button"
+          @click="handleSend"
+          :disabled="disabled"
+          class="chat-compose-bar__button-send-message"
+          title="Send Message"
+        >
+          <span>Send</span>
+          <SendHorizontal class="chat-compose-bar__send-horizontal-2" :stroke-width="2.2" />
+        </button>
+      </Transition>
     </div>
   </div>
 </template>
@@ -351,6 +355,35 @@ const emit = defineEmits(["toggle-recording"]);
   display: flex;
   align-items: center;
   gap: 0.375rem;
+}
+
+.send-swap-enter-active {
+  transition:
+    opacity 140ms var(--app-ease-standard),
+    transform 220ms var(--app-ease-spring);
+}
+
+.send-swap-leave-active {
+  transition:
+    opacity 90ms var(--app-ease-in),
+    transform 100ms var(--app-ease-in);
+}
+
+.send-swap-enter-from {
+  opacity: 0;
+  transform: scale(0.82) translateY(3px);
+}
+
+.send-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.9) translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .send-swap-enter-active,
+  .send-swap-leave-active {
+    transition: none;
+  }
 }
 .chat-compose-bar__footer-hint {
   display: none;

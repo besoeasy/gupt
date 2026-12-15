@@ -315,7 +315,12 @@ function navigateToDetail(item) {
         </button>
       </div>
 
-      <div v-else class="bookmarks-list">
+      <TransitionGroup
+        v-else
+        tag="div"
+        name="app-list"
+        class="bookmarks-list app-list-host"
+      >
         <div
           v-for="item in filteredItems"
           :key="item.id"
@@ -371,7 +376,7 @@ function navigateToDetail(item) {
             </button>
           </div>
         </div>
-      </div>
+      </TransitionGroup>
     </main>
   </div>
 </template>

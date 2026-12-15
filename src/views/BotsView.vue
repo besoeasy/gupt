@@ -264,7 +264,12 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div v-else class="bots-list">
+      <TransitionGroup
+        v-else
+        tag="div"
+        name="app-list"
+        class="bots-list app-list-host"
+      >
         <article
           v-for="bot in visibleBots"
           :key="bot.pubkey"
@@ -330,7 +335,7 @@ onBeforeUnmount(() => {
             <p v-if="bot.knownDays !== null" class="bots-row__known">{{ knownLabel(bot) }}</p>
           </div>
         </article>
-      </div>
+      </TransitionGroup>
     </main>
   </div>
 </template>
