@@ -761,7 +761,12 @@ function entryTime(entry) {
               </button>
             </div>
 
-            <ul v-if="entriesForDay(entries, tracker.id, selectedDay).length" class="activities-card__entries">
+            <TransitionGroup
+              v-if="entriesForDay(entries, tracker.id, selectedDay).length"
+              tag="ul"
+              name="app-list"
+              class="activities-card__entries app-list-host"
+            >
               <li v-for="entry in entriesForDay(entries, tracker.id, selectedDay)" :key="entry.id" class="activities-card__entry">
                 <span class="activities-card__entry-main">
                   <span class="activities-card__entry-value">{{ entryTitle(entry) }}</span>
@@ -772,7 +777,7 @@ function entryTime(entry) {
                   <Trash2 />
                 </button>
               </li>
-            </ul>
+            </TransitionGroup>
             <p v-else class="activities-detail__none">Nothing logged this day yet.</p>
           </div>
         </template>
@@ -854,7 +859,11 @@ function entryTime(entry) {
             <Plus /><span>New activity</span>
           </button>
         </div>
-        <ul class="activities-manager__list">
+        <TransitionGroup
+          tag="ul"
+          name="app-list"
+          class="activities-manager__list app-list-host"
+        >
           <li v-for="tracker in allTrackers" :key="tracker.id" class="activities-manager__row">
             <span class="activities-manager__icon"><component :is="trackerIcon(tracker)" /></span>
             <span class="activities-manager__main">
@@ -870,7 +879,7 @@ function entryTime(entry) {
               </button>
             </span>
           </li>
-        </ul>
+        </TransitionGroup>
       </section>
     </main>
 

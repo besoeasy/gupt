@@ -114,9 +114,10 @@ function openProfile(e) {
         <span v-if="isEdited && !isEditing" class="comment__edited">· edited</span>
       </div>
 
-      <p v-if="!isEditing" class="comment__text">{{ comment.text }}</p>
+      <Transition name="comment-swap" mode="out-in">
+        <p v-if="!isEditing" key="text" class="comment__text">{{ comment.text }}</p>
 
-      <div v-else class="comment__editor">
+        <div v-else key="editor" class="comment__editor">
         <textarea
           v-model="draft"
           rows="2"
@@ -139,7 +140,7 @@ function openProfile(e) {
             </button>
           </div>
         </div>
-      </div>
+      </Transition>
 
       <div v-if="mine && !isEditing" class="comment__owner-actions">
         <button type="button" class="comment__action" @click="startEdit">
@@ -163,6 +164,28 @@ function openProfile(e) {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
+}
+
+.comment-swap-enter-active {
+  transition:
+    opacity 160ms var(--app-ease-standard),
+    transform 200ms var(--app-ease-swift);
+}
+
+.comment-swap-leave-active {
+  transition:
+    opacity 100ms var(--app-ease-in),
+    transform 110ms var(--app-ease-in);
+}
+
+.comment-swap-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.comment-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-3px);
 }
 
 .comment + .comment {
@@ -402,7 +425,9 @@ function openProfile(e) {
   .comment__name,
   .comment__field,
   .comment__btn,
-  .comment__action {
+  .comment__action,
+  .comment-swap-enter-active,
+  .comment-swap-leave-active {
     transition: none;
   }
 }

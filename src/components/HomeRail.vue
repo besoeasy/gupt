@@ -80,10 +80,11 @@ const featured = computed(() => integrations[featuredIndex.value]);
     <div v-if="recent.length" class="home-rail__section">
       <h2 class="home-rail__label">Recent</h2>
       <RouterLink
-        v-for="item in recent"
+        v-for="(item, index) in recent"
         :key="item.key"
         :to="item.to"
-        class="home-rail__recent"
+        class="home-rail__recent app-list-item"
+        :style="{ '--app-item-delay': `${Math.min(index, 6) * 32}ms` }"
       >
         <component
           :is="recentIcons[item.type]"
@@ -192,6 +193,9 @@ const featured = computed(() => integrations[featuredIndex.value]);
   height: 14px;
   flex-shrink: 0;
   color: var(--app-muted-2);
+  transition:
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-base) var(--app-ease-spring);
 }
 
 .home-rail__recent-title {
@@ -277,6 +281,9 @@ const featured = computed(() => integrations[featuredIndex.value]);
   height: 13px;
   flex-shrink: 0;
   color: var(--app-muted-2);
+  transition:
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-base) var(--app-ease-swift);
 }
 
 /* Project row (GitHub): flat text row under its own section title,
@@ -316,6 +323,21 @@ const featured = computed(() => integrations[featuredIndex.value]);
   .home-rail__spotlight:hover,
   .home-rail__recent:hover {
     background: var(--app-surface-raised);
+  }
+
+  .home-rail__recent:hover .home-rail__recent-icon {
+    color: var(--app-text);
+    transform: scale(1.1);
+  }
+
+  .home-rail__spotlight:hover .home-rail__spotlight-chev {
+    color: var(--app-text);
+    transform: translateX(2px);
+  }
+
+  .home-rail__row:hover .home-rail__ext {
+    color: var(--app-text);
+    transform: translate(2px, -2px);
   }
 }
 

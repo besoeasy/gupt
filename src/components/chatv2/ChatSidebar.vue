@@ -145,6 +145,8 @@ function handleSelect(conv) {
           <TransitionGroup
             tag="div"
             class="chat-sidebar__pinned-list"
+            leave-active-class="app-list-leave-active"
+            leave-to-class="app-list-leave-to"
             move-class="app-reorder-move"
           >
             <ChatConversationCard
@@ -175,6 +177,8 @@ function handleSelect(conv) {
           <TransitionGroup
             tag="div"
             class="chat-sidebar__all-list"
+            leave-active-class="app-list-leave-active"
+            leave-to-class="app-list-leave-to"
             move-class="app-reorder-move"
           >
             <ChatConversationCard
@@ -210,6 +214,11 @@ function handleSelect(conv) {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: 1.5rem 1rem;
+}
+
+.chat-sidebar__pinned-list,
+.chat-sidebar__all-list {
+  position: relative;
 }
 
 .chat-sidebar__content > :not(:last-child) {

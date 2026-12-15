@@ -279,7 +279,12 @@ async function confirmDelete() {
         </button>
       </div>
 
-      <div v-else class="passwords-list">
+      <TransitionGroup
+        v-else
+        tag="div"
+        name="app-list"
+        class="passwords-list app-list-host"
+      >
         <article
           v-for="item in filteredItems"
           :key="item.id"
@@ -392,7 +397,7 @@ async function confirmDelete() {
             </button>
           </div>
         </article>
-      </div>
+      </TransitionGroup>
     </main>
 
     <AppConfirmDialog

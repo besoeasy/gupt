@@ -228,44 +228,54 @@ defineExpose({
 
 <template>
   <div class="chat-compose-bar">
-    <ChatComposeReplyBanner
-      v-if="replyingTo"
-      :replying-to="replyingTo"
-      @cancel-reply="emit('cancel-reply')"
-    />
+    <Transition name="compose-slide">
+      <ChatComposeReplyBanner
+        v-if="replyingTo"
+        :replying-to="replyingTo"
+        @cancel-reply="emit('cancel-reply')"
+      />
+    </Transition>
 
-    <ChatComposeMentionMenu
-      v-if="showMentions && filteredMentions.length"
-      :users="filteredMentions"
-      :selected-index="selectedMentionIdx"
-      @select="insertMention"
-    />
+    <Transition name="compose-slide">
+      <ChatComposeMentionMenu
+        v-if="showMentions && filteredMentions.length"
+        :users="filteredMentions"
+        :selected-index="selectedMentionIdx"
+        @select="insertMention"
+      />
+    </Transition>
 
-    <ChatComposeUploadStatus
-      v-if="uploadStatus"
-      :status="uploadStatus"
-      @cancel-upload="emit('cancel-upload')"
-    />
+    <Transition name="compose-slide">
+      <ChatComposeUploadStatus
+        v-if="uploadStatus"
+        :status="uploadStatus"
+        @cancel-upload="emit('cancel-upload')"
+      />
+    </Transition>
 
-    <ChatComposeRecordingBar
-      v-if="isRecording"
-      :audio-levels="audioLevels"
-      :recording-seconds="recordingSeconds"
-      @cancel-recording="emit('cancel-recording')"
-      @toggle-recording="emit('toggle-recording')"
-    />
+    <Transition name="compose-swap" mode="out-in">
+      <ChatComposeRecordingBar
+        v-if="isRecording"
+        key="recording"
+        :audio-levels="audioLevels"
+        :recording-seconds="recordingSeconds"
+        @cancel-recording="emit('cancel-recording')"
+        @toggle-recording="emit('toggle-recording')"
+      />
 
-    <ChatComposeLocationDraft
-      v-else-if="locationDraft"
-      :location-draft="locationDraft"
-      @cancel-location="emit('cancel-location')"
-      @send-location="emit('send-location')"
-      @set-location-precision="(precision) => emit('set-location-precision', precision)"
-    />
+      <ChatComposeLocationDraft
+        v-else-if="locationDraft"
+        key="location"
+        :location-draft="locationDraft"
+        @cancel-location="emit('cancel-location')"
+        @send-location="emit('send-location')"
+        @set-location-precision="(precision) => emit('set-location-precision', precision)"
+      />
 
-    <ChatComposeInputCard
-      v-else
-      v-model="text"
+      <ChatComposeInputCard
+        v-else
+        key="input"
+        v-model="text"
       v-model:template-mode="templateMode"
       :disabled="disabled"
       :can-anchor="canAnchor"
@@ -302,7 +312,8 @@ defineExpose({
       :handle-send="handleSend"
       @toggle-recording="emit('toggle-recording')"
       @select-timer="selectTimer"
-    />
+      />
+    </Transition>
   </div>
 </template>
 
@@ -319,58 +330,47 @@ defineExpose({
   flex-direction: column;
   padding: 0.75rem;
 }
-.chat-compose-bar__enter-from-class {
-  translate: 0 -0.25rem;
+.compose-slide-enter-active,
+.compose-slide-leave-active {
+  transition:
+    opacity 160ms var(--app-ease-standard),
+    transform 220ms var(--app-ease-swift);
+}
+
+.compose-slide-enter-from,
+.compose-slide-leave-to {
   opacity: 0;
+  transform: translateY(6px) scale(0.985);
 }
-.chat-compose-bar__leave-from-class {
-  translate: 0 -0.25rem;
+
+.compose-swap-enter-active {
+  transition:
+    opacity 180ms var(--app-ease-standard),
+    transform 240ms var(--app-ease-swift);
+}
+
+.compose-swap-leave-active {
+  transition:
+    opacity 100ms var(--app-ease-in),
+    transform 120ms var(--app-ease-in);
+}
+
+.compose-swap-enter-from {
   opacity: 0;
+  transform: translateY(8px) scale(0.99);
 }
-.chat-compose-bar__enter-from-class-2 {
-  translate: 0 -0.25rem;
+
+.compose-swap-leave-to {
   opacity: 0;
+  transform: translateY(-4px) scale(0.995);
 }
-.chat-compose-bar__leave-from-class-2 {
-  translate: 0 -0.25rem;
-  opacity: 0;
-}
-.chat-compose-bar__enter-from-class-3 {
-  translate: 0 -0.25rem;
-  opacity: 0;
-}
-.chat-compose-bar__leave-from-class-3 {
-  translate: 0 -0.25rem;
-  opacity: 0;
-}
-.chat-compose-bar__enter-active-class {
-  transition-property: all;
-  transition-duration: .15s;
-  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-}
-.chat-compose-bar__leave-active-class {
-  transition-property: all;
-  transition-duration: .1s;
-  transition-timing-function: var(--app-ease-in);
-}
-.chat-compose-bar__enter-active-class-2 {
-  transition-property: all;
-  transition-duration: .15s;
-  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-}
-.chat-compose-bar__leave-active-class-2 {
-  transition-property: all;
-  transition-duration: .1s;
-  transition-timing-function: var(--app-ease-in);
-}
-.chat-compose-bar__enter-active-class-3 {
-  transition-property: all;
-  transition-duration: .15s;
-  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-}
-.chat-compose-bar__leave-active-class-3 {
-  transition-property: all;
-  transition-duration: .1s;
-  transition-timing-function: var(--app-ease-in);
+
+@media (prefers-reduced-motion: reduce) {
+  .compose-slide-enter-active,
+  .compose-slide-leave-active,
+  .compose-swap-enter-active,
+  .compose-swap-leave-active {
+    transition: none;
+  }
 }
 </style>

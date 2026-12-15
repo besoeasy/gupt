@@ -131,24 +131,28 @@ defineExpose({
 
 .msg-enter-active {
   transition:
-    opacity 220ms var(--app-ease-swift),
-    transform 220ms var(--app-ease-swift);
+    opacity 240ms var(--app-ease-swift),
+    transform 280ms var(--app-ease-swift);
 }
 
 .msg-leave-active {
   transition:
     opacity 150ms var(--app-ease-in),
-    transform 150ms var(--app-ease-in);
+    transform 160ms var(--app-ease-in);
 }
 
 .msg-move {
-  transition: transform 200ms var(--app-ease-swift);
+  transition: transform 220ms var(--app-ease-swift);
 }
 
-.msg-enter-from,
+.msg-enter-from {
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+}
+
 .msg-leave-to {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(-4px) scale(0.99);
 }
 
 @media (min-width: 40rem) {

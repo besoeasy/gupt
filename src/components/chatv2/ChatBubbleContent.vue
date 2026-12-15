@@ -110,8 +110,10 @@ const linkifyText = computed(() => {
 
   <template v-else />
 
-  <div
+  <TransitionGroup
     v-if="message.reactions?.length"
+    tag="div"
+    name="reaction-pop"
     class="chat-message-bubble__reactions"
     :class="mine ? 'chat-message-bubble__reactions--mine' : 'chat-message-bubble__reactions--peer'"
   >
@@ -124,7 +126,7 @@ const linkifyText = computed(() => {
       {{ r.emoji
       }}<span v-if="r.count > 1" class="chat-message-bubble__reaction-count">{{ r.count }}</span>
     </span>
-  </div>
+  </TransitionGroup>
 </template>
 
 <style scoped>
@@ -158,6 +160,37 @@ const linkifyText = computed(() => {
 .chat-message-bubble__reactions--mine {
   left: 0.5rem;
 }
+
+.reaction-pop-enter-active {
+  transition:
+    opacity 160ms var(--app-ease-standard),
+    transform 240ms var(--app-ease-spring);
+}
+
+.reaction-pop-leave-active {
+  transition:
+    opacity 120ms var(--app-ease-in),
+    transform 120ms var(--app-ease-in);
+}
+
+.reaction-pop-move {
+  transition: transform 200ms var(--app-ease-swift);
+}
+
+.reaction-pop-enter-from,
+.reaction-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.5) translateY(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaction-pop-enter-active,
+  .reaction-pop-leave-active,
+  .reaction-pop-move {
+    transition: none;
+  }
+}
+
 .chat-message-bubble__reaction-count {
   margin-left: 0.125rem;
   font-size: 10px;

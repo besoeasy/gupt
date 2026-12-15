@@ -13,21 +13,22 @@ const hasActiveConversation = computed(() => Boolean(activeType.value && activeR
 <template>
   <div class="chat-view">
     <main class="chat-view__main">
-      <div v-if="!hasActiveConversation" class="chat-view__pane">
-        <ChatSidebar
-          :active-conversation-id="activeConversationId"
-          @select-conversation="selectConversation"
-        />
-      </div>
+      <Transition name="chat-pane" mode="out-in">
+        <div v-if="!hasActiveConversation" key="sidebar" class="chat-view__pane">
+          <ChatSidebar
+            :active-conversation-id="activeConversationId"
+            @select-conversation="selectConversation"
+          />
+        </div>
 
-      <div v-else class="chat-view__pane">
-        <ChatConversation
-          :key="activeConversationId"
-          :conversation-type="activeType"
-          :conversation-id="activeRawId"
-          @back="closeConversation"
-        />
-      </div>
+        <div v-else :key="`conversation-${activeConversationId}`" class="chat-view__pane">
+          <ChatConversation
+            :conversation-type="activeType"
+            :conversation-id="activeRawId"
+            @back="closeConversation"
+          />
+        </div>
+      </Transition>
     </main>
   </div>
 </template>
@@ -60,5 +61,34 @@ const hasActiveConversation = computed(() => Boolean(activeType.value && activeR
   width: 100%;
   height: 100%;
   min-height: 0;
+}
+
+.chat-pane-enter-active {
+  transition:
+    opacity 200ms var(--app-ease-standard),
+    transform 260ms var(--app-ease-swift);
+}
+
+.chat-pane-leave-active {
+  transition:
+    opacity 120ms var(--app-ease-in),
+    transform 140ms var(--app-ease-in);
+}
+
+.chat-pane-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.996);
+}
+
+.chat-pane-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.997);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-pane-enter-active,
+  .chat-pane-leave-active {
+    transition: none;
+  }
 }
 </style>

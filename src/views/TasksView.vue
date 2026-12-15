@@ -193,7 +193,12 @@ async function confirmDelete() {
         </button>
       </div>
 
-      <div v-else class="tasks-view__list">
+      <TransitionGroup
+        v-else
+        tag="div"
+        name="app-list"
+        class="tasks-view__list app-list-host"
+      >
         <article
           v-for="task in visibleItems"
           :key="task.id"
@@ -259,7 +264,7 @@ async function confirmDelete() {
             </button>
           </div>
         </article>
-      </div>
+      </TransitionGroup>
     </main>
 
     <AppConfirmDialog

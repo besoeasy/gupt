@@ -50,26 +50,28 @@ function pick(emoji) {
       <span>React</span>
     </button>
 
-    <div
-      v-if="open"
-      class="reaction-bar__picker"
-      role="group"
-      aria-label="Choose a reaction"
-    >
-      <button
-        v-for="emoji in FEED_REACTIONS"
-        :key="emoji"
-        type="button"
-        :disabled="disabled"
-        class="reaction-bar__pick"
-        :class="{ 'reaction-bar__pick--active': myReaction === emoji }"
-        :aria-pressed="myReaction === emoji"
-        :aria-label="`React with ${emoji}`"
-        @click="pick(emoji)"
+    <Transition name="reaction-picker">
+      <div
+        v-if="open"
+        class="reaction-bar__picker"
+        role="group"
+        aria-label="Choose a reaction"
       >
-        {{ emoji }}
-      </button>
-    </div>
+        <button
+          v-for="emoji in FEED_REACTIONS"
+          :key="emoji"
+          type="button"
+          :disabled="disabled"
+          class="reaction-bar__pick"
+          :class="{ 'reaction-bar__pick--active': myReaction === emoji }"
+          :aria-pressed="myReaction === emoji"
+          :aria-label="`React with ${emoji}`"
+          @click="pick(emoji)"
+        >
+          {{ emoji }}
+        </button>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -148,7 +150,25 @@ function pick(emoji) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
   background: var(--app-surface);
-  animation: ledger-fade 160ms var(--app-ease-standard) both;
+  transform-origin: bottom left;
+}
+
+.reaction-picker-enter-active {
+  transition:
+    opacity 140ms var(--app-ease-standard),
+    transform 220ms var(--app-ease-spring);
+}
+
+.reaction-picker-leave-active {
+  transition:
+    opacity 100ms var(--app-ease-in),
+    transform 110ms var(--app-ease-in);
+}
+
+.reaction-picker-enter-from,
+.reaction-picker-leave-to {
+  opacity: 0;
+  transform: translateY(4px) scale(0.92);
 }
 .reaction-bar__pick {
   display: inline-flex;
@@ -203,8 +223,9 @@ function pick(emoji) {
   .reaction-bar__pick {
     transition: none;
   }
-  .reaction-bar__picker {
-    animation: none;
+  .reaction-picker-enter-active,
+  .reaction-picker-leave-active {
+    transition: none;
   }
   .reaction-bar__chip:active,
   .reaction-bar__pick:active {

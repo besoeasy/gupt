@@ -65,7 +65,12 @@ const emit = defineEmits(["refresh", "submit-comment", "save-comment", "delete-c
     <p v-else-if="!comments.length" class="feed-detail__empty">
       No comments yet. Start the discussion.
     </p>
-    <div v-else class="feed-detail__thread">
+    <TransitionGroup
+      v-else
+      tag="div"
+      name="app-list"
+      class="feed-detail__thread app-list-host"
+    >
       <FeedCommentItem
         v-for="comment in comments"
         :key="comment.eventId"
@@ -75,7 +80,7 @@ const emit = defineEmits(["refresh", "submit-comment", "save-comment", "delete-c
         @save="emit('save-comment', $event)"
         @delete="emit('delete-comment', $event)"
       />
-    </div>
+    </TransitionGroup>
   </section>
 </template>
 

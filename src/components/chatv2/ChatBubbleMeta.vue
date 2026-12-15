@@ -31,44 +31,55 @@ const emit = defineEmits(["expired"]);
       {{ formatTime(message.ts) }}
     </p>
 
-    <span
-      v-if="mine && message.status === 'pending'"
-      class="chat-message-bubble__text-in-send"
-      title="In send queue"
-    >
+    <Transition name="tick-pop" mode="out-in">
       <span
-        class="chat-message-bubble__send-dot-ring"
-      />
-      <span class="chat-message-bubble__send-dot-core" />
-    </span>
+        v-if="mine && message.status === 'pending'"
+        key="pending"
+        class="chat-message-bubble__text-in-send"
+        title="In send queue"
+      >
+        <span
+          class="chat-message-bubble__send-dot-ring"
+        />
+        <span class="chat-message-bubble__send-dot-core" />
+      </span>
 
-    <span
-      v-else-if="mine && (hasFullRead || message.status === 'delivered')"
-      class="chat-message-bubble__tick-read"
-      :title="seenTickTitle"
-    >
-      <CheckCheck class="chat-message-bubble__check-check" :stroke-width="2.2" />
-    </span>
+      <span
+        v-else-if="mine && (hasFullRead || message.status === 'delivered')"
+        key="read"
+        class="chat-message-bubble__tick-read"
+        :title="seenTickTitle"
+      >
+        <CheckCheck class="chat-message-bubble__check-check" :stroke-width="2.2" />
+      </span>
 
-    <span v-else-if="mine && hasPartialRead" class="chat-message-bubble__tick-partial" :title="seenTickTitle">
-      <CheckCheck class="chat-message-bubble__check-check-2" :stroke-width="2.2" />
-    </span>
+      <span
+        v-else-if="mine && hasPartialRead"
+        key="partial"
+        class="chat-message-bubble__tick-partial"
+        :title="seenTickTitle"
+      >
+        <CheckCheck class="chat-message-bubble__check-check-2" :stroke-width="2.2" />
+      </span>
 
-    <span
-      v-else-if="mine && message.status === 'sent'"
-      class="chat-message-bubble__text-sent-to"
-      title="Sent to relays"
-    >
-      <Check class="chat-message-bubble__check-2" :stroke-width="2.2" />
-    </span>
+      <span
+        v-else-if="mine && message.status === 'sent'"
+        key="sent"
+        class="chat-message-bubble__text-sent-to"
+        title="Sent to relays"
+      >
+        <Check class="chat-message-bubble__check-2" :stroke-width="2.2" />
+      </span>
 
-    <span
-      v-else-if="mine && message.status === 'failed'"
-      class="chat-message-bubble__text-failed-to"
-      title="Failed to send"
-    >
-      <CircleAlert class="chat-message-bubble__circle-alert" :stroke-width="2" />
-    </span>
+      <span
+        v-else-if="mine && message.status === 'failed'"
+        key="failed"
+        class="chat-message-bubble__text-failed-to"
+        title="Failed to send"
+      >
+        <CircleAlert class="chat-message-bubble__circle-alert" :stroke-width="2" />
+      </span>
+    </Transition>
 
     <!-- Time left before this message disappears (short chat timers).
          Pictures show the same badge on the picture itself, so skip it
@@ -95,6 +106,28 @@ const emit = defineEmits(["expired"]);
     opacity: 1;
   }
 }
+.tick-pop-enter-active {
+  transition:
+    opacity 140ms var(--app-ease-standard),
+    transform 220ms var(--app-ease-spring);
+}
+
+.tick-pop-leave-active {
+  transition:
+    opacity 90ms var(--app-ease-in),
+    transform 100ms var(--app-ease-in);
+}
+
+.tick-pop-enter-from {
+  opacity: 0;
+  transform: scale(0.45);
+}
+
+.tick-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
 .chat-message-bubble__send-dot-ring {
   position: absolute;
   display: inline-flex;
@@ -155,6 +188,12 @@ const emit = defineEmits(["expired"]);
 .chat-message-bubble__circle-alert {
   height: 0.75rem;
   width: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick-pop-enter-active,
+  .tick-pop-leave-active {
+    transition: none;
+  }
 }
 .chat-message-bubble__meta--mine {
   justify-content: flex-end;
