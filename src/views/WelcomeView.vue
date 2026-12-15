@@ -281,6 +281,8 @@ async function submit() {
   min-height: 100%;
   width: 100%;
   overflow-y: auto;
+  /* The shell owns the status bar; the entry screen pads its own floor. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--app-bg);
   color: var(--app-text);
 }

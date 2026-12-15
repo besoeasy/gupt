@@ -111,7 +111,8 @@ const callStore = useCallStore();
   position: relative;
   z-index: 20;
   width: 100%;
-  padding: var(--app-space-3) var(--app-gutter) var(--app-space-4);
+  padding: var(--app-space-3) var(--app-gutter)
+    calc(var(--app-space-4) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid color-mix(in oklab, var(--app-border) 70%, transparent);
   background: color-mix(in oklab, var(--app-bg) 78%, transparent);
   backdrop-filter: blur(14px);
@@ -268,9 +269,6 @@ const callStore = useCallStore();
   animation: spin 1s linear infinite;
 }
 @media (min-width: 40rem) {
-  .call__footer {
-    padding-inline: var(--app-space-6);
-  }
   .call__action {
     min-width: 64px;
     height: 58px;

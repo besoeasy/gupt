@@ -246,6 +246,11 @@ watch(
   display: flex;
   flex-direction: column;
   width: 100%;
+  /* The shell paints the notch and status-bar areas with its own background,
+     so no page content has to live there. Fixed overlays sit inside the
+     routed view and carry their own insets. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   background: var(--app-bg);
   color: var(--app-text);
 }

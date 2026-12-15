@@ -232,7 +232,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--app-space-6) var(--app-gutter);
+  padding: var(--app-space-6) var(--app-gutter)
+    calc(var(--app-space-6) + env(safe-area-inset-bottom, 0px));
   background: var(--app-bg);
   color: var(--app-text);
   animation: ledger-fade 220ms var(--app-ease-standard) both;
