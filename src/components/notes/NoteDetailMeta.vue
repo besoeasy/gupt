@@ -202,7 +202,7 @@ function formatDate(ts) {
 }
 .note-link-button {
   min-height: 24px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -211,7 +211,7 @@ function formatDate(ts) {
   gap: var(--app-space-3);
 }
 .note-meta__heading {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--app-tracking-label);
   color: var(--app-muted-2);

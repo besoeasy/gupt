@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 .downloader__chunks-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -285,7 +285,7 @@ onBeforeUnmount(() => {
 }
 .downloader__link {
   min-height: 24px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
 }
 .downloader__part-status {
   flex-shrink: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 7.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;

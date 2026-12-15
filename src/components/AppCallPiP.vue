@@ -163,7 +163,7 @@ function hangup() {
   gap: 7px;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

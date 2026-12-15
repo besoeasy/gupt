@@ -295,7 +295,7 @@ function formatAgo(ts) {
 
 .budget-chart__heading {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -304,7 +304,7 @@ function formatAgo(ts) {
 }
 
 .budget-chart__rounds {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -313,7 +313,7 @@ function formatAgo(ts) {
 
 .budget-chart__caption {
   margin: 3px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
@@ -326,7 +326,7 @@ function formatAgo(ts) {
   padding: 3px 8px;
   border: 1px solid var(--app-border);
   border-radius: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -485,7 +485,7 @@ function formatAgo(ts) {
 }
 
 .budget-chart__inspect-pct {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -507,7 +507,7 @@ function formatAgo(ts) {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--app-space-2);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.02em;
 }
@@ -563,7 +563,7 @@ function formatAgo(ts) {
 }
 
 .budget-chart__fact-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: 0.04em;
   text-transform: uppercase;

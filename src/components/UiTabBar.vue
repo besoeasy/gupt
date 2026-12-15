@@ -104,7 +104,7 @@ const tabbarStyle = computed(() => ({
   border: 0;
   border-radius: calc(var(--app-radius-sm) - 2px);
   background-color: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

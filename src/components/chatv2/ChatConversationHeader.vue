@@ -276,7 +276,7 @@ function startCall(kind) {
   border: 2px solid var(--app-bg);
   border-radius: 999px;
   background-color: var(--app-surface-inset);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   color: var(--app-text);
@@ -324,7 +324,7 @@ function startCall(kind) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
@@ -338,7 +338,7 @@ function startCall(kind) {
   padding: 1px 5px;
   border: 1px solid var(--app-border);
   border-radius: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.04em;

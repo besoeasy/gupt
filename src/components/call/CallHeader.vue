@@ -112,7 +112,7 @@ const emit = defineEmits(["back", "open-sas"]);
   align-items: center;
   gap: 5px;
   margin: 2px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

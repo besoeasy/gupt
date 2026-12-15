@@ -374,7 +374,7 @@ onBeforeUnmount(cleanupMedia);
 
 .post-media__pending {
   padding-top: var(--app-space-2);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -431,7 +431,7 @@ onBeforeUnmount(cleanupMedia);
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.05em;
   text-transform: uppercase;

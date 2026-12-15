@@ -186,7 +186,7 @@ defineProps({
   color: var(--app-warning);
 }
 .downloader__label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 7.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;

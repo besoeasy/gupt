@@ -266,7 +266,7 @@ onBeforeUnmount(() => {
 
 .qr-scan__eyebrow {
   margin: 0 0 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 12px 6px 8px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-height: 34px;
   padding: 0 12px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
   padding: 0 12px;
   background: none;
   border: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

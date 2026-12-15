@@ -311,7 +311,7 @@ function rowDelay(groupIndex, itemIndex) {
 
 .home-hero__eyebrow {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -448,7 +448,7 @@ function rowDelay(groupIndex, itemIndex) {
 
 .home-group__label {
   margin: var(--app-space-6) 0 var(--app-space-2);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -510,7 +510,7 @@ function rowDelay(groupIndex, itemIndex) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

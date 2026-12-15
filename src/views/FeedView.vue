@@ -563,7 +563,7 @@ async function switchTab(next) {
   gap: 0.35em;
   margin: 0;
   min-width: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 600;
   letter-spacing: var(--app-tracking-label);
@@ -595,7 +595,7 @@ async function switchTab(next) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -629,7 +629,7 @@ async function switchTab(next) {
   align-items: center;
   gap: var(--app-space-3);
   margin: var(--app-space-5) 0 var(--app-space-1);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -659,7 +659,7 @@ async function switchTab(next) {
 }
 .feed-empty__eyebrow {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

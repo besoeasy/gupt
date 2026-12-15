@@ -162,7 +162,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   min-width: 0;
 }
 .vault-totp__label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -209,7 +209,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
 }
 .vault-field-row__label {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -252,7 +252,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -310,7 +310,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   align-items: center;
   gap: 4px;
   min-height: 24px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -342,7 +342,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   border: 1px solid var(--app-border);
   border-radius: 3px;
   background: var(--app-surface-soft);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted);
@@ -373,7 +373,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

@@ -209,7 +209,7 @@ function pickIcon(mime) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -294,7 +294,7 @@ function pickIcon(mime) {
   gap: var(--app-space-2);
 }
 .feed-detail__label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -337,7 +337,7 @@ function pickIcon(mime) {
 }
 .feed-detail__file-meta {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   color: var(--app-muted-2);
 }
@@ -378,7 +378,7 @@ function pickIcon(mime) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

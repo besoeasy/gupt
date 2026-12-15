@@ -169,7 +169,7 @@ onUnmounted(() => {
 }
 
 .sync-panel__status-text {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -181,7 +181,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 5px;
   margin-left: auto;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -223,7 +223,7 @@ onUnmounted(() => {
   border: 1px solid var(--app-border-strong);
   border-radius: var(--app-radius-sm);
   background-color: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;

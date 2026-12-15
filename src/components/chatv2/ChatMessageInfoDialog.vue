@@ -370,7 +370,7 @@ function editMessage() {
 
 .chat-message-bubble__info-label {
   margin-bottom: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--app-text-soft);
@@ -379,7 +379,7 @@ function editMessage() {
 
 .chat-message-bubble__text-status {
   margin-bottom: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--app-text-soft);
@@ -388,7 +388,7 @@ function editMessage() {
 
 .chat-message-bubble__text-seen-by {
   margin-bottom: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--app-text-soft);
@@ -397,7 +397,7 @@ function editMessage() {
 
 .chat-message-bubble__text-timestamp {
   margin-bottom: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--app-text-soft);

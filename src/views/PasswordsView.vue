@@ -446,7 +446,7 @@ async function confirmDelete() {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -555,7 +555,7 @@ async function confirmDelete() {
 
 .passwords-filters__scope {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -576,7 +576,7 @@ async function confirmDelete() {
   border: 1px solid var(--app-border);
   border-radius: 4px;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted);
@@ -678,7 +678,7 @@ async function confirmDelete() {
   padding: 1px 5px;
   border-radius: 3px;
   background: var(--app-success-soft);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -750,7 +750,7 @@ async function confirmDelete() {
   border: 0;
   border-radius: 3px;
   background: var(--app-surface-soft);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.02em;
   color: var(--app-muted);
@@ -809,7 +809,7 @@ async function confirmDelete() {
 
 .passwords-empty__eyebrow {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

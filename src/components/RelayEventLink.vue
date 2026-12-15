@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 5px 7px 7px;
   border-bottom: 1px solid var(--app-border);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -295,7 +295,7 @@ onBeforeUnmount(() => {
 
 .relay-link__row-host {
   min-width: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   color: var(--app-text-soft);
   overflow: hidden;

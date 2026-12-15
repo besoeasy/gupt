@@ -1015,7 +1015,7 @@ function entryTime(entry) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -1066,7 +1066,7 @@ function entryTime(entry) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -1107,7 +1107,7 @@ function entryTime(entry) {
   animation: activities-rise 420ms var(--app-ease-emphasized) both;
 }
 .activities-view__empty-eyebrow {
-  margin: 0; font-family: var(--font-mono); font-size: var(--app-text-label);
+  margin: 0; font-family: var(--font-sans); font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted-2);
 }
 .activities-view__empty p { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted); }
@@ -1126,7 +1126,7 @@ function entryTime(entry) {
   background: transparent; color: var(--app-muted); cursor: pointer;
   transition: border-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard), background-color var(--app-dur-fast) var(--app-ease-standard);
 }
-.activities-week__letter { font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; }
+.activities-week__letter { font-family: var(--font-sans); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; }
 .activities-week__num { display: inline-flex; align-items: center; gap: 3px; font-size: var(--app-text-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 .activities-week__dot { width: 4px; height: 4px; border-radius: 50%; background: var(--app-success); }
 .activities-week__day--selected { border-color: var(--app-success); color: var(--app-success); background: var(--app-success-soft); }
@@ -1172,7 +1172,7 @@ function entryTime(entry) {
 .activities-row__act { min-height: var(--app-touch-h); padding-inline: 16px; }
 .activities-row__running {
   display: inline-flex; align-items: center; min-height: var(--app-touch-h); padding-inline: 4px;
-  font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--app-tracking-label);
+  font-family: var(--font-sans); font-size: 11px; letter-spacing: var(--app-tracking-label);
   text-transform: uppercase; color: var(--app-danger); white-space: nowrap;
 }
 .activities-row__toggle {
@@ -1202,7 +1202,7 @@ function entryTime(entry) {
   display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
   min-height: 28px; padding: 4px 10px;
   border: 1px dashed var(--app-border-strong); border-radius: 999px;
-  background: transparent; font-family: var(--font-mono); font-size: 9.5px;
+  background: transparent; font-family: var(--font-sans); font-size: 9.5px;
   letter-spacing: 0.02em; text-transform: uppercase; color: var(--app-text-soft);
   cursor: pointer;
   transition: border-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard), background-color var(--app-dur-fast) var(--app-ease-standard), transform var(--app-dur-fast) var(--app-ease-standard);
@@ -1234,7 +1234,7 @@ function entryTime(entry) {
 }
 .activities-chart__axis {
   display: flex; justify-content: space-between;
-  font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.04em;
+  font-family: var(--font-sans); font-size: 8.5px; letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--app-muted-2);
 }
 
@@ -1263,11 +1263,11 @@ function entryTime(entry) {
 }
 .activities-insights__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--app-space-4); flex-wrap: wrap; }
 .activities-insights__eyebrow {
-  margin: 0 0 4px; font-family: var(--font-mono); font-size: var(--app-text-label);
+  margin: 0 0 4px; font-family: var(--font-sans); font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted-2);
 }
 .activities-insights__title { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
-.activities-insights__picker { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }
+.activities-insights__picker { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }
 .activities-insights__chart { display: flex; flex-direction: column; gap: 6px; }
 .activities-insights__plot {
   position: relative;
@@ -1292,18 +1292,18 @@ function entryTime(entry) {
 }
 .activities-insights__goal-label {
   position: absolute; right: 0; transform: translateY(-130%);
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase;
+  font-family: var(--font-sans); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--app-muted); pointer-events: none;
 }
 .activities-insights__months { position: relative; height: 14px; }
 .activities-insights__month {
   position: absolute; transform: translateX(-50%); white-space: nowrap;
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em;
+  font-family: var(--font-sans); font-size: 9px; letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--app-muted-2);
 }
 .activities-insights__axis {
   display: flex; justify-content: space-between;
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em;
+  font-family: var(--font-sans); font-size: 9px; letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--app-muted-2);
 }
 
@@ -1347,7 +1347,7 @@ function entryTime(entry) {
 @media (min-width: 40rem) { .activities-sheet { align-items: center; } }
 .activities-sheet__head { display: flex; align-items: center; justify-content: space-between; }
 .activities-sheet__head h2 { margin: 0; font-size: var(--app-text-heading); font-weight: 600; }
-.activities-sheet__field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }
+.activities-sheet__field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-sans); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; color: var(--app-muted); }
 .activities-sheet__field em { font-style: normal; color: var(--app-muted-2); }
 .activities-sheet__input {
   height: 40px; padding: 0 12px; border: 1px solid var(--app-border); border-radius: var(--app-radius-md);

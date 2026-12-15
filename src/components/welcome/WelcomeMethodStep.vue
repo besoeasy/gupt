@@ -237,7 +237,7 @@ function clearFile() {
   border: 0;
   border-bottom: 1px solid transparent;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -273,7 +273,7 @@ function clearFile() {
 }
 
 .method-step__label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -334,7 +334,7 @@ function clearFile() {
   justify-content: space-between;
   gap: 6px;
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
@@ -378,7 +378,7 @@ function clearFile() {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -446,7 +446,7 @@ function clearFile() {
 }
 
 .method-step__pick-title {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -506,7 +506,7 @@ function clearFile() {
 
 .method-step__file-meta {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);

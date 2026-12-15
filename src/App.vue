@@ -307,7 +307,7 @@ watch(
   border-bottom: 1px solid color-mix(in oklab, var(--app-warning) 30%, transparent);
   background: var(--app-warning-soft);
   color: var(--app-warning);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

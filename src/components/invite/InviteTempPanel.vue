@@ -388,7 +388,7 @@ const emit = defineEmits([
   border: 1px solid var(--app-text);
   border-radius: var(--app-radius-sm);
   background: var(--app-text);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -610,7 +610,7 @@ const emit = defineEmits([
   background-color: var(--app-danger);
 }
 .invite-view__text-ephemeral-peer {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: .16em;
@@ -619,7 +619,7 @@ const emit = defineEmits([
 }
 .invite-view__text-ready-to {
   font-weight: 500;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -751,7 +751,7 @@ const emit = defineEmits([
 .invite-view__qr-title {
   font-weight: 700;
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -795,7 +795,7 @@ const emit = defineEmits([
   color: var(--app-text);
 }
 .invite-view__text-lobby-duration {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -803,7 +803,7 @@ const emit = defineEmits([
   color: var(--app-muted);
 }
 .invite-view__text-decoy-gamertag {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -834,7 +834,7 @@ const emit = defineEmits([
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -872,7 +872,7 @@ const emit = defineEmits([
 }
 .invite-view__temp-footnote-icon {
   gap: 8px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.03em;
   text-transform: uppercase;

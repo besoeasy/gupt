@@ -89,7 +89,7 @@ const approximate = computed(() => Boolean(props.message?.approximate));
   color: var(--app-text-soft);
 }
 .chat-message-bubble__location-approx {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -99,7 +99,7 @@ const approximate = computed(() => Boolean(props.message?.approximate));
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   color: var(--app-text-soft);
   text-decoration-line: underline;

@@ -57,7 +57,7 @@ const isMissed = computed(() =>
   border: 1px solid var(--app-border);
   border-radius: 999px;
   background: var(--app-surface);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.02em;
   color: var(--app-muted);

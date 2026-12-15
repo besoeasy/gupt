@@ -206,7 +206,7 @@ function openProfile(e) {
   padding: 0 4px;
   border: 1px solid var(--app-border);
   border-radius: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 7.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -301,7 +301,7 @@ function openProfile(e) {
   border: 1px solid var(--app-border);
   border-radius: 4px;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -349,7 +349,7 @@ function openProfile(e) {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

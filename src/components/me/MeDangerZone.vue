@@ -115,7 +115,7 @@ const emit = defineEmits(["request-forget"]);
   border-radius: var(--app-radius-sm);
   background: transparent;
   box-shadow: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

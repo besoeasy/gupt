@@ -158,7 +158,7 @@ const steps = [
 
 .bot-template-section__label {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -212,7 +212,7 @@ const steps = [
 
 .bot-template-card__title {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   color: var(--app-text);
@@ -222,7 +222,7 @@ const steps = [
   padding: 1px 5px;
   border: 1px solid var(--app-border);
   border-radius: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -231,7 +231,7 @@ const steps = [
 
 .bot-template-card__tagline {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
@@ -263,7 +263,7 @@ const steps = [
   border: 1px solid var(--app-text);
   border-radius: var(--app-radius-sm);
   background: var(--app-text);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.02em;

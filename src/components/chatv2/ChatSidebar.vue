@@ -303,7 +303,7 @@ function handleSelect(conv) {
   display: none;
   align-items: center;
   gap: 0.375rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -469,7 +469,7 @@ function handleSelect(conv) {
 
 .chat-sidebar__pinned-label,
 .chat-sidebar__all-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
