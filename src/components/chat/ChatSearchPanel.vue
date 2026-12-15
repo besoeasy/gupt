@@ -549,9 +549,9 @@ function openGroup(groupId) {
   align-items: flex-start;
   gap: 6px;
   padding: var(--app-space-5) var(--app-space-4);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface-soft);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .search-panel__empty-title {

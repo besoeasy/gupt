@@ -222,10 +222,9 @@ const steps = [
 }
 
 .dm-notifier-card {
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 480ms var(--app-ease-emphasized) both;
 }
 
@@ -346,10 +345,10 @@ const steps = [
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 480ms var(--app-ease-emphasized) 60ms both;
 }
 
@@ -404,10 +403,10 @@ const steps = [
 .dm-notifier-notes {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+  border-radius: 0;
+  background: transparent;
 }
 
 .dm-notifier-note {

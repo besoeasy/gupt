@@ -335,10 +335,10 @@ onMounted(loadPost);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .feed-detail__skeleton-line {
   display: block;

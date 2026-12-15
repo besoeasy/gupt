@@ -254,10 +254,10 @@ const emit = defineEmits([
     justify-content: space-between;
   }
   .invite-view__section {
-    padding: 1.25rem;
+    padding: 1.25rem 0;
   }
   .invite-view__section-2 {
-    padding: 1.25rem;
+    padding: 1.25rem 0;
   }
 }
 .invite-view__subtitle-disposable-match {
@@ -547,28 +547,19 @@ const emit = defineEmits([
   margin-block-end: 1.5rem;
 }
 .invite-view__section {
-  border-radius: 22px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-border-quiet);
-  background-color: var(--app-surface-inset);
-  padding: 1rem;
+  border-radius: 0;
+  background: transparent;
+  padding: 1rem 0;
 }
 .invite-view__section-2 {
-  border-radius: 22px;
-  border-style: solid;
-  border-width: 1px;
-  padding: 1rem;
-  border-color: color-mix(in oklab,var(--app-success) 20%,transparent);
-  background-color: color-mix(in oklab, var(--app-success) 6%, transparent);
+  border-radius: 0;
+  padding: 1rem 0;
+  background: transparent;
   border-left: 2px solid var(--app-success);
 }
 .invite-view__temp-qr-card {
-  border-radius: 18px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-border-quiet);
-  padding: 0.75rem;
+  border-radius: 0;
+  padding: 0.75rem 0;
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.625;
@@ -576,7 +567,7 @@ const emit = defineEmits([
   color: var(--app-success);
   -webkit-user-select: all;
   user-select: all;
-  background-color: color-mix(in oklab,var(--app-bg) 60%,transparent);
+  background: transparent;
 }
 .invite-view__temp-footnote {
   border-radius: 18px;
@@ -765,17 +756,17 @@ const emit = defineEmits([
   color: var(--app-muted);
 }
 .invite-view__section {
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
 .invite-view__section-2 {
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
 .invite-view__temp-head {
@@ -853,10 +844,10 @@ const emit = defineEmits([
   color: var(--app-muted);
 }
 .invite-view__temp-qr-card {
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface-soft);
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   font-family: var(--font-mono);
   font-size: 10.5px;
   line-height: 1.6;
@@ -891,10 +882,10 @@ const emit = defineEmits([
 }
 @media (min-width: 40rem) {
   .invite-view__section {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
   .invite-view__section-2 {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
   .invite-view__temp-create-button {
     width: auto;

@@ -798,9 +798,9 @@ async function confirmDelete() {
   align-items: center;
   gap: var(--app-space-3);
   padding: var(--app-space-8) var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   text-align: center;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }

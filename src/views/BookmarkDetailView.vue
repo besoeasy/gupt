@@ -432,10 +432,10 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .bookmark-loading__label {

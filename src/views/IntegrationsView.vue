@@ -180,10 +180,10 @@ const integrations = [
   flex-direction: column;
   align-items: stretch;
   gap: var(--app-space-3);
-  padding: 16px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: 16px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--app-text);
   text-decoration: none;
   cursor: pointer;
@@ -289,7 +289,7 @@ const integrations = [
   }
 
   .integration-card {
-    padding: 20px;
+    padding: 20px 0;
   }
 }
 
