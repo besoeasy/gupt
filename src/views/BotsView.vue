@@ -344,7 +344,6 @@ onBeforeUnmount(() => {
 /* Ledger pass: the bot directory is a ruled register of live beacons. */
 
 .bots-view {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

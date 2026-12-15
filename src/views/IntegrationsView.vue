@@ -120,7 +120,6 @@ const integrations = [
 /* Ledger pass: integrations are cards in a grid. */
 
 .integrations-view {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

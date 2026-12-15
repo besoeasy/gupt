@@ -416,7 +416,6 @@ async function confirmDelete() {
 /* Ledger pass: credentials are ruled rows under one vault sheet. */
 
 .passwords-view__block {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

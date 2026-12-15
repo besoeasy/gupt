@@ -648,7 +648,6 @@ async function confirmDelete() {
 /* Ledger pass: a contact is a sheet — a face, a key line, ruled details. */
 
 .contact-detail {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);

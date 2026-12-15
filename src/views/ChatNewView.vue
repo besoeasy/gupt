@@ -397,7 +397,6 @@ async function preResolve(domain) {
 /* Ledger pass: start a chat from one quiet composition. */
 
 .chat-new {
-  min-height: 100dvh;
   background: var(--app-bg);
   color: var(--app-text);
   animation: ledger-fade 240ms var(--app-ease-standard) both;

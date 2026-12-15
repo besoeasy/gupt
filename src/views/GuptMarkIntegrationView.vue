@@ -127,7 +127,6 @@ const steps = [
 /* Ledger pass: the bookmarklet is one install record and a short procedure. */
 
 .gupt-mark {
-  min-height: 100dvh;
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
