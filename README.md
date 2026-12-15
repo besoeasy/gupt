@@ -312,6 +312,7 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 - Long message text is gzip-compressed in the cache when it is at least 512 characters.
 - Unsent self-authored events wait in a localStorage outbox (200 entries / 1 MB) and are retried; the cache is disposable and relays remain the source of truth.
 - Installable PWA with standalone display; a new service worker resets disposable state and reloads cleanly.
+- On a notched phone the shell paints the status-bar and home-indicator areas (`viewport-fit=cover` plus `env(safe-area-inset-*)`), so no chrome, sheet or control sits under the notch.
 - Responsive down to 360 px, with keyboard, mouse and touch support.
 - Dark and light themes with an animated switch, and subtle haptics on send, copy, swipe and errors.
 

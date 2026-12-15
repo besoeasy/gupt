@@ -168,11 +168,6 @@ const emit = defineEmits(["back", "open-sas"]);
   justify-content: center;
   gap: 6px;
 }
-@media (min-width: 40rem) {
-  .call__header {
-    padding-inline: var(--app-space-6);
-  }
-}
 @media (hover: hover) {
   .call__back:hover {
     border-color: var(--app-border-strong);
