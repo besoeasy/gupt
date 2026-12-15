@@ -1,11 +1,16 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { Users, Trash2, RefreshCw, Search, Plus, X, Pencil, Calendar } from "@/icons";
+import { Users, Trash2, RefreshCw, Search, Plus, X, Pencil, Clock, MessageCircle, KeyRound, LoaderCircle } from "@/icons";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
+import ContactAvatar from "@/components/ContactAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
+import { useOpenConversation } from "@/composables/useOpenConversation";
+import { useContactsStore } from "@/stores/contacts";
 import { useIdentityStore } from "@/stores/identity";
+import { normalizePubkey, shortId } from "@/lib/crypto";
+import { relativeTime } from "@/lib/relativeTime";
 import {
   getContactsCached,
   fetchContacts,
@@ -16,6 +21,8 @@ import {
 
 const router = useRouter();
 const identity = useIdentityStore();
+const contactsStore = useContactsStore();
+const { openDmWith } = useOpenConversation();
 
 const isLoading = ref(true);
 const isRefreshing = ref(false);
@@ -24,6 +31,11 @@ const searchQuery = ref("");
 const activeTag = ref("all");
 const error = ref("");
 const pendingDelete = ref(null);
+const openingId = ref("");
+
+const linkedCount = computed(
+  () => items.value.filter((item) => normalizePubkey(item.pubkey)).length,
+);
 
 const allTags = computed(() => {
   const counts = {};
@@ -49,6 +61,7 @@ async function loadItems() {
   const cached = await getContactsCached(identity.privkeyHex, identity.pubkeyHex);
   if (cached) {
     items.value = cached.items;
+    contactsStore.apply(cached.items);
     isLoading.value = false;
     if (!cached.fresh) refreshFromRelay();
     return;
@@ -61,6 +74,7 @@ async function refreshFromRelay() {
   isRefreshing.value = true;
   try {
     items.value = await fetchContacts(identity.privkeyHex, identity.pubkeyHex);
+    contactsStore.apply(items.value);
   } catch (err) {
     error.value = err?.message || "Failed to load contacts.";
   } finally {
@@ -74,6 +88,31 @@ function formatDate(ts) {
   return new Date(ts).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
+function linkedKey(item) {
+  return normalizePubkey(item?.pubkey);
+}
+
+function linkedLabel(item) {
+  const key = linkedKey(item);
+  return key ? shortId(key, 6, 4) : "";
+}
+
+async function openChat(item) {
+  const key = linkedKey(item);
+  if (!key || openingId.value) return;
+  openingId.value = item.id;
+  error.value = "";
+  try {
+    await identity.init();
+    if (!identity.isReady) return;
+    await openDmWith(identity, key, { label: item.name });
+  } catch (err) {
+    error.value = err?.message || "Could not open the chat.";
+  } finally {
+    openingId.value = "";
+  }
+}
+
 async function confirmDelete() {
   const item = pendingDelete.value;
   if (!item) return;
@@ -81,6 +120,7 @@ async function confirmDelete() {
   try {
     await deleteContact(identity.privkeyHex, identity.pubkeyHex, item);
     items.value = items.value.filter((c) => c.id !== item.id);
+    contactsStore.removeById(item.id);
   } catch (err) {
     error.value = err?.message || "Failed to delete contact.";
   }
@@ -93,6 +133,9 @@ async function confirmDelete() {
       <PageHeader eyebrow="Your private data" title="Contacts" :count="items.length">
         <p class="contacts__sub">
           End-to-end encrypted address book. Email, phone, location plus any custom field you need.
+        </p>
+        <p v-if="items.length" class="contacts__sub contacts__sub--count">
+          {{ linkedCount }} of {{ items.length }} linked to a GUPT key — message or call from the sheet.
         </p>
         <template #actions>
           <button type="button" :disabled="isRefreshing" class="contacts__btn" @click="refreshFromRelay">
@@ -141,17 +184,33 @@ async function confirmDelete() {
         class="contacts__list app-list-host"
       >
         <article v-for="item in filteredItems" :key="item.id" class="contacts__card" @click="router.push(`/contacts/${item.id}`)">
-          <div class="contacts__avatar" aria-hidden="true">{{ (item.name || "?").slice(0, 1).toUpperCase() }}</div>
+          <ContactAvatar :name="item.name" :pubkey="item.pubkey" size="md" />
           <div class="contacts__body">
-            <h2 class="contacts__name">{{ item.name }}</h2>
+            <div class="contacts__name-row">
+              <h2 class="contacts__name">{{ item.name }}</h2>
+              <span v-if="linkedKey(item)" class="contacts__linked"><KeyRound /> GUPT</span>
+            </div>
             <p v-if="contactDisplaySubtitle(item)" class="contacts__meta">{{ contactDisplaySubtitle(item) }}</p>
             <p class="contacts__meta contacts__meta--dim">
-              <Calendar /> {{ formatDate(item.updatedAt || item.createdAt) }}
+              <Clock />
+              <span :title="formatDate(item.updatedAt || item.createdAt)">{{ relativeTime(item.updatedAt || item.createdAt) || "—" }}</span>
+              <span v-if="linkedKey(item)"> · {{ linkedLabel(item) }}</span>
               <span v-if="(item.fields || []).length"> · {{ item.fields.length }} field{{ item.fields.length === 1 ? "" : "s" }}</span>
               <span v-if="item.tags?.length"> · #{{ item.tags.slice(0, 3).join(" #") }}</span>
             </p>
           </div>
           <div class="contacts__row-actions" @click.stop>
+            <button
+              v-if="linkedKey(item)"
+              type="button"
+              class="contacts__icon-btn"
+              title="Message"
+              :disabled="openingId === item.id"
+              @click="openChat(item)"
+            >
+              <LoaderCircle v-if="openingId === item.id" class="spin" />
+              <MessageCircle v-else />
+            </button>
             <button type="button" class="contacts__icon-btn" title="View & edit" @click="router.push(`/contacts/${item.id}`)"><Pencil /></button>
             <button type="button" class="contacts__icon-btn contacts__icon-btn--danger" title="Delete contact" @click="pendingDelete = item"><Trash2 /></button>
           </div>
@@ -196,6 +255,12 @@ async function confirmDelete() {
   font-size: var(--app-text-meta);
   line-height: 1.6;
   color: var(--app-muted);
+}
+
+.contacts__sub--count {
+  font-size: var(--app-text-label);
+  letter-spacing: 0.01em;
+  color: var(--app-muted-2);
 }
 
 .contacts__btn {
@@ -404,28 +469,21 @@ async function confirmDelete() {
   border-top: 1px solid var(--app-border);
 }
 
-.contacts__avatar {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--app-radius-sm);
-  background: color-mix(in srgb, var(--app-primary) 10%, var(--app-surface));
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--app-primary);
-}
-
 .contacts__body {
   flex: 1;
   min-width: 0;
 }
 
+.contacts__name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .contacts__name {
   overflow: hidden;
+  min-width: 0;
   margin: 0;
   font-size: 13px;
   font-weight: 500;
@@ -433,6 +491,27 @@ async function confirmDelete() {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--app-text);
+}
+
+.contacts__linked {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border: 1px solid var(--app-border);
+  border-radius: 3px;
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-primary);
+}
+
+.contacts__linked svg {
+  width: 9px;
+  height: 9px;
 }
 
 .contacts__meta {
@@ -490,6 +569,11 @@ async function confirmDelete() {
   color: color-mix(in oklab, var(--app-danger) 70%, var(--app-muted));
 }
 
+.contacts__icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .spin {
   animation: spin 1s linear infinite;
 }
@@ -501,7 +585,7 @@ async function confirmDelete() {
 }
 
 @media (max-width: 26rem) {
-  .contacts__avatar {
+  .contacts__linked {
     display: none;
   }
 }

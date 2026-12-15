@@ -213,8 +213,12 @@ Releases are dated: `2026.11.20` is the release of 20 November 2026 — one rele
 ### 👥 Contacts
 
 - Encrypted address book: name, a linked GUPT public key, multiple emails, multiple phones and a location with optional coordinates.
+- **Contact sheet** — generated avatar from the linked key, one-tap Message, Call, Copy key and public-profile actions, a map link for coordinates, and **Copy vCard** for any phone's address book.
+- **Your name wins** — the name you save for a contact is shown in the chat list, conversation header, sender labels, search results and call banners ahead of the peer's own profile name or the generated fallback.
+- **Scan to link** — a profile QR fills the public key; the form validates it live and refuses a key already saved to another contact.
 - **Endless custom fields** — any key/value pair (birthday, Signal handle, IBAN…) with `label`/`name` aliases, searched along with name, email, phone and tags.
 - **Add contact** in any DM header while the peer is not saved yet: one tap stores name + key with a `#dm` tag, then the button goes away.
+- Profile status, relative added/updated times and the relay event link stay on the sheet.
 
 
 ### 🔖 Bookmarks & gupt-mark

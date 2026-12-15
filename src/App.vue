@@ -18,6 +18,7 @@ import { reconcileFromCache, startAppSync, setCallSignalHandler } from "@/lib/sy
 import { useReplicationStore } from "@/stores/replication";
 import { useRabtaSyncStore } from "@/stores/rabtaSync";
 import { useIdentityStore } from "@/stores/identity";
+import { useContactsStore } from "@/stores/contacts";
 import { useCallStore } from "@/stores/calls";
 import { warmUpAudio } from "@/lib/notifications";
 import { routeTransitionName, routeTransitionMode } from "@/composables/useRouteTransition";
@@ -25,6 +26,7 @@ import { pendingLeave, resolvePendingLeave } from "@/composables/useDirtyGuard";
 
 const identity = useIdentityStore();
 const callStore = useCallStore();
+const contactsStore = useContactsStore();
 const replicationStore = useReplicationStore();
 const rabtaSyncStore = useRabtaSyncStore();
 
@@ -87,6 +89,7 @@ identity.init().then(() => {
   logStartupOnce("sync-started", "sync:started");
   setCallSignalHandler((row) => callStore.handleSignalRow(row));
   void startAppSync(identity);
+  void contactsStore.ensureLoaded(identity);
   replicationStore.startWorker(identity);
   armVaultWatchdog();
 
@@ -165,6 +168,7 @@ watch(
   (pk, prev) => {
     if (!pk || pk === prev) return;
     void startAppSync(identity);
+    void contactsStore.ensureLoaded(identity, { force: true });
     armVaultWatchdog();
   },
 );
