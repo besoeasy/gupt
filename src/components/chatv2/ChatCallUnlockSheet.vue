@@ -198,7 +198,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 
 .unlock__with {
   margin: 6px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -245,7 +245,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 }
 
 .unlock__meter-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -319,7 +319,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   border: 1px solid var(--app-text);
   border-radius: var(--app-radius-sm);
   background: var(--app-text);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

@@ -129,7 +129,7 @@ const emit = defineEmits(["expired"]);
   white-space: nowrap;
   overflow: hidden;
   padding-inline: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   color: var(--app-muted-2);
 }

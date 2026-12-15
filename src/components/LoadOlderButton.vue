@@ -40,7 +40,7 @@ defineEmits(["click"]);
   border: 1px solid var(--app-border);
   border-radius: 999px;
   background: var(--app-surface);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

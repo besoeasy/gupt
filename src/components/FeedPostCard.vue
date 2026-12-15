@@ -311,7 +311,7 @@ onMounted(() => {
   padding: 1px 5px;
   border: 1px solid color-mix(in oklab, var(--app-success) 35%, transparent);
   border-radius: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -367,7 +367,7 @@ onMounted(() => {
   padding: 3px 8px;
   border: 1px solid var(--app-border);
   border-radius: 999px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -420,7 +420,7 @@ onMounted(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -457,7 +457,7 @@ onMounted(() => {
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.05em;
   text-transform: uppercase;

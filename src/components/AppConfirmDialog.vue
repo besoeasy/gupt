@@ -147,7 +147,7 @@ const emit = defineEmits(["confirm", "cancel"]);
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

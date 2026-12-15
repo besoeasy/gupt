@@ -44,7 +44,7 @@ defineProps({
 
 .page-header__text {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

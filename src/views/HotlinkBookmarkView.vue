@@ -288,7 +288,7 @@ onUnmounted(() => {
 
 .hotlink-card__eyebrow {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -330,7 +330,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -383,7 +383,7 @@ onUnmounted(() => {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: var(--app-surface);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
   color: var(--app-text-soft);
@@ -413,7 +413,7 @@ onUnmounted(() => {
 
 .hotlink-record__tags {
   margin: 5px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.03em;
   color: var(--app-muted-2);
@@ -461,7 +461,7 @@ onUnmounted(() => {
 
 .hotlink-status__text {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -495,7 +495,7 @@ onUnmounted(() => {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

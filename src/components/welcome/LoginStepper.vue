@@ -164,7 +164,7 @@ const progress = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: 0.03em;
   text-transform: uppercase;

@@ -315,7 +315,7 @@ const permanentQr = computed(() => {
   border-top: 1px solid var(--app-border);
 }
 .invite-view__text-lifetime-identity {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: .16em;
@@ -326,7 +326,7 @@ const permanentQr = computed(() => {
   line-height: 1.5;
   font-weight: 500;
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -381,7 +381,7 @@ const permanentQr = computed(() => {
 .invite-view__qr-title {
   font-weight: 700;
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -406,7 +406,7 @@ const permanentQr = computed(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -456,7 +456,7 @@ const permanentQr = computed(() => {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -482,7 +482,7 @@ const permanentQr = computed(() => {
 }
 .invite-view__permanent-footnote-icon {
   gap: 8px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.03em;
   text-transform: uppercase;

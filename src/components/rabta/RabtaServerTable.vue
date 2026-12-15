@@ -192,7 +192,7 @@ function isDefaultServer(url) {
 .mesh-table__table th {
   padding: 9px 12px;
   border-bottom: 1px solid var(--app-border);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -283,7 +283,7 @@ function isDefaultServer(url) {
   padding: 1px 5px;
   border: 1px solid color-mix(in oklab, var(--app-warning) 30%, var(--app-border));
   border-radius: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -292,7 +292,7 @@ function isDefaultServer(url) {
 
 .mesh-table__error {
   margin: 3px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   line-height: 1.5;
   color: var(--app-danger);
@@ -301,7 +301,7 @@ function isDefaultServer(url) {
 
 .mesh-table__id {
   margin: 3px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
@@ -377,7 +377,7 @@ function isDefaultServer(url) {
 }
 
 .mesh-table__core {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: 0.06em;
   text-transform: uppercase;

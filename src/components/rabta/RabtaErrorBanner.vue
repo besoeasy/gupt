@@ -61,7 +61,7 @@ const rabtaSync = useRabtaSyncStore();
 }
 .mesh-note__meta {
   margin: 3px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   color: var(--app-muted);
 }
@@ -76,7 +76,7 @@ const rabtaSync = useRabtaSyncStore();
   border: 1px solid color-mix(in oklab, var(--app-danger) 34%, var(--app-border));
   border-radius: 4px;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

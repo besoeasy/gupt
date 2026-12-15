@@ -85,7 +85,7 @@ const emit = defineEmits(["select"]);
 .chat-compose-bar__mentions-heading {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.05em;
   color: var(--app-muted);

@@ -374,7 +374,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -489,7 +489,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--app-border);
   border-radius: 4px;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted);
@@ -591,7 +591,7 @@ onBeforeUnmount(() => {
 
 .bots-empty__eyebrow {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -686,7 +686,7 @@ onBeforeUnmount(() => {
   border: 1px solid color-mix(in oklab, var(--app-success) 30%, var(--app-border));
   border-radius: 3px;
   background: var(--app-success-soft);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.04em;
   color: var(--app-success);

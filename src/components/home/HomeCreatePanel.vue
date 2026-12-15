@@ -407,7 +407,7 @@ function fp(hex) {
   font-size: 10.5px;
   line-height: 1.5;
   font-weight: 500;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   color: var(--app-muted);
 }
 .home-create-panel__label-members {
@@ -769,7 +769,7 @@ function fp(hex) {
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   line-height: 1.5;
   color: var(--app-text-soft);

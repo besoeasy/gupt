@@ -425,7 +425,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -500,7 +500,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
 
 .task-detail__prio {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -533,7 +533,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   border: 1px solid var(--app-border);
   border-radius: 3px;
   background: var(--app-surface-soft);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.02em;
   color: var(--app-muted);
@@ -575,7 +575,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   border: 1px solid var(--app-border);
   border-radius: 4px;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -595,7 +595,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -654,7 +654,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
 
 .task-detail__legend {
   padding: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

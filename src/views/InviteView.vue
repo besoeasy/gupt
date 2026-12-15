@@ -374,7 +374,7 @@ onUnmounted(() => {
 }
 .invite-view__tab-title {
   display: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.05em;
   color: var(--app-success);
@@ -382,7 +382,7 @@ onUnmounted(() => {
 }
 .invite-view__tab-title-permanent {
   display: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.05em;
   color: var(--app-muted);
@@ -535,7 +535,7 @@ onUnmounted(() => {
 }
 .invite-view__eyebrow {
   margin: 0 0 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -625,7 +625,7 @@ onUnmounted(() => {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -636,7 +636,7 @@ onUnmounted(() => {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

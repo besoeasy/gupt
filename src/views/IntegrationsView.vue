@@ -161,7 +161,7 @@ const integrations = [
 
 .integrations-section__label {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -246,7 +246,7 @@ const integrations = [
 }
 
 .integration-row__tagline {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -266,7 +266,7 @@ const integrations = [
   align-items: center;
   gap: 4px;
   padding-top: 1px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

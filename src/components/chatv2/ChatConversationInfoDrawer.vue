@@ -379,7 +379,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 
 .drawer__head-title {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -491,7 +491,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -529,7 +529,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -575,7 +575,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 
 .drawer__label {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -637,7 +637,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -702,7 +702,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 
 .drawer__member-meta {
   margin: 1px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
@@ -716,7 +716,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   padding: 1px 5px;
   border: 1px solid var(--app-border);
   border-radius: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 7.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;

@@ -374,7 +374,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
 .note-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -402,7 +402,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   padding-inline: 11px;
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -455,7 +455,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   padding: 2px 6px;
   border-radius: 3px;
   background: var(--app-surface-soft);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 400;
   letter-spacing: 0.02em;

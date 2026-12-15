@@ -259,7 +259,7 @@ const failing = computed(
   padding: 0;
   border-radius: 0;
   background-color: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -297,7 +297,7 @@ const failing = computed(
 
 .relay-card__score-label {
   margin-left: auto;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -341,7 +341,7 @@ const failing = computed(
 }
 
 .relay-card__stat dt {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -365,7 +365,7 @@ const failing = computed(
   padding: 0;
   border-radius: 0;
   background-color: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;

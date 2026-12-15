@@ -167,7 +167,7 @@ function formatAgo(ts) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -216,7 +216,7 @@ function formatAgo(ts) {
   padding: 2px 7px;
   border: 1px solid var(--app-border);
   border-radius: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -256,7 +256,7 @@ function formatAgo(ts) {
   border-top: 1px solid var(--app-border);
 }
 .mesh-stat__label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

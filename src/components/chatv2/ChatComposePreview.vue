@@ -53,7 +53,7 @@ defineProps({
   gap: 0.5rem;
 }
 .chat-compose-bar__preview-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.05em;
   color: var(--app-muted);

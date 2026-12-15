@@ -434,7 +434,7 @@ const relays = [
 }
 
 .shot__eyebrow {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-meta);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -588,7 +588,7 @@ const relays = [
 
 .call-shot__mini-label {
   margin-top: var(--app-space-5);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-meta);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

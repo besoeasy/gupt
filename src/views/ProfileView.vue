@@ -270,7 +270,7 @@ async function openDm() {
 
 .profile-view__eyebrow {
   margin: 0 0 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -298,7 +298,7 @@ async function openDm() {
 }
 
 .profile-view__you {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -309,7 +309,7 @@ async function openDm() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -360,7 +360,7 @@ async function openDm() {
 
 .profile-row__label {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -410,7 +410,7 @@ async function openDm() {
   height: 28px;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.05em;
@@ -447,7 +447,7 @@ async function openDm() {
   padding-inline: 2px;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

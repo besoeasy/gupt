@@ -151,7 +151,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 
 .home-rail__label {
   margin: 0 0 var(--app-space-2);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -253,7 +253,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 .home-rail__spotlight-tag {
   display: block;
   margin-top: 2px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

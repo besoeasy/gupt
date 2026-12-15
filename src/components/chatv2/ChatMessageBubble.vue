@@ -557,7 +557,7 @@ const fileBaseName = computed(() => {
 }
 .chat-message-bubble__text-replied-to {
   margin-bottom: 0.125rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.05em;
   color: var(--app-text-soft);
@@ -565,7 +565,7 @@ const fileBaseName = computed(() => {
 }
 .chat-message-bubble__sender-name {
   margin-bottom: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.05em;
   color: var(--app-muted);

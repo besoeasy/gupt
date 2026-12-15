@@ -355,7 +355,7 @@ const emit = defineEmits(["toggle-recording"]);
 .chat-compose-bar__footer-hint {
   display: none;
   padding-left: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   color: var(--app-muted-2);
   -webkit-user-select: none;
@@ -501,7 +501,7 @@ const emit = defineEmits(["toggle-recording"]);
   border-radius: var(--app-radius-sm);
   background-color: var(--app-text);
   padding-inline: 12px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   line-height: 1.5;
   font-weight: 500;

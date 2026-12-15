@@ -163,7 +163,7 @@ const emit = defineEmits(["save"]);
   border-radius: var(--app-radius-sm);
   background: var(--app-text);
   box-shadow: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -285,7 +285,7 @@ const emit = defineEmits(["save"]);
 }
 .me-view__card-eyebrow {
   margin: 0 0 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -295,7 +295,7 @@ const emit = defineEmits(["save"]);
 .me-view__label-display-name {
   display: block;
   margin-bottom: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -305,7 +305,7 @@ const emit = defineEmits(["save"]);
 .me-view__label-bio {
   display: block;
   margin-bottom: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -315,7 +315,7 @@ const emit = defineEmits(["save"]);
 .me-view__label-status {
   display: block;
   margin-bottom: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);

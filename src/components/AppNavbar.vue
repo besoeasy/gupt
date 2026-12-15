@@ -75,7 +75,7 @@ import { ArrowLeft } from "@/icons";
 }
 
 .app-navbar__label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.14em;

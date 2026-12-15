@@ -453,7 +453,7 @@ function openGroup(groupId) {
 }
 
 .search-panel__scope-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -475,7 +475,7 @@ function openGroup(groupId) {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -584,7 +584,7 @@ function openGroup(groupId) {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: transparent;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -612,7 +612,7 @@ function openGroup(groupId) {
 
 .search-panel__group-label {
   margin: 4px 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8.5px;
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -696,7 +696,7 @@ function openGroup(groupId) {
 }
 
 .search-panel__row-meta {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);

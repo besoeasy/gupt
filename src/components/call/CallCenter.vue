@@ -127,7 +127,7 @@ defineProps({
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -163,7 +163,7 @@ defineProps({
 }
 .call__contact-state {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -197,7 +197,7 @@ defineProps({
   justify-content: center;
   width: 100%;
   height: 100%;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 8px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

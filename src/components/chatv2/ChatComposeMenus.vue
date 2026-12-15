@@ -241,7 +241,7 @@ const emit = defineEmits(["select-timer"]);
 .chat-compose-bar__format-rendering-label {
   margin-bottom: 0.25rem;
   padding-inline: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: 0.05em;
   color: var(--app-muted);
@@ -341,7 +341,7 @@ const emit = defineEmits(["select-timer"]);
   color: var(--app-text);
 }
 .chat-compose-bar__format-title {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.05em;
   color: var(--app-muted);

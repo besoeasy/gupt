@@ -233,7 +233,7 @@ const emit = defineEmits(["copy-pubkey", "copy-profile-link"]);
 }
 .me-view__eyebrow {
   margin: 0 0 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
@@ -247,7 +247,7 @@ const emit = defineEmits(["copy-pubkey", "copy-profile-link"]);
   border-radius: var(--app-radius-sm);
   background: transparent;
   box-shadow: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -260,7 +260,7 @@ const emit = defineEmits(["copy-pubkey", "copy-profile-link"]);
   border-radius: var(--app-radius-sm);
   background: transparent;
   box-shadow: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9.5px;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
