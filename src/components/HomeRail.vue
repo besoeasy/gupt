@@ -4,18 +4,13 @@ import { RouterLink } from "vue-router";
 import { ArrowUpRight, ChevronRight } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
 
-// Right rail of Home: sync status, one random integration spotlight,
-// the GitHub panel and support. Flat and quiet by design —
-// hairline-separated sections, mono labels, no cards or boxes
-// competing with the main destination list. Stacks below the list
-// on narrow screens (the parent grid handles that). The full
-// integrations list lives on its own page (/integrations); the rail
-// shows one at random so the column stays slim.
-defineProps({
-  syncState: { type: String, default: "muted" },
-  syncStatusLabel: { type: String, default: "" },
-  syncSummary: { type: String, default: "" },
-});
+// Right rail of Home: one random integration spotlight, the GitHub
+// panel and support. Flat and quiet by design — hairline-separated
+// sections, mono labels, no cards or boxes competing with the main
+// destination list. Stacks below the list on narrow screens (the
+// parent grid handles that). The full integrations list lives on
+// its own page (/integrations); the rail shows one at random so the
+// column stays slim. Sync status lives in the page header, not here.
 
 // Text-only spotlight entries: no icons or accents here — the rail
 // theme is flat monochrome rows (colour lives on the detail pages).
@@ -65,27 +60,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 </script>
 
 <template>
-  <aside class="home-rail" aria-label="Sync, integrations and support">
-    <div class="home-rail__section">
-      <h2 class="home-rail__label">Sync</h2>
-      <RouterLink
-        to="/rabta-sync"
-        class="home-rail__sync-link"
-        :aria-label="`Rabta Sync: ${syncStatusLabel}`"
-      >
-        <span class="home-rail__sync-text">
-          <span class="home-rail__sync">
-            <span
-              class="home-rail__dot"
-              :class="`home-rail__dot--${syncState}`"
-            />
-            <b>{{ syncStatusLabel }}</b>
-          </span>
-          <span class="home-rail__summary">{{ syncSummary }}</span>
-        </span>
-      </RouterLink>
-    </div>
-
+  <aside class="home-rail" aria-label="Integrations and support">
     <div class="home-rail__section">
       <h2 class="home-rail__label">Integrations</h2>
       <RouterLink :to="featured.to" class="home-rail__spotlight">
@@ -144,6 +119,7 @@ const featured = computed(() => integrations[featuredIndex.value]);
 }
 
 /* Sync is the rail's first section now — no divider above it. */
+/* First rail section starts flush with the list — no divider above it. */
 .home-rail__section:first-child {
   border-top: none;
   padding-top: 0;
@@ -157,62 +133,6 @@ const featured = computed(() => integrations[featuredIndex.value]);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
-}
-
-.home-rail__sync {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  color: var(--app-text);
-}
-
-.home-rail__dot {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  background: var(--app-muted-2);
-}
-
-.home-rail__dot--success {
-  background: var(--app-success);
-}
-
-.home-rail__dot--warning {
-  background: var(--app-warning);
-}
-
-.home-rail__dot--danger {
-  background: var(--app-danger);
-}
-
-/* Sync status text, as one quiet link to the sync page. */
-.home-rail__sync-link {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  border-radius: 8px;
-  color: var(--app-text);
-  text-decoration: none;
-}
-
-.home-rail__sync-link:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 4px;
-}
-
-.home-rail__sync-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.home-rail__summary {
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--app-muted);
 }
 
 /* Random-integration spotlight: flat like the other rail rows (no

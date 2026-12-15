@@ -30,9 +30,8 @@ const identity = useIdentityStore();
 const rabtaSync = useRabtaSyncStore();
 const theme = useThemeStore();
 
-// Live sync state, shared by the header status line and the rail's
-// Sync block: the square swatch carries the state at a glance, the
-// summary line spells it out.
+// Live sync state for the header status line: the square swatch
+// carries the state at a glance, the summary line spells it out.
 const syncState = computed(() => {
   if (rabtaSync.isSyncing) return "warning";
   if (rabtaSync.status === "error" || rabtaSync.status === "offline")
@@ -88,7 +87,7 @@ const todayLabel = computed(() =>
 // Destination groups for the main column, quietest first: talking,
 // your personal items, then profile & system. A random integration
 // spotlights in the right rail (HomeRail) and support lives there;
-// sync status is in the header and rail, not a row.
+// sync status is in the header only, not a row.
 const groups = [
   {
     label: null,
@@ -181,7 +180,11 @@ function rowDelay(groupIndex, itemIndex) {
         <div class="home-hero__text">
           <p class="home-hero__eyebrow">Home · {{ todayLabel }}</p>
           <h1 class="home-hero__title">{{ greeting }}</h1>
-          <p class="home-hero__status">
+          <RouterLink
+            to="/rabta-sync"
+            class="home-hero__status"
+            :aria-label="`Rabta Sync: ${syncStatusLabel}`"
+          >
             <span
               class="home-sync__dot"
               :class="[
@@ -190,7 +193,7 @@ function rowDelay(groupIndex, itemIndex) {
               ]"
             />
             <span><b>{{ syncStatusLabel }}</b> · {{ syncSummary }}</span>
-          </p>
+          </RouterLink>
         </div>
         <button
           type="button"
@@ -266,11 +269,7 @@ function rowDelay(groupIndex, itemIndex) {
           </section>
         </div>
 
-        <HomeRail
-          :sync-state="syncState"
-          :sync-status-label="syncStatusLabel"
-          :sync-summary="syncSummary"
-        />
+        <HomeRail />
       </div>
     </div>
   </main>
@@ -330,13 +329,33 @@ function rowDelay(groupIndex, itemIndex) {
 }
 
 .home-hero__status {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   margin: var(--app-space-2) 0 0;
+  border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--app-muted);
+  text-decoration: none;
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-hero__status:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .home-hero__status:hover {
+    color: var(--app-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__status {
+    transition: none;
+  }
 }
 
 .home-hero__status b {
