@@ -101,10 +101,10 @@ defineProps({
   flex-direction: column;
   gap: var(--app-space-4);
   width: 100%;
-  max-width: 720px;
+  max-width: var(--app-content-max);
   min-height: 100%;
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .sk-page--chat,
@@ -250,7 +250,7 @@ defineProps({
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 11px var(--app-space-4);
+  padding: 11px var(--app-gutter);
   border-bottom: 1px solid var(--app-border);
 }
 
@@ -267,7 +267,7 @@ defineProps({
   flex: 1;
   flex-direction: column;
   gap: 14px;
-  padding: var(--app-space-5) var(--app-space-4);
+  padding: var(--app-space-5) var(--app-gutter);
   overflow: hidden;
 }
 
@@ -301,7 +301,7 @@ defineProps({
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 11px var(--app-space-4) calc(11px + env(safe-area-inset-bottom, 0px));
+  padding: 11px var(--app-gutter) calc(11px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--app-border);
 }
 
@@ -309,18 +309,6 @@ defineProps({
   flex: 1;
   height: 40px;
   border-radius: var(--app-radius-sm);
-}
-
-@media (min-width: 40rem) {
-  .sk-page {
-    padding-inline: var(--app-space-6);
-  }
-
-  .sk-bar,
-  .sk-thread,
-  .sk-compose {
-    padding-inline: var(--app-space-6);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

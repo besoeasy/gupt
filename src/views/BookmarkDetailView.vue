@@ -418,7 +418,7 @@ onMounted(() => {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .bookmark-page__lede {
@@ -852,10 +852,6 @@ onMounted(() => {
 }
 
 @media (min-width: 40rem) {
-  .bookmark-page__inner {
-    padding-inline: var(--app-space-6);
-  }
-
   .bookmark-sheet,
   .bookmark-meta {
     padding: var(--app-space-6) 0;

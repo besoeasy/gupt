@@ -76,7 +76,7 @@ watch(sentinelEl, (el) => {
 .feed-end {
   display: flex;
   justify-content: center;
-  padding: var(--app-space-5) var(--app-space-4);
+  padding-block: var(--app-space-5);
 }
 
 .feed-end__status {

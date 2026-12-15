@@ -62,7 +62,7 @@ const emit = defineEmits(["back", "open-sas"]);
   align-items: center;
   gap: var(--app-space-3);
   width: 100%;
-  padding: var(--app-space-3) var(--app-space-4);
+  padding: var(--app-space-3) var(--app-gutter);
   border-bottom: 1px solid color-mix(in oklab, var(--app-border) 70%, transparent);
   background: color-mix(in oklab, var(--app-bg) 78%, transparent);
   backdrop-filter: blur(14px);

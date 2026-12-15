@@ -141,7 +141,7 @@ const steps = [
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .gupt-mark__lede {
@@ -400,10 +400,6 @@ const steps = [
 }
 
 @media (min-width: 40rem) {
-  .gupt-mark__main {
-    padding-inline: var(--app-space-6);
-  }
-
   .gupt-mark-card__head,
   .gupt-mark-step,
   .gupt-mark-note {

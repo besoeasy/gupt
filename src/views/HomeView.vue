@@ -643,7 +643,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 /* Header: dated eyebrow, greeting, one live status line, and a
@@ -927,10 +927,6 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
 }
 
 @media (min-width: 56rem) {
-  .home-view__main {
-    padding-inline: var(--app-space-6);
-  }
-
   .home-body {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: var(--app-space-8);

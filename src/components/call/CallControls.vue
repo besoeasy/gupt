@@ -111,7 +111,7 @@ const callStore = useCallStore();
   position: relative;
   z-index: 20;
   width: 100%;
-  padding: var(--app-space-3) var(--app-space-4) var(--app-space-4);
+  padding: var(--app-space-3) var(--app-gutter) var(--app-space-4);
   border-top: 1px solid color-mix(in oklab, var(--app-border) 70%, transparent);
   background: color-mix(in oklab, var(--app-bg) 78%, transparent);
   backdrop-filter: blur(14px);

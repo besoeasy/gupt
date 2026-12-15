@@ -410,7 +410,7 @@ async function preResolve(domain) {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4) var(--app-space-8);
+  padding: var(--app-space-6) var(--app-gutter) var(--app-space-8);
 }
 
 .chat-new__lede {
@@ -426,12 +426,6 @@ async function preResolve(domain) {
   flex-direction: column;
   gap: var(--app-space-4);
   animation: ledger-rise 440ms var(--app-ease-emphasized) 50ms both;
-}
-
-@media (min-width: 40rem) {
-  .chat-new__inner {
-    padding-inline: var(--app-space-6);
-  }
 }
 
 @media (min-width: 64rem) {

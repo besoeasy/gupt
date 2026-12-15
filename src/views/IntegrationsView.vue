@@ -136,7 +136,7 @@ const integrations = [
   margin-inline: auto;
   /* Tighter top than other pages: the 40px navbar already separates
      this content from the viewport edge. */
-  padding: var(--app-space-4) var(--app-space-4) var(--app-space-6);
+  padding: var(--app-space-4) var(--app-gutter) var(--app-space-6);
 }
 
 /* PageHeader's shared bottom padding (space-6) stacks on the flex
@@ -280,10 +280,6 @@ const integrations = [
 }
 
 @media (min-width: 40rem) {
-  .integrations-view__main {
-    padding-inline: var(--app-space-6);
-  }
-
   .integrations-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

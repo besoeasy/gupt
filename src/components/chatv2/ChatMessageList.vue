@@ -114,7 +114,7 @@ defineExpose({
 
 .msg-list {
   flex: 1;
-  padding: var(--app-space-5) var(--app-space-3);
+  padding: var(--app-space-5) var(--app-gutter);
   overflow-x: hidden;
   overflow-y: auto;
   background: var(--app-bg);
@@ -153,18 +153,6 @@ defineExpose({
 .msg-leave-to {
   opacity: 0;
   transform: translateY(-4px) scale(0.99);
-}
-
-@media (min-width: 40rem) {
-  .msg-list {
-    padding-inline: var(--app-space-5);
-  }
-}
-
-@media (min-width: 64rem) {
-  .msg-list {
-    padding-inline: var(--app-space-8);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

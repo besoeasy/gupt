@@ -204,7 +204,7 @@ function startCall(kind) {
   align-items: center;
   justify-content: space-between;
   gap: var(--app-space-3);
-  padding: var(--app-space-4) var(--app-space-4) var(--app-space-3);
+  padding: var(--app-space-4) var(--app-gutter) var(--app-space-3);
   border-bottom: 1px solid var(--app-border);
   background-color: var(--app-bg);
 }
@@ -434,12 +434,6 @@ function startCall(kind) {
   .chat-head__action {
     width: var(--app-touch-h);
     height: var(--app-touch-h);
-  }
-}
-
-@media (max-width: 30rem) {
-  .chat-head {
-    padding-inline: var(--app-space-3);
   }
 }
 

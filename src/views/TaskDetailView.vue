@@ -387,7 +387,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .task-detail__lede {
@@ -725,10 +725,6 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
 }
 
 @media (min-width: 40rem) {
-  .task-detail__wrap {
-    padding-inline: var(--app-space-6);
-  }
-
   .task-detail__card {
     padding: var(--app-space-6) 0;
   }

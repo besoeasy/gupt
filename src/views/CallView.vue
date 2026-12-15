@@ -317,6 +317,6 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding-inline: var(--app-space-4);
+  padding-inline: var(--app-gutter);
 }
 </style>
