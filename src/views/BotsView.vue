@@ -621,10 +621,8 @@ onBeforeUnmount(() => {
 .bots-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  overflow: hidden;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
   animation: ledger-fade 320ms var(--app-ease-standard) both;
 }
 
@@ -632,7 +630,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: var(--app-space-3);
-  padding: 14px;
+  padding: 14px 2px;
   cursor: pointer;
   outline: 2px solid transparent;
   transition:
