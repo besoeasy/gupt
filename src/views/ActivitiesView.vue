@@ -80,6 +80,8 @@ const busyTracker = ref("");
 const pendingDeleteEntry = ref(null);
 const pendingDeleteTracker = ref(null);
 
+const expandedTrackerId = ref("");
+
 const draftOpen = ref(false);
 const draftTracker = ref(null);
 const draftValue = ref("");
@@ -191,9 +193,50 @@ function progress(tracker) {
   return Math.min(1, total / goal);
 }
 
-function ringOffset(tracker) {
-  const circumference = 2 * Math.PI * 15.5;
-  return circumference * (1 - progress(tracker));
+/** Monday-first strip for the selected week; dot = any entry that day. */
+const weekDays = computed(() => {
+  const dow = (new Date(selectedDay.value).getDay() + 6) % 7;
+  const monday = startOfRoutineDay(selectedDay.value - dow * 86400000);
+  const letters = ["M", "T", "W", "T", "F", "S", "S"];
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = monday + i * 86400000;
+    return {
+      date,
+      letter: letters[i],
+      num: new Date(date).getDate(),
+      selected: date === selectedDay.value,
+      has: entries.value.some((e) => startOfRoutineDay(Number(e.occurredAt || 0)) === date),
+    };
+  });
+});
+
+/** Trackers with a live session, for the pinned timer bar under the day strip. */
+const activeSessionTrackers = computed(() => {
+  void sessionTick.value;
+  return visible.value.filter((t) => activeSessions.value[t.id]);
+});
+
+/** Short one-glance figure for a row (the full sentence lives in the detail). */
+function rowSummary(tracker) {
+  const list = entriesForDay(entries.value, tracker.id, selectedDay.value);
+  const goal = Number(tracker.goal) || 0;
+  const unit = tracker.unit ? ` ${tracker.unit}` : "";
+  if (tracker.type === "boolean") return list.length ? "Done" : "Not yet";
+  if (tracker.type === "scale")
+    return list.length ? `${list[list.length - 1].value} / 5` : "No score yet";
+  if (tracker.type === "window")
+    return list.length ? formatRoutineValue(tracker, list[list.length - 1]) : "No session yet";
+  if (tracker.type === "text") {
+    const note = list.map((e) => e.note).filter(Boolean).join(" · ");
+    return note ? note.slice(0, 32) : "No note yet";
+  }
+  if (!list.length) return goal ? `0 / ${goal}${unit}` : "Nothing yet";
+  const total = dayTotal(entries.value, tracker.id, selectedDay.value);
+  return goal ? `${total} / ${goal}${unit}` : `${total}${unit}`;
+}
+
+function toggleExpanded(trackerId) {
+  expandedTrackerId.value = expandedTrackerId.value === trackerId ? "" : trackerId;
 }
 
 function todaySummary(tracker) {
@@ -533,7 +576,7 @@ function entryTime(entry) {
     <main class="activities-view__main">
       <PageHeader eyebrow="Your private data" title="Activities" :count="entries.length">
         <p class="activities-view__sub">
-          Press Start, do the activity, then press Stop. We save how long you spent. Entries are encrypted and are deleted after 100 days. Your goals stay saved.
+          Start a timer, do the activity, then stop it. Entries are encrypted and deleted after 100 days; goals stay saved.
         </p>
         <template #actions>
           <button type="button" :disabled="isRefreshing" class="activities-view__btn" @click="refreshFromRelay">
@@ -557,6 +600,44 @@ function entryTime(entry) {
         <button type="button" class="activities-view__daybtn" aria-label="Next day" :disabled="isTodaySelected" @click="shiftDay(1)">→</button>
       </div>
 
+      <div class="activities-week" role="group" aria-label="Days this week">
+        <button
+          v-for="day in weekDays"
+          :key="day.date"
+          type="button"
+          class="activities-week__day"
+          :class="{ 'activities-week__day--selected': day.selected }"
+          :aria-label="dayLabel(day.date)"
+          :aria-pressed="day.selected"
+          @click="selectedDay = day.date"
+        >
+          <span class="activities-week__letter">{{ day.letter }}</span>
+          <span class="activities-week__num">{{ day.num }}<span v-if="day.has" class="activities-week__dot" aria-hidden="true" /></span>
+        </button>
+      </div>
+
+      <div
+        v-for="tracker in activeSessionTrackers"
+        :key="`live-${tracker.id}`"
+        class="activities-livebar"
+        role="status"
+      >
+        <span class="activities-livebar__dot" aria-hidden="true" />
+        <span class="activities-livebar__elapsed">{{ formatElapsed(sessionElapsedMs(tracker)) }}</span>
+        <span class="activities-livebar__summary">{{ tracker.name }} · {{ liveSummary(tracker, activeSession(tracker)) }}</span>
+        <button type="button" class="activities-view__btn activities-livebar__cancel" @click="discardSession(tracker)">
+          <X /><span>Cancel</span>
+        </button>
+        <button
+          type="button"
+          class="activities-view__btn activities-view__btn--stop activities-livebar__stop"
+          :disabled="finishingTrackerId === tracker.id"
+          @click="stopSession(tracker)"
+        >
+          <Square /><span>{{ finishingTrackerId === tracker.id ? "Saving…" : "Stop" }}</span>
+        </button>
+      </div>
+
       <div class="activities-view__search">
         <Search class="activities-view__search-icon" />
         <input v-model="searchQuery" type="text" placeholder="Search activities or notes…" class="activities-view__input" />
@@ -576,123 +657,125 @@ function entryTime(entry) {
         <p>{{ searchQuery ? `No activity or note matches “${searchQuery}”.` : "Add a new activity below." }}</p>
       </div>
 
-      <div v-else class="activities-view__grid">
-        <article v-for="tracker in filteredTrackers" :key="tracker.id" class="activities-card" :style="{ '--activities-delay': `${filteredTrackers.indexOf(tracker) * 45}ms` }">
-          <div class="activities-card__top">
-            <span class="activities-card__icon"><component :is="trackerIcon(tracker)" /></span>
-            <div class="activities-card__ring" aria-hidden="true">
-              <svg viewBox="0 0 36 36">
-                <circle class="activities-card__ring-track" cx="18" cy="18" r="15.5" />
-                <circle class="activities-card__ring-fill" cx="18" cy="18" r="15.5" :stroke-dashoffset="ringOffset(tracker)" />
-              </svg>
-              <span class="activities-card__ring-label">{{ Math.round(progress(tracker) * 100) }}%</span>
+      <div v-else class="activities-rows">
+        <template v-for="tracker in filteredTrackers" :key="tracker.id">
+          <article class="activities-row" :style="{ '--activities-delay': `${filteredTrackers.indexOf(tracker) * 45}ms` }">
+            <span class="activities-row__icon"><component :is="trackerIcon(tracker)" /></span>
+            <div class="activities-row__main">
+              <div class="activities-row__name-line">
+                <h2 class="activities-row__name">{{ tracker.name }}</h2>
+                <span class="activities-row__big">{{ rowSummary(tracker) }}</span>
+              </div>
+              <p class="activities-row__meta">
+                <span v-if="streakLabel(tracker)">{{ streakLabel(tracker) }}</span>
+                <span v-if="averageLabel(tracker)">· {{ averageLabel(tracker) }}</span>
+                <span>· {{ TYPE_LABELS[tracker.type] || tracker.type }}</span>
+              </p>
+              <div v-if="tracker.goal" class="activities-row__bar" aria-hidden="true">
+                <i :class="{ 'activities-row__bar-fill--met': progress(tracker) >= 1 }" :style="{ width: `${Math.round(progress(tracker) * 100)}%` }" />
+              </div>
             </div>
-          </div>
-          <h2 class="activities-card__name">{{ tracker.name }}</h2>
-          <p v-if="activeSession(tracker)" class="activities-card__live" role="status">
-            <span class="activities-card__live-dot" aria-hidden="true" />
-            <span class="activities-card__live-elapsed">{{ formatElapsed(sessionElapsedMs(tracker)) }}</span>
-            <span class="activities-card__live-summary">{{ liveSummary(tracker, activeSession(tracker)) }}</span>
-          </p>
-          <p v-else class="activities-card__summary">{{ todaySummary(tracker) }}</p>
-          <p class="activities-card__meta">
-            <span v-if="streakLabel(tracker)">{{ streakLabel(tracker) }}</span>
-            <span v-if="averageLabel(tracker)">{{ averageLabel(tracker) }}</span>
-            <span>{{ TYPE_LABELS[tracker.type] || tracker.type }}</span>
-          </p>
-          <button
-            type="button"
-            class="activities-card__goal"
-            :aria-label="`Set daily goal for ${tracker.name}`"
-            @click="openTrackerForm(tracker)"
-          >
-            <span class="activities-card__goal-dot" aria-hidden="true" />
-            <span>{{ goalLabel(tracker) }}</span>
-            <Pencil class="activities-card__goal-icon" aria-hidden="true" />
-          </button>
-
-          <div class="activities-chart" role="img" :aria-label="`${tracker.name} — amount per week for the last 100 days`">
-            <div class="activities-chart__plot">
-              <span
-                v-for="(bucket, index) in weeklyChart(tracker)"
-                :key="bucket.startDay"
-                :class="[
-                  'activities-chart__bar',
-                  {
-                    'activities-chart__bar--met': bucket.metGoal,
-                    'activities-chart__bar--empty': !bucket.hasData,
-                    'activities-chart__bar--current': bucket.isCurrentWeek,
-                  },
-                ]"
-                :style="{ height: `${routineWeekHeight(bucket)}%`, '--activities-bar-delay': `${index * 18}ms` }"
-                :title="routineWeekTitle(tracker, bucket)"
-              />
-              <span v-if="tracker.goal" class="activities-chart__goalline" aria-hidden="true" />
-            </div>
-            <div class="activities-chart__axis" aria-hidden="true">
-              <span>100 days ago</span>
-              <span>Today</span>
-            </div>
-          </div>
-
-          <div class="activities-card__actions">
             <template v-if="tracker.timed">
               <button
                 v-if="!activeSession(tracker)"
                 type="button"
-                class="activities-view__btn activities-view__btn--primary activities-card__log"
+                class="activities-view__btn activities-row__act"
                 @click="startSession(tracker)"
               >
-                <Play />
-                <span>Start timer</span>
+                <Play /><span>Start timer</span>
               </button>
-              <template v-else>
-                <button
-                  type="button"
-                  class="activities-view__btn activities-view__btn--stop activities-card__log"
-                  :disabled="finishingTrackerId === tracker.id"
-                  @click="stopSession(tracker)"
-                >
-                  <Square />
-                  <span>{{ finishingTrackerId === tracker.id ? "Saving…" : "Stop timer" }}</span>
-                </button>
-                <button type="button" class="activities-view__btn activities-card__discard" @click="discardSession(tracker)">
-                  <X />
-                  <span>Cancel</span>
-                </button>
-              </template>
+              <span v-else class="activities-row__running" role="status">Running</span>
             </template>
-            <template v-else>
+            <template v-else-if="tracker.type === 'count' || tracker.type === 'boolean'">
               <button
-                v-if="tracker.type === 'count' || tracker.type === 'boolean'"
                 type="button"
-                class="activities-view__btn activities-view__btn--primary activities-card__log"
+                class="activities-view__btn activities-view__btn--primary activities-row__act"
                 :disabled="busyTracker === tracker.id"
                 @click="quickLog(tracker)"
               >
-                <Plus />
-                <span>{{ tracker.type === 'boolean' ? 'Mark as done' : 'Add 1' }}</span>
+                <Plus /><span>{{ tracker.type === 'boolean' ? 'Mark done' : 'Add 1' }}</span>
               </button>
             </template>
-            <button type="button" class="activities-view__btn activities-card__more" :disabled="busyTracker === tracker.id" @click="openDraft(tracker)">
-              <Clock />
-              <span>{{ tracker.timed ? "Add without timer" : tracker.type === 'text' ? 'Add a note' : tracker.type === 'scale' ? 'Add a score' : tracker.type === 'window' ? 'Add start and end times' : 'Add' }}</span>
-            </button>
-          </div>
-
-          <ul v-if="entriesForDay(entries, tracker.id, selectedDay).length" class="activities-card__entries">
-            <li v-for="entry in entriesForDay(entries, tracker.id, selectedDay)" :key="entry.id" class="activities-card__entry">
-              <span class="activities-card__entry-main">
-                <span class="activities-card__entry-value">{{ entryTitle(entry) }}</span>
-                <span v-if="entry.note && tracker.type !== 'text'" class="activities-card__entry-note">{{ entry.note }}</span>
-              </span>
-              <span class="activities-card__entry-time">{{ entryTime(entry) }}</span>
-              <button type="button" class="activities-view__icon-btn activities-view__icon-btn--danger" aria-label="Delete this entry" @click="pendingDeleteEntry = entry">
-                <Trash2 />
+            <template v-else>
+              <button
+                type="button"
+                class="activities-view__btn activities-row__act"
+                :disabled="busyTracker === tracker.id"
+                @click="openDraft(tracker)"
+              >
+                <span>{{ tracker.type === 'text' ? 'Add a note' : tracker.type === 'scale' ? 'Add a score' : 'Add' }}</span>
               </button>
-            </li>
-          </ul>
-        </article>
+            </template>
+            <button
+              type="button"
+              class="activities-row__toggle"
+              :aria-expanded="expandedTrackerId === tracker.id"
+              :aria-label="`${expandedTrackerId === tracker.id ? 'Hide' : 'Show'} ${tracker.name} details`"
+              @click="toggleExpanded(tracker.id)"
+            >
+              <span class="activities-row__chev" :class="{ 'activities-row__chev--open': expandedTrackerId === tracker.id }" aria-hidden="true">›</span>
+            </button>
+          </article>
+
+          <div v-if="expandedTrackerId === tracker.id" class="activities-detail">
+            <div class="activities-chart" role="img" :aria-label="`${tracker.name} — amount per week for the last 100 days`">
+              <div class="activities-chart__plot">
+                <span
+                  v-for="(bucket, index) in weeklyChart(tracker)"
+                  :key="bucket.startDay"
+                  :class="[
+                    'activities-chart__bar',
+                    {
+                      'activities-chart__bar--met': bucket.metGoal,
+                      'activities-chart__bar--empty': !bucket.hasData,
+                      'activities-chart__bar--current': bucket.isCurrentWeek,
+                    },
+                  ]"
+                  :style="{ height: `${routineWeekHeight(bucket)}%`, '--activities-bar-delay': `${index * 18}ms` }"
+                  :title="routineWeekTitle(tracker, bucket)"
+                />
+                <span v-if="tracker.goal" class="activities-chart__goalline" aria-hidden="true" />
+              </div>
+              <div class="activities-chart__axis" aria-hidden="true">
+                <span>100 days ago</span>
+                <span>Today</span>
+              </div>
+            </div>
+
+            <p class="activities-detail__summary">{{ todaySummary(tracker) }}</p>
+
+            <div class="activities-detail__actions">
+              <button
+                type="button"
+                class="activities-card__goal"
+                :aria-label="`Set daily goal for ${tracker.name}`"
+                @click="openTrackerForm(tracker)"
+              >
+                <span class="activities-card__goal-dot" aria-hidden="true" />
+                <span>{{ goalLabel(tracker) }}</span>
+                <Pencil class="activities-card__goal-icon" aria-hidden="true" />
+              </button>
+              <button type="button" class="activities-view__btn activities-detail__manual" :disabled="busyTracker === tracker.id" @click="openDraft(tracker)">
+                <Clock />
+                <span>{{ tracker.timed ? "Add without timer" : tracker.type === 'window' ? 'Add start and end times' : 'Add entry' }}</span>
+              </button>
+            </div>
+
+            <ul v-if="entriesForDay(entries, tracker.id, selectedDay).length" class="activities-card__entries">
+              <li v-for="entry in entriesForDay(entries, tracker.id, selectedDay)" :key="entry.id" class="activities-card__entry">
+                <span class="activities-card__entry-main">
+                  <span class="activities-card__entry-value">{{ entryTitle(entry) }}</span>
+                  <span v-if="entry.note && tracker.type !== 'text'" class="activities-card__entry-note">{{ entry.note }}</span>
+                </span>
+                <span class="activities-card__entry-time">{{ entryTime(entry) }}</span>
+                <button type="button" class="activities-view__icon-btn activities-view__icon-btn--danger" aria-label="Delete this entry" @click="pendingDeleteEntry = entry">
+                  <Trash2 />
+                </button>
+              </li>
+            </ul>
+            <p v-else class="activities-detail__none">Nothing logged this day yet.</p>
+          </div>
+        </template>
       </div>
 
       <section v-if="visible.length" class="activities-insights" aria-label="Chart for the last 100 days">
@@ -761,13 +844,12 @@ function entryTime(entry) {
         </p>
       </section>
 
-      <p class="activities-view__hint">
-        Saved entries stay for 100 days, then they are deleted. Goals stay saved for longer. Use “Your activities” below to rename an activity, set its goal, or add a new one.
-      </p>
-
       <section class="activities-manager">
         <div class="activities-manager__head">
-          <h2>Your activities</h2>
+          <div>
+            <h2>Your activities</h2>
+            <p class="activities-view__hint">Rename an activity, set its goal, or add a new one. Entries stay for 100 days; goals stay saved for longer.</p>
+          </div>
           <button type="button" class="activities-view__btn activities-view__btn--primary" @click="openTrackerForm()">
             <Plus /><span>New activity</span>
           </button>
@@ -928,7 +1010,7 @@ function entryTime(entry) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 32px;
+  min-height: 36px;
   padding-inline: 12px;
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
@@ -968,10 +1050,9 @@ function entryTime(entry) {
   display: flex;
   align-items: center;
   gap: var(--app-space-3);
-  padding: var(--app-space-3) var(--app-space-4);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-3) 2px;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
   animation: activities-rise 360ms var(--app-ease-emphasized) both;
 }
 
@@ -1032,52 +1113,90 @@ function entryTime(entry) {
 .activities-view__empty p { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted); }
 .activities-view__empty h2 { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
 
-.activities-view__grid {
-  display: grid; grid-template-columns: 1fr; gap: var(--app-space-4);
-}
-@media (min-width: 40rem) { .activities-view__grid { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 64rem) { .activities-view__grid { grid-template-columns: repeat(3, 1fr); } }
+/* Ledger rows: one activity per flat row, detail expands in place. */
+.activities-rows { display: flex; flex-direction: column; }
 
-.activities-card {
-  display: flex; flex-direction: column; gap: 8px;
-  padding: var(--app-space-4); border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md); background: var(--app-surface);
-  animation: activities-rise 420ms var(--app-ease-emphasized) backwards;
-  animation-delay: var(--activities-delay, 0ms);
-  transition: border-color var(--app-dur-fast) var(--app-ease-standard), transform var(--app-dur-fast) var(--app-ease-standard);
+.activities-week {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+  padding: var(--app-space-3) 2px 0;
 }
+.activities-week__day {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: var(--app-touch-h); border: 1px solid transparent; border-radius: var(--app-radius-md);
+  background: transparent; color: var(--app-muted); cursor: pointer;
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard), background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+.activities-week__letter { font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--app-tracking-label); text-transform: uppercase; }
+.activities-week__num { display: inline-flex; align-items: center; gap: 3px; font-size: var(--app-text-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.activities-week__dot { width: 4px; height: 4px; border-radius: 50%; background: var(--app-success); }
+.activities-week__day--selected { border-color: var(--app-success); color: var(--app-success); background: var(--app-success-soft); }
 
-.activities-card__top { display: flex; align-items: flex-start; justify-content: space-between; }
-.activities-card__icon {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; border: 1px solid var(--app-border); border-radius: 50%;
-  color: var(--app-text); background: var(--app-surface-soft);
+.activities-livebar {
+  display: flex; align-items: center; gap: var(--app-space-3); flex-wrap: wrap;
+  padding: var(--app-space-3) var(--app-space-4);
+  border: 1px solid var(--app-border-strong); border-radius: var(--app-radius-md);
+  background: var(--app-surface-raised);
+  animation: activities-rise 320ms var(--app-ease-emphasized) both;
 }
-.activities-card__icon svg { width: 20px; height: 20px; }
-
-.activities-card__ring { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
-.activities-card__ring svg { width: 44px; height: 44px; transform: rotate(-90deg); }
-.activities-card__ring-track { fill: none; stroke: var(--app-border); stroke-width: 3; }
-.activities-card__ring-fill {
-  fill: none; stroke: var(--app-success); stroke-width: 3; stroke-linecap: round;
-  stroke-dasharray: 97.4;
-  transition: stroke-dashoffset 420ms var(--app-ease-emphasized);
-}
-.activities-card__ring-label {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-mono); font-size: 8.5px; color: var(--app-muted);
-}
-
-.activities-card__name { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
-.activities-card__summary { margin: 0; font-size: var(--app-text-body); color: var(--app-text-soft); overflow-wrap: anywhere; }
-.activities-card__live { display: flex; align-items: center; gap: 8px; margin: 0; flex-wrap: wrap; }
-.activities-card__live-dot {
+.activities-livebar__dot {
   width: 9px; height: 9px; border-radius: 50%; background: var(--app-danger); flex-shrink: 0;
   animation: activities-live-pulse 1.1s var(--app-ease-standard) infinite;
 }
-.activities-card__live-elapsed { font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--app-text); font-variant-numeric: tabular-nums; }
-.activities-card__live-summary { font-size: var(--app-text-meta); color: var(--app-muted); }
-.activities-card__meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.02em; color: var(--app-muted-2); text-transform: uppercase; }
+.activities-livebar__elapsed { font-family: var(--font-mono); font-size: 18px; font-weight: 600; color: var(--app-text); font-variant-numeric: tabular-nums; }
+.activities-livebar__summary { flex: 1; min-width: 12rem; font-size: var(--app-text-meta); color: var(--app-muted); }
+.activities-livebar__cancel, .activities-livebar__stop { min-height: var(--app-touch-h); padding-inline: 16px; }
+
+.activities-row {
+  display: flex; align-items: center; gap: var(--app-space-4);
+  padding: var(--app-space-4) 2px;
+  border-bottom: 1px solid var(--app-border);
+  animation: activities-rise 420ms var(--app-ease-emphasized) backwards;
+  animation-delay: var(--activities-delay, 0ms);
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+.activities-row__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex-shrink: 0;
+  border: 1px solid var(--app-border); border-radius: var(--app-radius-md);
+  color: var(--app-text-soft); background: var(--app-surface);
+}
+.activities-row__icon svg { width: 20px; height: 20px; }
+.activities-row__main { flex: 1; min-width: 0; }
+.activities-row__name-line { display: flex; align-items: baseline; gap: var(--app-space-3); flex-wrap: wrap; }
+.activities-row__name { margin: 0; font-size: 16px; font-weight: 600; color: var(--app-text); overflow-wrap: anywhere; }
+.activities-row__big { font-family: var(--font-mono); font-size: 15px; color: var(--app-text-soft); font-variant-numeric: tabular-nums; }
+.activities-row__meta { margin: 2px 0 0; font-size: var(--app-text-meta); color: var(--app-muted); }
+.activities-row__bar { height: 4px; max-width: 280px; margin-top: 8px; border-radius: 2px; background: var(--app-surface-soft); overflow: hidden; }
+.activities-row__bar i { display: block; height: 100%; border-radius: 2px; background: var(--app-primary); transition: width var(--app-dur-slow) var(--app-ease-emphasized); }
+.activities-row__bar i.activities-row__bar-fill--met { background: var(--app-success); }
+.activities-row__act { min-height: var(--app-touch-h); padding-inline: 16px; }
+.activities-row__running {
+  display: inline-flex; align-items: center; min-height: var(--app-touch-h); padding-inline: 4px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase; color: var(--app-danger); white-space: nowrap;
+}
+.activities-row__toggle {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: var(--app-touch-h); height: var(--app-touch-h);
+  border: 0; border-radius: var(--app-radius-sm); background: transparent;
+  color: var(--app-muted); cursor: pointer;
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard);
+}
+.activities-row__chev { font-size: 20px; line-height: 1; transition: transform var(--app-dur-fast) var(--app-ease-standard); }
+.activities-row__chev--open { transform: rotate(90deg); }
+
+.activities-detail {
+  padding: var(--app-space-3) 2px var(--app-space-5) calc(2px + 44px + var(--app-space-4));
+  border-bottom: 1px solid var(--app-border);
+  animation: activities-rise 320ms var(--app-ease-emphasized) both;
+}
+.activities-detail__summary { margin: var(--app-space-3) 0 0; font-size: var(--app-text-body); color: var(--app-text-soft); }
+.activities-detail__actions { display: flex; align-items: center; gap: var(--app-space-3); flex-wrap: wrap; margin-top: var(--app-space-3); }
+.activities-detail__manual { min-height: var(--app-touch-h); }
+.activities-detail__none { margin: var(--app-space-3) 0 0; font-size: var(--app-text-meta); color: var(--app-muted-2); }
+@media (max-width: 40rem) {
+  .activities-detail { padding-left: 2px; }
+}
 
 .activities-card__goal {
   display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
@@ -1119,10 +1238,6 @@ function entryTime(entry) {
   text-transform: uppercase; color: var(--app-muted-2);
 }
 
-.activities-card__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
-.activities-card__log { flex: 1; }
-.activities-card__more { flex: 1; }
-
 .activities-card__entries { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--app-border); display: flex; flex-direction: column; gap: 2px; }
 .activities-card__entry { display: flex; align-items: center; gap: 8px; padding: 4px 0; animation: activities-rise 280ms var(--app-ease-standard) both; }
 .activities-card__entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -1132,19 +1247,18 @@ function entryTime(entry) {
 
 .activities-view__icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent;
+  width: var(--app-touch-h); height: var(--app-touch-h); border: 0; border-radius: 4px; background: transparent;
   color: var(--app-muted-2); cursor: pointer; flex-shrink: 0;
   transition: background-color var(--app-dur-fast) var(--app-ease-standard), color var(--app-dur-fast) var(--app-ease-standard);
 }
 .activities-view__icon-btn svg { width: 13px; height: 13px; }
 .activities-view__icon-btn--danger { color: color-mix(in oklab, var(--app-danger) 70%, var(--app-muted)); }
 
-.activities-view__hint { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted-2); max-width: 62ch; }
+.activities-view__hint { margin: 4px 0 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted); max-width: 62ch; }
 
 .activities-insights {
   display: flex; flex-direction: column; gap: var(--app-space-4);
-  padding: var(--app-space-5); border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md); background: var(--app-surface);
+  padding-top: var(--app-space-5); border-top: 1px solid var(--app-border);
   animation: activities-rise 420ms var(--app-ease-emphasized) both;
 }
 .activities-insights__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--app-space-4); flex-wrap: wrap; }
@@ -1204,8 +1318,8 @@ function entryTime(entry) {
 .activities-insights__note { margin: 0; font-size: var(--app-text-meta); line-height: 1.6; color: var(--app-muted); max-width: 62ch; }
 
 .activities-manager {
-  border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface);
-  padding: var(--app-space-4); animation: activities-rise 320ms var(--app-ease-emphasized) both;
+  border-top: 1px solid var(--app-border); padding-top: var(--app-space-5);
+  animation: activities-rise 320ms var(--app-ease-emphasized) both;
 }
 .activities-manager__head { display: flex; align-items: center; justify-content: space-between; gap: var(--app-space-3); margin-bottom: var(--app-space-3); }
 .activities-manager__head h2 { margin: 0; font-size: var(--app-text-heading); font-weight: 600; color: var(--app-text); }
@@ -1266,7 +1380,9 @@ function entryTime(entry) {
   .activities-view__btn--primary:hover { border-color: var(--app-text); background: color-mix(in oklab, var(--app-text) 86%, transparent); color: var(--app-bg); }
   .activities-view__btn--stop:hover { border-color: var(--app-danger); background: color-mix(in oklab, var(--app-danger) 86%, transparent); color: var(--app-text); }
   .activities-view__daybtn:hover:not(:disabled) { border-color: var(--app-border-strong); color: var(--app-text); }
-  .activities-card:hover { border-color: var(--app-border-strong); }
+  .activities-row:hover { background: var(--app-surface-soft); }
+  .activities-week__day:hover:not(.activities-week__day--selected) { border-color: var(--app-border); color: var(--app-text); }
+  .activities-row__toggle:hover { background: var(--app-surface-soft); color: var(--app-text); }
   .activities-chart__bar:hover, .activities-insights__mbar:hover { transform: translateY(-1px); }
   .activities-card__goal:hover { border-color: var(--app-success); color: var(--app-text); background: var(--app-success-soft); }
   .activities-view__icon-btn:hover { background: var(--app-surface-soft); color: var(--app-text); }
@@ -1281,12 +1397,12 @@ function entryTime(entry) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .activities-view, .activities-view__empty, .activities-card, .activities-card__entry,
-  .activities-chart__bar, .activities-insights__mbar, .activities-insights, .activities-sheet, .activities-sheet__panel, .activities-manager, .activities-view__daybar, .activities-card__live-dot {
+  .activities-view, .activities-view__empty, .activities-row, .activities-detail, .activities-card__entry,
+  .activities-chart__bar, .activities-insights__mbar, .activities-insights, .activities-sheet, .activities-sheet__panel, .activities-manager, .activities-view__daybar, .activities-livebar, .activities-livebar__dot {
     animation: none;
   }
-  .activities-view__btn, .activities-card, .activities-chart__bar, .activities-view__icon-btn,
-  .activities-card__ring-fill, .activities-card__goal, .activities-sheet__score, .activities-view__input {
+  .activities-view__btn, .activities-row, .activities-chart__bar, .activities-view__icon-btn,
+  .activities-row__bar i, .activities-row__chev, .activities-week__day, .activities-row__toggle, .activities-card__goal, .activities-sheet__score, .activities-view__input {
     transition: none;
   }
 }
