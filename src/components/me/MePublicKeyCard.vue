@@ -42,7 +42,7 @@ defineProps({
     width: 2.75rem;
   }
   .me-view__key-card {
-    padding: 0.875rem;
+    padding: 0.875rem 0;
   }
 }
 .me-view__key-value {
@@ -61,15 +61,11 @@ defineProps({
 .me-view__key-card {
   display: flex;
   align-items: center;
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-border-quiet);
-  background-color: var(--app-surface-inset);
   gap: var(--app-space-3);
   padding: 12px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .me-view__key-icon {
   display: flex;

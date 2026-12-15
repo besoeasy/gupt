@@ -90,7 +90,7 @@ const emit = defineEmits(["save"]);
 }
 @media (min-width: 40rem) {
   .me-view__profile-card {
-    padding: 1.25rem;
+    padding: 1.25rem 0;
   }
 }
 .me-view__field-text {
@@ -195,15 +195,11 @@ const emit = defineEmits(["save"]);
   margin-block-end: 1rem;
 }
 .me-view__profile-card {
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--app-surface-raised);
-  background-color: var(--app-surface-inset-strong);
   gap: var(--app-space-4);
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 .me-view__bio-count {
