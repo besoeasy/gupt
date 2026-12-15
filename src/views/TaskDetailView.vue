@@ -401,10 +401,10 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   display: flex;
   flex-direction: column;
   gap: var(--app-space-4);
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
 
@@ -730,7 +730,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   }
 
   .task-detail__card {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
 }
 

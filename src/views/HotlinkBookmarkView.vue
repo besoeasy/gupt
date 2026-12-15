@@ -251,10 +251,10 @@ onUnmounted(() => {
   width: 100%;
   max-width: 26rem;
   margin-inline: auto;
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
 
@@ -367,10 +367,10 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface-soft);
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .hotlink-record__initial {
@@ -531,7 +531,7 @@ onUnmounted(() => {
 
 @media (min-width: 40rem) {
   .hotlink-card {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
 }
 

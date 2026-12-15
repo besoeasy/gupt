@@ -133,10 +133,10 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   display: flex;
   flex-direction: column;
   gap: var(--app-space-4);
-  padding: var(--app-space-5);
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
+  padding: var(--app-space-5) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   animation: ledger-rise 420ms var(--app-ease-emphasized) both;
 }
 .vault-sheet__top {
@@ -409,7 +409,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
 }
 @media (min-width: 40rem) {
   .vault-sheet {
-    padding: var(--app-space-6);
+    padding: var(--app-space-6) 0;
   }
 }
 @media (max-width: 26rem) {
