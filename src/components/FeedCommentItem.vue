@@ -140,6 +140,7 @@ function openProfile(e) {
             </button>
           </div>
         </div>
+        </div>
       </Transition>
 
       <div v-if="mine && !isEditing" class="comment__owner-actions">
