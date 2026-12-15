@@ -10,6 +10,7 @@ import { setupCacheBroadcast } from "./stores/messenger.js";
 import { purgeAllAppStateForUpdate } from "./lib/appReset.js";
 import { logStartup } from "./lib/startupMetrics.js";
 import { useThemeStore } from "./stores/theme.js";
+import { useSettingsStore } from "./stores/settings.js";
 import { runtime } from "./lib/runtime.js";
 
 let pwaUpdateInFlight = false;
@@ -64,6 +65,10 @@ app.use(createPinia());
 app.use(router);
 
 useThemeStore();
+// Instantiate settings too: its watchers persist theme/sound changes made
+// outside the settings panel (e.g. the home header toggle) to the synced
+// prefs stream. Instantiation alone performs no writes.
+useSettingsStore();
 app.mount("#app");
 logStartup("vue:mounted");
 
