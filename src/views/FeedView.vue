@@ -487,7 +487,7 @@ async function switchTab(next) {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4) 3rem;
+  padding: var(--app-space-6) var(--app-gutter) 3rem;
 }
 
 .feed-view__main > :not(:last-child) {

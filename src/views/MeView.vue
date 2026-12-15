@@ -252,14 +252,6 @@ onMounted(() => {
   .me-view__skeleton-danger {
     padding-inline: 1.25rem;
   }
-  .me-view__inner {
-    padding-inline: 1.5rem;
-  }
-}
-@media (min-width: 64rem) {
-  .me-view__inner {
-    padding-inline: 2rem;
-  }
 }
 .me-view__loading-label {
   clip-path: inset(50%);
@@ -275,9 +267,9 @@ onMounted(() => {
 .me-view__inner {
   margin-inline: auto;
   width: 100%;
-  padding-inline: 1rem;
+  padding-inline: var(--app-gutter);
   max-width: var(--app-content-max);
-  padding-block: var(--app-space-7) var(--app-space-8);
+  padding-block: var(--app-space-6) var(--app-space-8);
 }
 .me-view__skeleton-header {
   display: flex;

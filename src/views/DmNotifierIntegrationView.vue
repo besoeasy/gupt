@@ -194,7 +194,7 @@ const steps = [
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .dm-notifier__lede {
@@ -441,10 +441,6 @@ const steps = [
 }
 
 @media (min-width: 40rem) {
-  .dm-notifier__main {
-    padding-inline: var(--app-space-6);
-  }
-
   .dm-notifier-card__head,
   .dm-notifier-step,
   .dm-notifier-note,

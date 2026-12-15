@@ -303,7 +303,7 @@ async function submit() {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-8) var(--app-space-4) var(--app-space-8);
+  padding: var(--app-space-8) var(--app-gutter) var(--app-space-8);
 }
 
 .welcome__header {
@@ -561,7 +561,6 @@ async function submit() {
 @media (min-width: 40rem) {
   .welcome__main {
     padding-top: var(--app-space-8);
-    padding-inline: var(--app-space-6);
   }
 
   .welcome__card {

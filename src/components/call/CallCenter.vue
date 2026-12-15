@@ -95,7 +95,7 @@ defineProps({
   width: 100%;
   max-width: 60rem;
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 .call__idle {
   display: flex;

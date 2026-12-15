@@ -87,7 +87,7 @@ watch(
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 .rabta-sync__lede {
   max-width: 60ch;
@@ -110,11 +110,6 @@ watch(
   border-color: color-mix(in oklab, var(--app-danger) 32%, var(--app-border));
   background: var(--app-danger-soft);
   color: var(--app-danger);
-}
-@media (min-width: 40rem) {
-  .rabta-sync__main {
-    padding-inline: var(--app-space-6);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rabta-sync {

@@ -318,17 +318,14 @@ defineExpose({
 </template>
 
 <style scoped>
-@media (min-width: 40rem) {
-  .chat-compose-bar {
-    padding-inline: 1rem;
-  }
-}
 .chat-compose-bar {
   position: relative;
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
-  padding: 0.75rem;
+  /* The bar sits on the viewport edge in the full-height shell, so it
+     carries the home-indicator inset itself. */
+  padding: 0.75rem var(--app-gutter) calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 .compose-slide-enter-active,
 .compose-slide-leave-active {

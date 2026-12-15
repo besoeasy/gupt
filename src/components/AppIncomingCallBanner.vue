@@ -96,7 +96,7 @@ function decline() {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: 10px var(--app-space-4);
+  padding: 10px var(--app-gutter);
 }
 
 .call-banner__pulse {
@@ -182,18 +182,6 @@ function decline() {
 .call-banner__btn:focus-visible {
   outline: 2px solid transparent;
   box-shadow: var(--app-focus-ring);
-}
-
-@media (min-width: 40rem) {
-  .call-banner__inner {
-    padding-inline: var(--app-space-6);
-  }
-}
-
-@media (min-width: 64rem) {
-  .call-banner__inner {
-    padding-inline: var(--app-space-8);
-  }
 }
 
 @media (max-width: 26rem) {

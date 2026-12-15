@@ -296,20 +296,12 @@ onUnmounted(() => {
     align-items: center;
     gap: 0.375rem;
   }
-  .invite-view__main {
-    padding-inline: 1.5rem;
-  }
-}
-@media (min-width: 64rem) {
-  .invite-view__main {
-    padding-inline: 2rem;
-  }
 }
 .invite-view__main {
   margin-inline: auto;
   width: 100%;
   max-width: var(--app-content-max);
-  padding-inline: 1rem;
+  padding-inline: var(--app-gutter);
   padding-block: 1.5rem;
 }
 .invite-view__header-lede {

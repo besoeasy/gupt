@@ -358,7 +358,7 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .bots-view__lede {
@@ -774,12 +774,6 @@ onBeforeUnmount(() => {
 .bots-row__stamp .bots-row__known {
   margin-top: 3px;
   color: var(--app-border-strong);
-}
-
-@media (min-width: 40rem) {
-  .bots-view__main {
-    padding-inline: var(--app-space-6);
-  }
 }
 
 @media (max-width: 30rem) {

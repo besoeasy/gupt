@@ -61,7 +61,7 @@ import { ArrowLeft } from "@/icons";
   height: var(--app-navbar-h);
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding-inline: var(--app-space-4);
+  padding-inline: var(--app-gutter);
   animation: ledger-fade var(--app-dur-slow) var(--app-ease-standard) both;
 }
 
@@ -81,12 +81,6 @@ import { ArrowLeft } from "@/icons";
   letter-spacing: 0.14em;
   line-height: 1;
   text-transform: uppercase;
-}
-
-@media (min-width: 40rem) {
-  .app-navbar__inner {
-    padding-inline: var(--app-space-6);
-  }
 }
 
 @media (hover: hover) {

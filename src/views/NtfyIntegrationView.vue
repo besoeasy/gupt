@@ -201,7 +201,7 @@ function continueToApp() {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .notifications-view__lede {
@@ -448,10 +448,6 @@ function continueToApp() {
 }
 
 @media (min-width: 40rem) {
-  .notifications-view__main {
-    padding-inline: var(--app-space-6);
-  }
-
   .notify-step {
     padding: var(--app-space-6);
   }

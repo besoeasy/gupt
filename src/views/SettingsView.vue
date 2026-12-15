@@ -160,7 +160,7 @@ onUnmounted(() => sectionObserver?.disconnect());
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4) var(--app-space-8);
+  padding: var(--app-space-6) var(--app-gutter) var(--app-space-8);
   display: flex;
   flex-direction: column;
   gap: var(--app-space-6);
@@ -310,7 +310,7 @@ onUnmounted(() => sectionObserver?.disconnect());
 
 @media (max-width: 26rem) {
   .settings-view__main {
-    padding: var(--app-space-6) var(--app-space-4) var(--app-space-7);
+    padding: var(--app-space-6) var(--app-gutter) var(--app-space-7);
   }
 }
 

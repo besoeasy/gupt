@@ -662,7 +662,7 @@ async function confirmDelete() {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 
 .contact-detail__back {
@@ -1231,12 +1231,6 @@ async function confirmDelete() {
 
 .spin {
   animation: spin 1s linear infinite;
-}
-
-@media (min-width: 40rem) {
-  .contact-detail__wrap {
-    padding-inline: var(--app-space-6);
-  }
 }
 
 @media (max-width: 26rem) {

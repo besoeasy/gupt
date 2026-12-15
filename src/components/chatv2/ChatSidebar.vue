@@ -213,7 +213,7 @@ function handleSelect(conv) {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: 1.5rem 1rem;
+  padding: 1.5rem var(--app-gutter);
 }
 
 .chat-sidebar__pinned-list,
@@ -524,10 +524,6 @@ function handleSelect(conv) {
 }
 
 @media (min-width: 40rem) {
-  .chat-sidebar__content {
-    padding-inline: 1.5rem;
-  }
-
   .chat-sidebar__stats {
     display: flex;
   }
@@ -538,12 +534,6 @@ function handleSelect(conv) {
 
   .chat-sidebar__skeleton-line {
     width: 16rem;
-  }
-}
-
-@media (min-width: 64rem) {
-  .chat-sidebar__content {
-    padding-inline: 2rem;
   }
 }
 

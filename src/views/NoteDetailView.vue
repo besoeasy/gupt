@@ -287,7 +287,7 @@ onMounted(() => {
   width: 100%;
   max-width: var(--app-content-max);
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 24px var(--app-gutter);
 }
 .note-page__intro {
   margin: 0;
@@ -392,7 +392,6 @@ onMounted(() => {
 }
 @media (min-width: 640px) {
   .note-page__inner {
-    padding: 24px;
     gap: 24px;
   }
   .note-card {
@@ -404,9 +403,6 @@ onMounted(() => {
     height: 100%;
     min-height: 0;
   }
-  .note-page__inner {
-    padding: 28px 32px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .note-card {
@@ -417,7 +413,7 @@ onMounted(() => {
 .note-page__inner {
   gap: var(--app-space-5);
   max-width: var(--app-content-max);
-  padding: var(--app-space-6) var(--app-space-4);
+  padding: var(--app-space-6) var(--app-gutter);
 }
 .note-card {
   gap: var(--app-space-4);
