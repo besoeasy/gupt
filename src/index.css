@@ -253,8 +253,8 @@
 :root, :host {
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --color-amber-300: oklch(87.9% .169 91.605);
-  --color-sky-400: oklch(74.6% .16 232.661);
+  --color-amber-300: #f0c878;
+  --color-sky-400: #6cb8e0;
   --color-white: #fff;
 }
 
@@ -375,33 +375,35 @@
   --app-dur-slow: 340ms;
   --app-dur-xslow: 520ms;
   --app-stagger: 45ms;
-  --app-bg: #000000;
-  --app-bg-soft: #0a0a0a;
-  --app-surface: #0a0a0a;
-  --app-surface-raised: #141414;
-  --app-surface-soft: rgba(255, 255, 255, 0.06);
-  --app-surface-hover: rgba(255, 255, 255, 0.1);
-  --app-border: rgba(255, 255, 255, 0.1);
-  --app-border-strong: rgba(255, 255, 255, 0.18);
-  --app-text: #ededed;
-  --app-text-soft: #a6a6a6;
-  --app-muted: #8a8a8a;
-  --app-muted-2: #5c5c5c;
-  --app-placeholder: #8f8f8f;
-  --app-primary: #3b9eff;
-  --app-primary-strong: #0070f3;
-  --app-primary-soft: rgba(59, 158, 255, 0.14);
-  --app-success: #48d597;
-  --app-success-soft: rgba(72, 213, 151, 0.14);
-  --app-danger: #f05252;
-  --app-warning: #f3bb58;
+  /* Ledger dark: warm parchment ink over pine-black surfaces, one jade
+     accent. Amber stays reserved for warnings. */
+  --app-bg: #0b100e;
+  --app-bg-soft: #0f1613;
+  --app-surface: #111917;
+  --app-surface-raised: #18221f;
+  --app-surface-soft: rgba(236, 232, 221, 0.06);
+  --app-surface-hover: rgba(236, 232, 221, 0.1);
+  --app-border: rgba(236, 232, 221, 0.11);
+  --app-border-strong: rgba(236, 232, 221, 0.2);
+  --app-text: #ece8dd;
+  --app-text-soft: #b7b4a8;
+  --app-muted: #9a988c;
+  --app-muted-2: #8a897e;
+  --app-placeholder: #97958a;
+  --app-primary: #4fc39a;
+  --app-primary-strong: #3fb68b;
+  --app-primary-soft: rgba(79, 195, 154, 0.14);
+  --app-success: #5cc99a;
+  --app-success-soft: rgba(92, 201, 154, 0.14);
+  --app-danger: #e5645a;
+  --app-warning: #e0a94a;
   --app-info: var(--color-sky-400);
   --app-warning-strong: var(--color-amber-300);
   /* Soft tints for tinted surfaces. They read the same on both themes, so they
      live here only; the hex is the fallback for browsers without color-mix. */
-  --app-danger-soft: #fb2c361a;
-  --app-warning-soft: #f99c001a;
-  --app-info-soft: #00a5ef1a;
+  --app-danger-soft: rgba(229, 100, 90, 0.12);
+  --app-warning-soft: rgba(224, 169, 74, 0.12);
+  --app-info-soft: rgba(108, 184, 224, 0.12);
   /* Translucent layers built on the theme's own surfaces: the token holds the
      opaque surface as its fallback, and the @supports block below lowers its
      alpha, so each theme supplies the colour. */
@@ -413,8 +415,8 @@
   --app-surface-inset-strong: var(--app-bg-soft);
   --app-surface-raised-tint: var(--app-surface-raised);
   --app-surface-raised-tint-soft: var(--app-surface-raised);
-  --app-accent-share: #c084fc;
-  --app-accent-heart: #f472b6;
+  --app-accent-share: #b48ce0;
+  --app-accent-heart: #e0709b;
   /* A camera reads contrast, not the theme: QR symbols stay black on white in
      both themes, and these tokens keep the pair out of components. */
   --app-qr-ink: #000000;
@@ -455,14 +457,14 @@
   --app-focus-ring: 0 0 0 2px color-mix(in srgb, var(--app-primary) 55%, transparent);
   --app-glow-amber: 0 0 7px color-mix(in srgb, var(--app-warning) 55%, transparent);
   --app-glow-primary: 0 0 18px color-mix(in srgb, var(--app-primary) 35%, transparent);
-  --app-lift: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px rgba(0, 0, 0, 0.38);
+  --app-lift: 0 1px 0 rgba(236, 232, 221, 0.04) inset, 0 16px 40px rgba(0, 0, 0, 0.38);
 }
 
 @supports (color: color-mix(in lab, red, red)) {
   :root, :host {
-    --app-danger-soft: color-mix(in oklab, var(--color-red-500) 10%, transparent);
-    --app-warning-soft: color-mix(in oklab, var(--color-amber-500) 10%, transparent);
-    --app-info-soft: color-mix(in oklab, var(--color-sky-500) 10%, transparent);
+    --app-danger-soft: color-mix(in oklab, var(--app-danger) 12%, transparent);
+    --app-warning-soft: color-mix(in oklab, var(--app-warning) 12%, transparent);
+    --app-info-soft: color-mix(in oklab, var(--app-info) 12%, transparent);
     --app-border-quiet: color-mix(in oklab, var(--app-surface-raised) 80%, transparent);
     --app-border-faint: color-mix(in oklab, var(--app-surface-raised) 60%, transparent);
     --app-surface-tint: color-mix(in oklab, var(--app-surface) 60%, transparent);
@@ -878,92 +880,75 @@ dialog[open] .app-modal-panel {
    ===================================================== */
 [data-theme="light"] {
   color-scheme: light;
-  /* Every text tone here clears WCAG AA on white (4.5:1), including the
+  /* Ledger light: warm paper surfaces with deep-jade ink. Every text tone
+     clears WCAG AA (4.5:1) even on the raised linen surface, including the
      softest meta grey, because the palette is also read on bright screens. */
-  --app-bg: #ffffff;
-  --app-bg-soft: #f7f7f7;
-  --app-surface: #ffffff;
-  --app-surface-raised: #f1f1f1;
-  --app-surface-soft: rgba(0, 0, 0, 0.05);
-  --app-surface-hover: rgba(0, 0, 0, 0.08);
-  --app-border: #dcdcdc;
-  --app-border-strong: #bdbdbd;
-  --app-text: #0a0a0a;
-  --app-text-soft: #333333;
-  --app-muted: #5f5f5f;
-  --app-muted-2: #767676;
-  --app-placeholder: #6f6f6f;
-  --app-primary: #0060df;
-  --app-primary-strong: #004aad;
-  --app-primary-soft: rgba(0, 96, 223, 0.12);
-  --app-success: #047857;
-  --app-success-soft: rgba(4, 120, 87, 0.12);
-  --app-danger: #c81e1e;
-  --app-warning: #b45309;
-  --app-info: #0369a1;
-  --app-warning-strong: #92400e;
-  --app-accent-share: #7c3aed;
-  --app-accent-heart: #db2777;
-  --app-shadow: 0 2px 8px rgba(0, 0, 0, 0.07), 0 12px 32px rgba(0, 0, 0, 0.1);
-  --app-lift: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 16px 40px rgba(0, 0, 0, 0.1);
+  --app-bg: #f6f3ea;
+  --app-bg-soft: #efebe0;
+  --app-surface: #fffdf7;
+  --app-surface-raised: #ece7da;
+  --app-surface-soft: rgba(26, 31, 28, 0.05);
+  --app-surface-hover: rgba(26, 31, 28, 0.08);
+  --app-border: #d9d2c1;
+  --app-border-strong: #bdb5a1;
+  --app-text: #1b211e;
+  --app-text-soft: #333b36;
+  --app-muted: #565d58;
+  --app-muted-2: #62655f;
+  --app-placeholder: #5f635c;
+  --app-primary: #0a7052;
+  --app-primary-strong: #07543d;
+  --app-primary-soft: rgba(10, 112, 82, 0.12);
+  --app-success: #046c50;
+  --app-success-soft: rgba(4, 108, 80, 0.12);
+  --app-danger: #b42318;
+  --app-warning: #8f5406;
+  --app-info: #1a648a;
+  --app-warning-strong: #7c4505;
+  --app-accent-share: #6d3fb8;
+  --app-accent-heart: #b8336a;
+  --app-shadow: 0 2px 8px rgba(40, 34, 20, 0.07), 0 12px 32px rgba(40, 34, 20, 0.1);
+  --app-lift: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 16px 40px rgba(40, 34, 20, 0.1);
 }
 
 /* Shared relay tier + Rabta status classes (see src/lib/relay/constants.js and
    src/stores/rabtaSync.js). Kept global because JavaScript returns the names. */
+/* Shared relay tier + Rabta status classes (see src/lib/relay/constants.js and
+   src/stores/rabtaSync.js). Kept global because JavaScript returns the names.
+   Tones come from the theme tokens, so both palettes stay in step. */
 .relay-tier-badge {
-  background-color: #ffffff14;
+  background-color: rgba(236, 232, 221, 0.08);
   color: var(--app-text-soft);
 }
 
 @supports (color: color-mix(in lab, red, red)) {
   .relay-tier-badge {
-    background-color: color-mix(in oklab, var(--color-white) 8%, transparent);
+    background-color: color-mix(in oklab, currentColor 10%, transparent);
   }
 }
 
 .relay-tier-badge--success {
-  background-color: #00bb7f26;
-  color: var(--color-emerald-400);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .relay-tier-badge--success {
-    background-color: color-mix(in oklab, var(--color-emerald-500) 15%, transparent);
-  }
+  color: var(--app-success);
 }
 
 .relay-tier-badge--warning {
-  background-color: #edb20026;
-  color: var(--color-yellow-400);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .relay-tier-badge--warning {
-    background-color: color-mix(in oklab, var(--color-yellow-500) 15%, transparent);
-  }
+  color: var(--app-warning);
 }
 
 .relay-tier-badge--danger {
-  background-color: #fb2c3626;
-  color: var(--color-red-400);
-}
-
-@supports (color: color-mix(in lab, red, red)) {
-  .relay-tier-badge--danger {
-    background-color: color-mix(in oklab, var(--color-red-500) 15%, transparent);
-  }
+  color: var(--app-danger);
 }
 
 .relay-tier-dot--success {
-  background-color: var(--color-emerald-400);
+  background-color: var(--app-success);
 }
 
 .relay-tier-dot--warning {
-  background-color: var(--color-yellow-400);
+  background-color: var(--app-warning);
 }
 
 .relay-tier-dot--danger {
-  background-color: var(--color-red-500);
+  background-color: var(--app-danger);
 }
 
 .relay-tier-dot--muted {
@@ -971,15 +956,15 @@ dialog[open] .app-modal-panel {
 }
 
 .rabta-status--syncing {
-  border-color: #f99c004d;
-  background-color: #f99c001a;
-  color: var(--color-amber-400);
+  border-color: rgba(224, 169, 74, 0.35);
+  background-color: rgba(224, 169, 74, 0.1);
+  color: var(--app-warning);
 }
 
 .rabta-status--danger {
-  border-color: #fb2c364d;
-  background-color: #fb2c361a;
-  color: var(--color-red-400);
+  border-color: rgba(229, 100, 90, 0.35);
+  background-color: rgba(229, 100, 90, 0.1);
+  color: var(--app-danger);
 }
 
 .rabta-status--muted {
@@ -989,20 +974,20 @@ dialog[open] .app-modal-panel {
 }
 
 .rabta-status--success {
-  border-color: #00bb7f4d;
-  background-color: #00bb7f1a;
-  color: var(--color-emerald-400);
+  border-color: rgba(92, 201, 154, 0.35);
+  background-color: rgba(92, 201, 154, 0.1);
+  color: var(--app-success);
 }
 
 @supports (color: color-mix(in lab, red, red)) {
   .rabta-status--syncing {
-    border-color: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
-    background-color: color-mix(in oklab, var(--color-amber-500) 10%, transparent);
+    border-color: color-mix(in oklab, var(--app-warning) 32%, transparent);
+    background-color: color-mix(in oklab, var(--app-warning) 10%, transparent);
   }
 
   .rabta-status--danger {
-    border-color: color-mix(in oklab, var(--color-red-500) 30%, transparent);
-    background-color: color-mix(in oklab, var(--color-red-500) 10%, transparent);
+    border-color: color-mix(in oklab, var(--app-danger) 32%, transparent);
+    background-color: color-mix(in oklab, var(--app-danger) 10%, transparent);
   }
 
   .rabta-status--muted {
@@ -1011,34 +996,14 @@ dialog[open] .app-modal-panel {
   }
 
   .rabta-status--success {
-    border-color: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
-    background-color: color-mix(in oklab, var(--color-emerald-500) 10%, transparent);
+    border-color: color-mix(in oklab, var(--app-success) 32%, transparent);
+    background-color: color-mix(in oklab, var(--app-success) 10%, transparent);
   }
 }
 
 [data-theme="light"] .relay-tier-badge--muted {
   background-color: var(--app-surface-soft);
   color: var(--app-muted);
-}
-
-[data-theme="light"] .relay-tier-badge--success {
-  color: var(--app-success);
-}
-
-[data-theme="light"] .relay-tier-badge--danger {
-  color: var(--app-danger);
-}
-
-[data-theme="light"] .rabta-status--success {
-  color: var(--app-success);
-}
-
-[data-theme="light"] .rabta-status--danger {
-  color: var(--app-danger);
-}
-
-[data-theme="light"] .rabta-status--syncing {
-  color: var(--app-warning);
 }
 
 [data-theme="light"] .rabta-status--muted {
@@ -1049,21 +1014,17 @@ dialog[open] .app-modal-panel {
 .upload-status-active {
   border-color: color-mix(in srgb, var(--app-primary) 20%, transparent);
   background: color-mix(in srgb, var(--app-primary) 10%, transparent);
-  color: color-mix(in srgb, var(--app-primary) 72%, white);
+  color: color-mix(in srgb, var(--app-primary) 72%, var(--app-text));
 }
 
 .upload-status-done {
-  border-color: rgba(16, 185, 129, 0.25);
-  background: rgba(16, 185, 129, 0.1);
-  color: #6ee7b7;
+  border-color: rgba(92, 201, 154, 0.25);
+  background: rgba(92, 201, 154, 0.1);
+  color: var(--app-success);
 }
 
 [data-theme="light"] .upload-status-active {
   color: var(--app-info);
-}
-
-[data-theme="light"] .upload-status-done {
-  color: #047857;
 }
 
 .media-fetch-ring {
