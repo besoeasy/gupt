@@ -325,11 +325,47 @@ function rowDelay(groupIndex, itemIndex) {
   return `${(before + itemIndex) * 36 + 60}ms`;
 }
 
-// Quick jump palette (⌘K / Ctrl+K): filter every destination on the
-// page and open it with Enter straight from the keyboard.
-const allDestinations = groups.flatMap((group) =>
-  group.items.map((item) => ({ ...item, group: group.label || "Home" })),
+// Quick jump palette (⌘K / Ctrl+K): filter every page plus your
+// chats and notes, and open one with Enter from the keyboard.
+const pageDestinations = groups.flatMap((group) =>
+  group.items.map((item) => ({
+    ...item,
+    key: `page:${item.to}`,
+    group: group.label || "Home",
+  })),
 );
+
+const chatDestinations = computed(() =>
+  conversations.value
+    .filter((c) => c.displayName)
+    .map((c) => ({
+      key: `chat:${c.roomId}`,
+      name: c.displayName,
+      group: "Chats",
+      to: c.isGroup ? `/chat/group:${c.roomId}` : `/chat/dm:${c.roomId}`,
+      icon: MessageCircle,
+      accent: "var(--app-primary)",
+    })),
+);
+
+const noteDestinations = computed(() =>
+  noteItems.value
+    .filter((n) => n?.id)
+    .map((n) => ({
+      key: `note:${n.id}`,
+      name: n.title || "Note",
+      group: "Notes",
+      to: `/notes/${n.id}`,
+      icon: FileText,
+      accent: "var(--app-warning)",
+    })),
+);
+
+const allDestinations = computed(() => [
+  ...pageDestinations,
+  ...chatDestinations.value,
+  ...noteDestinations.value,
+]);
 
 const paletteOpen = ref(false);
 const paletteQuery = ref("");
@@ -338,8 +374,8 @@ const paletteInput = ref(null);
 
 const paletteResults = computed(() => {
   const q = paletteQuery.value.trim().toLowerCase();
-  if (!q) return allDestinations;
-  return allDestinations.filter(
+  if (!q) return allDestinations.value;
+  return allDestinations.value.filter(
     (item) =>
       item.name.toLowerCase().includes(q) || item.group.toLowerCase().includes(q),
   );
@@ -442,7 +478,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
         @click="openPalette"
       >
         <Search class="home-jump__icon" :stroke-width="2" aria-hidden="true" />
-        <span class="home-jump__text">Jump to a page…</span>
+        <span class="home-jump__text">Jump to a page, chat or note…</span>
         <kbd class="home-jump__kbd">⌘K</kbd>
       </button>
 
@@ -549,8 +585,8 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
             v-model="paletteQuery"
             type="text"
             class="home-palette__input"
-            placeholder="Jump to a page…"
-            aria-label="Jump to a page"
+            placeholder="Jump to a page, chat or note…"
+            aria-label="Jump to a page, chat or note"
             autocomplete="off"
             spellcheck="false"
             @input="paletteIndex = 0"
@@ -561,7 +597,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
         <ul v-if="paletteResults.length" class="home-palette__list" role="listbox">
           <li
             v-for="(item, index) in paletteResults"
-            :key="item.name"
+            :key="item.key"
             role="option"
             :aria-selected="index === paletteIndex"
           >
@@ -584,7 +620,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
             </button>
           </li>
         </ul>
-        <p v-else class="home-palette__empty">No page matches “{{ paletteQuery }}”.</p>
+        <p v-else class="home-palette__empty">No match for “{{ paletteQuery }}”.</p>
       </div>
     </div>
   </main>
