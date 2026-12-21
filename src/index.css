@@ -450,7 +450,7 @@
   --app-row-h: 56px;
   /* Navbar inner height (excl. its 1px bottom border); sticky offsets
      below the bar measure from this + 1px. */
-  --app-navbar-h: 40px;
+  --app-navbar-h: 28px;
   --app-control-h: 34px;
   --app-touch-h: 44px;
   /* Every routed view caps its column here, aligned with the navbar. */
@@ -465,6 +465,12 @@
   --app-glow-amber: 0 0 7px color-mix(in srgb, var(--app-warning) 55%, transparent);
   --app-glow-primary: 0 0 18px color-mix(in srgb, var(--app-primary) 35%, transparent);
   --app-lift: 0 1px 0 rgba(232, 237, 242, 0.05) inset, 0 16px 40px rgba(0, 0, 0, 0.42);
+}
+
+@media (pointer: coarse) {
+  :root, :host {
+    --app-navbar-h: 36px;
+  }
 }
 
 @supports (color: color-mix(in lab, red, red)) {

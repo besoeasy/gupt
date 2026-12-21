@@ -17,7 +17,7 @@ import { ArrowLeft } from "@/icons";
 <style scoped>
 /* ---------------------------------------------------------------
    Minimal bar — the whole strip is the one way back: a single
-   full-width link to /home, 40px tall, one hairline under it.
+   full-width link to /home, 28px tall (36px on touch), one hairline under it.
    Navigation lives on /home itself; nothing else lives here.
    --------------------------------------------------------------- */
 
@@ -56,7 +56,7 @@ import { ArrowLeft } from "@/icons";
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   height: var(--app-navbar-h);
   max-width: var(--app-content-max);
@@ -66,8 +66,8 @@ import { ArrowLeft } from "@/icons";
 }
 
 .app-navbar__icon {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
   transition:
     color var(--app-dur-fast) var(--app-ease-standard),
@@ -76,7 +76,7 @@ import { ArrowLeft } from "@/icons";
 
 .app-navbar__label {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.14em;
   line-height: 1;
