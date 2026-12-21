@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
 
     <div class="donation-goal">
       <p class="donation-goal__line">
-        <span>Monthly goal</span>
+        <span>On-chain goal</span>
         <span
           >{{ receivedSat.toLocaleString() }} /
           {{ goalSat.toLocaleString() }} sats</span
@@ -241,13 +241,14 @@ onBeforeUnmount(() => {
       <div
         class="donation-goal__track"
         role="progressbar"
-        aria-label="Monthly funding progress"
+        aria-label="Monthly on-chain funding progress"
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="Math.round(goalPct)"
       >
         <span class="donation-goal__fill" :style="{ width: `${goalPct}%` }" />
       </div>
+      <p class="donation-goal__hint">BTC on-chain · Sponsors &amp; LN also help</p>
     </div>
 
     <p class="visually-hidden" role="status" aria-live="polite">
@@ -417,6 +418,13 @@ onBeforeUnmount(() => {
   border-radius: 99px;
   background: var(--app-text);
   transition: width 900ms var(--app-ease-standard);
+}
+
+.donation-goal__hint {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--app-muted-2);
 }
 
 .visually-hidden {
