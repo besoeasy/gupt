@@ -9,6 +9,7 @@ import PageHeader from "@/components/PageHeader.vue";
 import { useOpenConversation } from "@/composables/useOpenConversation";
 import { useContactsStore } from "@/stores/contacts";
 import { useIdentityStore } from "@/stores/identity";
+import { useProfileStore } from "@/stores/profiles";
 import { normalizePubkey, shortId } from "@/lib/crypto";
 import { relativeTime } from "@/lib/relativeTime";
 import {
@@ -22,6 +23,7 @@ import {
 const router = useRouter();
 const identity = useIdentityStore();
 const contactsStore = useContactsStore();
+const profilesStore = useProfileStore();
 const { openDmWith } = useOpenConversation();
 
 const isLoading = ref(true);
@@ -57,11 +59,17 @@ const filteredItems = computed(() => {
 
 onMounted(loadItems);
 
+function prefetchLinkedProfiles(list) {
+  const pubkeys = (list || []).map((item) => normalizePubkey(item?.pubkey)).filter(Boolean);
+  if (pubkeys.length) void profilesStore.prefetch(pubkeys);
+}
+
 async function loadItems() {
   const cached = await getContactsCached(identity.privkeyHex, identity.pubkeyHex);
   if (cached) {
     items.value = cached.items;
     contactsStore.apply(cached.items);
+    prefetchLinkedProfiles(cached.items);
     isLoading.value = false;
     if (!cached.fresh) refreshFromRelay();
     return;
@@ -75,6 +83,7 @@ async function refreshFromRelay() {
   try {
     items.value = await fetchContacts(identity.privkeyHex, identity.pubkeyHex);
     contactsStore.apply(items.value);
+    prefetchLinkedProfiles(items.value);
   } catch (err) {
     error.value = err?.message || "Failed to load contacts.";
   } finally {

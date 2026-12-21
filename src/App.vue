@@ -14,6 +14,7 @@ import { useCommandPalette } from "@/composables/useCommandPalette";
 import { callPathForPubkey } from "@/composables/useCallNavigation";
 
 import { shortId } from "@/lib/crypto";
+import { onEngineSummary } from "@/lib/engine/bridge";
 import { VAULT_TTL_MS } from "@/lib/keyVault";
 import { logStartupOnce } from "@/lib/startupMetrics";
 import { reconcileFromCache, startAppSync, setCallSignalHandler } from "@/lib/sync";
@@ -36,7 +37,11 @@ const commandPalette = useCommandPalette();
 // Mount the independent Rabta server sync worker to root
 rabtaSyncStore.initWorker();
 
+let stopProfileSummaryListener = null;
+
 onUnmounted(() => {
+  stopProfileSummaryListener?.();
+  stopProfileSummaryListener = null;
   replicationStore.stopWorker();
   rabtaSyncStore.stopWorker();
 });
@@ -104,6 +109,13 @@ identity.init().then(() => {
   logStartupOnce("sync-started", "sync:started");
   setCallSignalHandler((row) => callStore.handleSignalRow(row));
   void startAppSync(identity);
+  void identity.loadProfile();
+  stopProfileSummaryListener?.();
+  stopProfileSummaryListener = onEngineSummary((s) => {
+    if (s?.pulledEvents > 0 && identity.pubkeyHex) {
+      void identity.loadProfile({ skipSync: true });
+    }
+  });
   void contactsStore.ensureLoaded(identity);
   replicationStore.startWorker(identity);
   armVaultWatchdog();

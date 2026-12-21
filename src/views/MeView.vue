@@ -86,10 +86,8 @@ async function saveProfile() {
       name: editingName.value,
       about: editingAbout.value,
       website: editingWebsite.value,
+      status: editingStatus.value,
     });
-    if (editingStatus.value !== identity.profileStatus) {
-      await identity.saveStatus(editingStatus.value);
-    }
     message.value = "Profile saved on this device. It will sync to your other devices in the background.";
   } catch (e) {
     error.value = e.message || "Failed to save profile.";
