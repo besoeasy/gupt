@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import {
-  Activity,
   ArrowUpRight,
   Bookmark,
   Bot,
@@ -282,12 +281,6 @@ const groups = [
         to: "/tasks",
         icon: CircleCheckBig,
         accent: "var(--app-success)",
-      },
-      {
-        name: "Activities",
-        to: "/activities",
-        icon: Activity,
-        accent: "var(--app-info)",
       },
     ],
   },

@@ -202,16 +202,6 @@ const router = createRouter({
       meta: { title: "Task Details", skeleton: "detail" },
     },
     {
-      path: "/activities",
-      component: () => import("@/views/ActivitiesView.vue"),
-      meta: { title: "Activities", skeleton: "list" },
-    },
-    {
-      // Renamed from /routine; keep old links/bookmarks landing on Activities.
-      path: "/routine",
-      redirect: (to) => ({ path: "/activities", query: to.query, hash: to.hash }),
-    },
-    {
       path: "/feed",
       component: () => import("@/views/FeedView.vue"),
       meta: { title: "Feed", skeleton: "list" },
