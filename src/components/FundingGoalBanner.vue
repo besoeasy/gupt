@@ -829,7 +829,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px 16px;
   padding: 11px var(--app-space-5);
   border-top: 1px solid var(--app-border);
@@ -840,6 +840,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   color: var(--app-text);
   text-decoration: none;
