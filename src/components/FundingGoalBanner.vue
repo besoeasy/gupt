@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { RouterLink } from "vue-router";
-import { ArrowUpRight, ChevronRight, Copy, QrCode as QrIcon, X, Zap } from "@/icons";
+import { ArrowUpRight, Copy, QrCode as QrIcon, X, Zap } from "@/icons";
 import AppDialog from "@/components/AppDialog.vue";
 import QrCode from "@/components/QrCode.vue";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -16,7 +15,6 @@ const props = defineProps({
   receivedSat: { type: Number, default: 0 },
   goalSat: { type: Number, default: 0 },
   remainingSat: { type: Number, default: 0 },
-  spotlight: { type: Object, default: null },
 });
 
 const emit = defineEmits(["dismiss"]);
@@ -302,8 +300,14 @@ onBeforeUnmount(() => {
               :href="GITHUB_SPONSORS_URL"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Sponsor on GitHub (opens in a new tab)"
             >
-              <span>Sponsor</span>
+              <svg class="fund-btn__mark" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.7.6-3.3-1.2-3.3-1.2-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.2-4.5-1.1-4.5-4.9 0-1.1.4-2 1-2.6-.1-.2-.4-1.2.1-2.5 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 4.9 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.5.6.7 1 1.5 1 2.6 0 3.8-2.3 4.6-4.5 4.9.4.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"
+                />
+              </svg>
+              <span>Sponsor on GitHub</span>
               <ArrowUpRight class="fund-btn__icon" :stroke-width="2" aria-hidden="true" />
             </a>
 
@@ -354,7 +358,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- Integrated open-source / GitHub + daily spotlight bar -->
+      <!-- Integrated open-source / GitHub bar -->
       <div class="fund-oss">
         <a
           class="fund-gh-card"
@@ -375,16 +379,6 @@ onBeforeUnmount(() => {
             <ArrowUpRight class="fund-gh-card__ext" :stroke-width="2" aria-hidden="true" />
           </span>
         </a>
-
-        <RouterLink
-          v-if="spotlight"
-          :to="spotlight.to"
-          class="fund-spotlight"
-        >
-          <span class="fund-spotlight__label">Spotlight</span>
-          <span class="fund-spotlight__name">{{ spotlight.name }}</span>
-          <ChevronRight class="fund-spotlight__chev" :stroke-width="2" aria-hidden="true" />
-        </RouterLink>
       </div>
     </template>
 
@@ -711,11 +705,16 @@ onBeforeUnmount(() => {
 
 /* Action buttons */
 .fund-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: var(--app-space-3);
+}
+
+@media (min-width: 48rem) {
+  .fund-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .fund-btn {
@@ -723,7 +722,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  box-sizing: border-box;
+  height: 36px;
   padding: 0 12px;
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
@@ -731,6 +731,7 @@ onBeforeUnmount(() => {
   color: var(--app-text);
   font-size: 12.5px;
   font-weight: 500;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -739,8 +740,12 @@ onBeforeUnmount(() => {
     transform var(--app-dur-fast) var(--app-ease-spring);
 }
 
+.fund-actions .fund-btn {
+  width: 100%;
+}
+
 .fund-btn--primary {
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--app-primary) 30%, transparent);
   background: var(--app-primary-soft);
   color: var(--app-primary);
 }
@@ -750,7 +755,6 @@ onBeforeUnmount(() => {
 .fund-split__qr:focus-visible,
 .fund-gh-card:focus-visible,
 .fund-gh-chip:focus-visible,
-.fund-spotlight:focus-visible,
 .fund-met__expand:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
@@ -762,33 +766,52 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+.fund-btn__mark {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
 .fund-split {
-  display: inline-flex;
+  display: flex;
   align-items: stretch;
-  height: 34px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-md);
   background: var(--app-bg-soft);
   overflow: hidden;
+  transition: border-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .fund-split__main,
 .fund-split__qr {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 10px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
   border: none;
   background: transparent;
   color: var(--app-text);
   font-size: 12.5px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
+.fund-split__main {
+  flex: 1;
+  min-width: 0;
+}
+
 .fund-split__qr {
-  padding: 0 8px;
+  flex-shrink: 0;
+  width: 36px;
+  padding: 0;
   border-left: 1px solid var(--app-border);
   color: var(--app-muted);
 }
@@ -857,37 +880,11 @@ onBeforeUnmount(() => {
 }
 
 .fund-gh-card__ext,
-.fund-gh-chip__ext,
-.fund-spotlight__chev {
+.fund-gh-chip__ext {
   width: 13px;
   height: 13px;
   flex-shrink: 0;
   transition: transform var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.fund-spotlight {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: var(--app-radius-sm);
-  font-size: 12px;
-  color: var(--app-muted);
-  text-decoration: none;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.fund-spotlight__label {
-  font-family: var(--font-sans);
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.fund-spotlight__name {
-  font-weight: 500;
-  color: var(--app-text);
 }
 
 /* Celebratory compact row (met) */
@@ -1083,24 +1080,23 @@ onBeforeUnmount(() => {
     color: var(--app-primary);
   }
 
+  .fund-split:has(button:not(:disabled):hover) {
+    border-color: var(--app-border-strong);
+  }
+
   .fund-split__main:not(:disabled):hover,
   .fund-split__qr:not(:disabled):hover {
     background: var(--app-surface-raised);
     color: var(--app-text);
   }
 
-  .fund-gh-card:hover .fund-gh-card__cta,
-  .fund-spotlight:hover {
+  .fund-gh-card:hover .fund-gh-card__cta {
     color: var(--app-text);
   }
 
   .fund-gh-card:hover .fund-gh-card__ext,
   .fund-gh-chip:hover .fund-gh-chip__ext {
     transform: translate(2px, -2px);
-  }
-
-  .fund-spotlight:hover .fund-spotlight__chev {
-    transform: translateX(2px);
   }
 }
 
@@ -1127,6 +1123,7 @@ onBeforeUnmount(() => {
   .fund-bar__fill,
   .fund-card__dismiss,
   .fund-btn,
+  .fund-split,
   .fund-split__main,
   .fund-split__qr,
   .fund-gh-card,
@@ -1134,8 +1131,6 @@ onBeforeUnmount(() => {
   .fund-gh-card__ext,
   .fund-gh-chip,
   .fund-gh-chip__ext,
-  .fund-spotlight,
-  .fund-spotlight__chev,
   .fund-met__expand {
     transition: none;
   }

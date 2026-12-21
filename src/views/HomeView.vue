@@ -13,11 +13,7 @@ import {
 } from "@/icons";
 import FundingGoalBanner from "@/components/FundingGoalBanner.vue";
 import RoboAvatar from "@/components/RoboAvatar.vue";
-import {
-  HOME_INTEGRATIONS,
-  HOME_NAV_GROUPS,
-  dailySpotlightIndex,
-} from "@/config/navigation";
+import { HOME_NAV_GROUPS } from "@/config/navigation";
 import { useCommandPalette } from "@/composables/useCommandPalette";
 import { useConversations } from "@/composables/useConversations";
 import { pubkeyName } from "@/lib/crypto";
@@ -248,10 +244,6 @@ const deskItems = computed(() => {
       age: item.ts ? relativeTime(item.ts, now) : "",
     }));
 });
-
-const spotlight = computed(
-  () => HOME_INTEGRATIONS[dailySpotlightIndex(nowTick.value)],
-);
 
 // Adaptive monthly funding state: reads local cache immediately (no flash
 // of fake 0%), refreshes in the background, and stays quiet when offline.
@@ -510,7 +502,6 @@ onUnmounted(() => {
         :received-sat="fundingState.receivedSat"
         :goal-sat="fundingState.goalSat"
         :remaining-sat="fundingState.remainingSat"
-        :spotlight="spotlight"
         @dismiss="dismissFundingBanner"
       />
     </div>
