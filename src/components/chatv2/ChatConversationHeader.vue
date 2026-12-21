@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Bell, Check, Phone, Video, ShieldCheck, Timer, Lock } from "@/icons";
+import { Phone, Video, ShieldCheck, Timer, Lock } from "@/icons";
 import { avatarUrl, groupAvatarUrl } from "@/lib/avatar";
 import ChatCallUnlockSheet from "@/components/chatv2/ChatCallUnlockSheet.vue";
 
@@ -18,14 +18,9 @@ const props = defineProps({
   memberCount: { type: Number, default: 0 },
   canStartCall: { type: Boolean, default: false },
   timerLabel: { type: String, default: "" },
-  canPing: { type: Boolean, default: false },
-  pingLabel: { type: String, default: "" },
-  pingSent: { type: Boolean, default: false },
-  pingCooldown: { type: Boolean, default: false },
-  pingSending: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(["back", "start-audio-call", "start-video-call", "toggle-drawer", "ping"]);
+const emit = defineEmits(["back", "start-audio-call", "start-video-call", "toggle-drawer"]);
 
 const displayTitle = computed(() => props.title || (props.isGroup ? "Group" : "Conversation"));
 const avatarSrc = computed(() => {
@@ -123,27 +118,6 @@ function startCall(kind) {
     </button>
 
     <div v-if="!isGroup" class="chat-head__actions">
-      <button
-        v-if="canPing"
-        type="button"
-        class="chat-head__action"
-        :class="{ 'chat-head__action--done': pingSent }"
-        :disabled="pingCooldown || pingSending"
-        :title="pingLabel || 'Ping · wake them via ntfy'"
-        :aria-label="pingLabel || 'Ping · wake them via ntfy'"
-        :aria-busy="pingSending"
-        @click="emit('ping')"
-      >
-        <Check v-if="pingSent" class="chat-head__icon" :stroke-width="2" aria-hidden="true" />
-        <Bell
-          v-else
-          class="chat-head__icon"
-          :class="{ 'chat-head__icon--pulse': pingSending }"
-          :stroke-width="1.8"
-          aria-hidden="true"
-        />
-      </button>
-
       <button
         type="button"
         class="chat-head__action"
@@ -385,11 +359,6 @@ function startCall(kind) {
   cursor: default;
 }
 
-.chat-head__action--done {
-  border-color: color-mix(in oklab, var(--app-success) 30%, transparent);
-  color: var(--app-success);
-}
-
 .chat-head__action:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
   outline-offset: 2px;
@@ -399,10 +368,6 @@ function startCall(kind) {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-}
-
-.chat-head__icon--pulse {
-  animation: ledger-dot-pulse 1.2s var(--app-ease-standard) infinite;
 }
 
 .chat-head__lock {
@@ -438,10 +403,6 @@ function startCall(kind) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-head__icon {
-    animation: none;
-  }
-
   .chat-head__action {
     transition: none;
   }
