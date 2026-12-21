@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import {
-  ArrowUpRight,
   ChevronRight,
   CircleCheckBig,
   FileText,
@@ -12,7 +11,6 @@ import {
   Search,
   Sun,
 } from "@/icons";
-import DonationOptions from "@/components/DonationOptions.vue";
 import FundingGoalBanner from "@/components/FundingGoalBanner.vue";
 import RoboAvatar from "@/components/RoboAvatar.vue";
 import {
@@ -268,7 +266,6 @@ function readDismissedFundingMonth() {
 
 const fundingStats = ref(getCachedMonthlyStatsSync());
 const fundingDismissedMonth = ref(readDismissedFundingMonth());
-const supportExpanded = ref(false);
 
 const fundingState = computed(() =>
   computeFundingState({
@@ -506,59 +503,16 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- Adaptive funding strip: only shown on verified <50% past day 10 -->
+      <!-- Adaptive funding & open-source card (replaces footer) -->
       <FundingGoalBanner
-        v-if="fundingState.mode === 'needs-help'"
+        :mode="fundingState.mode"
         :pct="fundingState.pct"
         :received-sat="fundingState.receivedSat"
         :goal-sat="fundingState.goalSat"
         :remaining-sat="fundingState.remainingSat"
+        :spotlight="spotlight"
         @dismiss="dismissFundingBanner"
       />
-
-      <!-- Quiet bottom footer: daily spotlight, GitHub, support -->
-      <footer class="home-footer">
-        <div class="home-footer__meta">
-          <RouterLink :to="spotlight.to" class="home-spotlight">
-            <span class="home-spotlight__eyebrow">Spotlight · {{ spotlight.tagline }}</span>
-            <span class="home-spotlight__title">
-              {{ spotlight.name }}
-              <ChevronRight class="home-spotlight__chev" :stroke-width="2" aria-hidden="true" />
-            </span>
-            <span class="home-spotlight__desc">{{ spotlight.description }}</span>
-          </RouterLink>
-
-          <a
-            class="home-github"
-            href="https://github.com/besoeasy/gupt"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub — besoeasy/gupt (opens in a new tab)"
-          >
-            <span class="home-github__label">Open source</span>
-            <span class="home-github__repo">
-              besoeasy/gupt
-              <ArrowUpRight class="home-github__ext" :stroke-width="2" aria-hidden="true" />
-            </span>
-          </a>
-        </div>
-
-        <div class="home-support">
-          <h2 class="home-section-label">Support</h2>
-          <template v-if="fundingState.mode === 'met' && !supportExpanded">
-            <button
-              type="button"
-              class="home-goal-met"
-              :aria-expanded="supportExpanded"
-              @click="supportExpanded = true"
-            >
-              <span class="home-goal-met__dot" aria-hidden="true" />
-              <span>Goal met · Thank you</span>
-            </button>
-          </template>
-          <DonationOptions v-else />
-        </div>
-      </footer>
     </div>
   </main>
 </template>
@@ -977,9 +931,7 @@ onUnmounted(() => {
 }
 
 .home-desk-row__chev,
-.home-nav-row__chev,
-.home-spotlight__chev,
-.home-github__ext {
+.home-nav-row__chev {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
@@ -1061,152 +1013,8 @@ onUnmounted(() => {
   margin-left: auto;
 }
 
-/* Quiet bottom footer */
-.home-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--app-space-5);
-  margin-top: var(--app-space-6);
-  padding-top: var(--app-space-5);
-  border-top: 1px solid var(--app-border);
-}
-
-@media (min-width: 52rem) {
-  .home-footer {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: var(--app-space-6);
-  }
-}
-
-.home-footer__meta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-4);
-  min-width: 0;
-}
-
-.home-spotlight {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
-  margin-inline: -10px;
-  border-radius: var(--app-radius-md);
-  color: var(--app-text);
-  text-decoration: none;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.home-spotlight:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: -2px;
-}
-
-.home-spotlight__eyebrow {
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.home-spotlight__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.home-spotlight__desc {
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--app-muted);
-}
-
-.home-github {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: flex-start;
-  padding: 6px 10px;
-  margin-inline: -10px;
-  border-radius: var(--app-radius-md);
-  color: var(--app-text);
-  text-decoration: none;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.home-github:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: -2px;
-}
-
-.home-github__label {
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.home-github__repo {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--app-muted);
-}
-
-.home-support {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-2);
-  min-width: 0;
-}
-
-.home-goal-met {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  align-self: flex-start;
-  padding: 7px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  background: var(--app-primary-soft);
-  color: var(--app-primary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-spring);
-}
-
-.home-goal-met:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
-}
-
-.home-goal-met__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--app-primary);
-}
-
 /* Hover states guarded for pointer devices */
 @media (hover: hover) {
-  .home-goal-met:hover {
-    border-color: var(--app-primary);
-    transform: translateY(-1px);
-  }
-
   .home-sync-pill:hover,
   .home-icon-btn:hover,
   .home-jump:hover,
@@ -1233,9 +1041,7 @@ onUnmounted(() => {
   }
 
   .home-desk-row:hover,
-  .home-nav-row:hover,
-  .home-spotlight:hover,
-  .home-github:hover {
+  .home-nav-row:hover {
     background: var(--app-surface-raised);
   }
 
@@ -1244,19 +1050,9 @@ onUnmounted(() => {
   }
 
   .home-desk-row:hover .home-desk-row__chev,
-  .home-nav-row:hover .home-nav-row__chev,
-  .home-spotlight:hover .home-spotlight__chev {
+  .home-nav-row:hover .home-nav-row__chev {
     color: var(--app-text);
     transform: translateX(2px);
-  }
-
-  .home-github:hover .home-github__repo,
-  .home-github:hover .home-github__ext {
-    color: var(--app-text);
-  }
-
-  .home-github:hover .home-github__ext {
-    transform: translate(2px, -2px);
   }
 }
 
@@ -1293,12 +1089,7 @@ onUnmounted(() => {
   .home-desk-row__chev,
   .home-nav-row,
   .home-nav-row__icon,
-  .home-nav-row__chev,
-  .home-spotlight,
-  .home-spotlight__chev,
-  .home-github,
-  .home-github__ext,
-  .home-goal-met {
+  .home-nav-row__chev {
     transition: none;
   }
 
