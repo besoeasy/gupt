@@ -13,6 +13,7 @@ import {
   Sun,
 } from "@/icons";
 import DonationOptions from "@/components/DonationOptions.vue";
+import FundingGoalBanner from "@/components/FundingGoalBanner.vue";
 import RoboAvatar from "@/components/RoboAvatar.vue";
 import {
   HOME_INTEGRATIONS,
@@ -23,6 +24,14 @@ import { useCommandPalette } from "@/composables/useCommandPalette";
 import { useConversations } from "@/composables/useConversations";
 import { pubkeyName } from "@/lib/crypto";
 import { getBookmarksCached } from "@/lib/bookmarks";
+import {
+  getCachedMonthlyStatsSync,
+  getMonthlyStats,
+} from "@/lib/funding";
+import {
+  FUNDING_BANNER_DISMISS_KEY,
+  computeFundingState,
+} from "@/lib/fundingState";
 import { getNotesCached } from "@/lib/notes";
 import { getPasswordsCached } from "@/lib/passwords";
 import { getTasksCached } from "@/lib/tasks";
@@ -246,6 +255,47 @@ const spotlight = computed(
   () => HOME_INTEGRATIONS[dailySpotlightIndex(nowTick.value)],
 );
 
+// Adaptive monthly funding state: reads local cache immediately (no flash
+// of fake 0%), refreshes in the background, and stays quiet when offline.
+function readDismissedFundingMonth() {
+  if (typeof localStorage === "undefined") return "";
+  try {
+    return localStorage.getItem(FUNDING_BANNER_DISMISS_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+const fundingStats = ref(getCachedMonthlyStatsSync());
+const fundingDismissedMonth = ref(readDismissedFundingMonth());
+const supportExpanded = ref(false);
+
+const fundingState = computed(() =>
+  computeFundingState({
+    stats: fundingStats.value,
+    nowMs: nowTick.value,
+    dismissedMonth: fundingDismissedMonth.value,
+  }),
+);
+
+function dismissFundingBanner() {
+  const month = fundingState.value.monthKey;
+  fundingDismissedMonth.value = month;
+  try {
+    localStorage.setItem(FUNDING_BANNER_DISMISS_KEY, month);
+  } catch {}
+}
+
+function loadFundingStats() {
+  getMonthlyStats()
+    .then((res) => {
+      if (!alive) return;
+      // Only overwrite with verified stats; failed fetches stay quiet.
+      if (res?.verified) fundingStats.value = res;
+    })
+    .catch(() => {});
+}
+
 function rowDelay(groupIndex, itemIndex) {
   return `${(groupIndex * 4 + itemIndex) * 28 + 80}ms`;
 }
@@ -265,6 +315,7 @@ watch(
 
 onMounted(() => {
   void loadCounts();
+  loadFundingStats();
   document.addEventListener("visibilitychange", onVisibilityChange);
   clockTimer = window.setInterval(() => {
     nowTick.value = Date.now();
@@ -455,6 +506,16 @@ onUnmounted(() => {
         </div>
       </section>
 
+      <!-- Adaptive funding strip: only shown on verified <50% past day 10 -->
+      <FundingGoalBanner
+        v-if="fundingState.mode === 'needs-help'"
+        :pct="fundingState.pct"
+        :received-sat="fundingState.receivedSat"
+        :goal-sat="fundingState.goalSat"
+        :remaining-sat="fundingState.remainingSat"
+        @dismiss="dismissFundingBanner"
+      />
+
       <!-- Quiet bottom footer: daily spotlight, GitHub, support -->
       <footer class="home-footer">
         <div class="home-footer__meta">
@@ -484,7 +545,18 @@ onUnmounted(() => {
 
         <div class="home-support">
           <h2 class="home-section-label">Support</h2>
-          <DonationOptions />
+          <template v-if="fundingState.mode === 'met' && !supportExpanded">
+            <button
+              type="button"
+              class="home-goal-met"
+              :aria-expanded="supportExpanded"
+              @click="supportExpanded = true"
+            >
+              <span class="home-goal-met__dot" aria-hidden="true" />
+              <span>Goal met · Thank you</span>
+            </button>
+          </template>
+          <DonationOptions v-else />
         </div>
       </footer>
     </div>
@@ -1097,8 +1169,44 @@ onUnmounted(() => {
   min-width: 0;
 }
 
+.home-goal-met {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 7px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-spring);
+}
+
+.home-goal-met:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.home-goal-met__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--app-primary);
+}
+
 /* Hover states guarded for pointer devices */
 @media (hover: hover) {
+  .home-goal-met:hover {
+    border-color: var(--app-primary);
+    transform: translateY(-1px);
+  }
+
   .home-sync-pill:hover,
   .home-icon-btn:hover,
   .home-jump:hover,
@@ -1189,7 +1297,8 @@ onUnmounted(() => {
   .home-spotlight,
   .home-spotlight__chev,
   .home-github,
-  .home-github__ext {
+  .home-github__ext,
+  .home-goal-met {
     transition: none;
   }
 

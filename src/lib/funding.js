@@ -121,15 +121,17 @@ export async function getMonthlyStats({ force = false } = {}) {
     const cached = localStorage.getItem(STATS_CACHE_KEY);
     if (cached) {
       const { ts, receivedSat } = JSON.parse(cached);
-      if (Date.now() - ts < CACHE_TTL_MS) return { receivedSat, goalSat: GOAL_SAT };
+      if (Date.now() - ts < CACHE_TTL_MS) {
+        return { receivedSat, goalSat: GOAL_SAT, verified: true };
+      }
     }
   } catch {}
 
   const address = await getFundingAddress();
-  if (!address) return { receivedSat: 0, goalSat: GOAL_SAT };
+  if (!address) return { receivedSat: 0, goalSat: GOAL_SAT, verified: false };
 
   const txs = await fetchTxs(address);
-  if (!txs) return { receivedSat: 0, goalSat: GOAL_SAT };
+  if (!txs) return { receivedSat: 0, goalSat: GOAL_SAT, verified: false };
 
   const now = new Date();
   const monthStart = Math.floor(new Date(now.getFullYear(), now.getMonth(), 1).getTime() / 1000);
@@ -144,7 +146,7 @@ export async function getMonthlyStats({ force = false } = {}) {
     }, 0);
 
   localStorage.setItem(STATS_CACHE_KEY, JSON.stringify({ ts: Date.now(), receivedSat }));
-  return { receivedSat, goalSat: GOAL_SAT };
+  return { receivedSat, goalSat: GOAL_SAT, verified: true };
 }
 
 export function getCachedMonthlyStatsSync() {
@@ -152,7 +154,9 @@ export function getCachedMonthlyStatsSync() {
     const cached = localStorage.getItem(STATS_CACHE_KEY);
     if (cached) {
       const { ts, receivedSat } = JSON.parse(cached);
-      if (Date.now() - ts < CACHE_TTL_MS) return { receivedSat, goalSat: GOAL_SAT };
+      if (Date.now() - ts < CACHE_TTL_MS) {
+        return { receivedSat, goalSat: GOAL_SAT, verified: true };
+      }
     }
   } catch {}
   return null;
