@@ -899,10 +899,10 @@ dialog[open] .app-modal-panel {
    ===================================================== */
 [data-theme="light"] {
   color-scheme: light;
-  --app-bg: #f4f6f8;
-  --app-bg-soft: #ebeff3;
+  --app-bg: #ffffff;
+  --app-bg-soft: #f4f6f8;
   --app-surface: #ffffff;
-  --app-surface-raised: #e6ebf0;
+  --app-surface-raised: #eef2f6;
   --app-surface-soft: rgba(20, 26, 32, 0.045);
   --app-surface-hover: rgba(20, 26, 32, 0.075);
   --app-border: #d8dfe7;
