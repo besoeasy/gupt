@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import {
+  ArrowUpRight,
   ChevronRight,
   CircleCheckBig,
   FileText,
@@ -244,6 +245,8 @@ const deskItems = computed(() => {
       age: item.ts ? relativeTime(item.ts, now) : "",
     }));
 });
+
+const GITHUB_REPO_URL = "https://github.com/besoeasy/gupt";
 
 // Adaptive monthly funding state: reads local cache immediately (no flash
 // of fake 0%), refreshes in the background, and stays quiet when offline.
@@ -495,7 +498,7 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- Adaptive funding & open-source card (replaces footer) -->
+      <!-- Adaptive funding card -->
       <FundingGoalBanner
         :mode="fundingState.mode"
         :pct="fundingState.pct"
@@ -504,6 +507,28 @@ onUnmounted(() => {
         :remaining-sat="fundingState.remainingSat"
         @dismiss="dismissFundingBanner"
       />
+
+      <!-- Quiet open-source repository link -->
+      <section class="home-oss" aria-label="Open source repository">
+        <a
+          class="home-gh-link"
+          :href="GITHUB_REPO_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Star besoeasy/gupt on GitHub (opens in a new tab)"
+        >
+          <svg class="home-gh-link__mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.7.6-3.3-1.2-3.3-1.2-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.2-4.5-1.1-4.5-4.9 0-1.1.4-2 1-2.6-.1-.2-.4-1.2.1-2.5 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 4.9 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.5.6.7 1 1.5 1 2.6 0 3.8-2.3 4.6-4.5 4.9.4.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"
+            />
+          </svg>
+          <span class="home-gh-link__repo">besoeasy/gupt</span>
+          <span class="home-gh-link__cta">
+            Star on GitHub
+            <ArrowUpRight class="home-gh-link__ext" :stroke-width="2" aria-hidden="true" />
+          </span>
+        </a>
+      </section>
     </div>
   </main>
 </template>
@@ -1045,6 +1070,78 @@ onUnmounted(() => {
     color: var(--app-text);
     transform: translateX(2px);
   }
+
+  .home-gh-link:hover {
+    border-color: var(--app-border-strong);
+    background: var(--app-surface-raised);
+  }
+
+  .home-gh-link:hover .home-gh-link__cta {
+    color: var(--app-text);
+  }
+
+  .home-gh-link:hover .home-gh-link__ext {
+    transform: translate(2px, -2px);
+  }
+}
+
+/* Quiet GitHub repository section below funding card */
+.home-oss {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--app-space-4);
+  animation: ledger-rise 420ms var(--app-ease-emphasized) 160ms both;
+}
+
+.home-gh-link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface);
+  color: var(--app-text);
+  text-decoration: none;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-gh-link:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.home-gh-link__mark {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.home-gh-link__repo {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-gh-link__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--app-muted);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-gh-link__ext {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  transition: transform var(--app-dur-fast) var(--app-ease-standard);
 }
 
 @keyframes home-row-in {
@@ -1064,7 +1161,8 @@ onUnmounted(() => {
   .home-command,
   .home-desk,
   .home-desk-row,
-  .home-nav-row {
+  .home-nav-row,
+  .home-oss {
     animation: none;
   }
 
@@ -1080,7 +1178,10 @@ onUnmounted(() => {
   .home-desk-row__chev,
   .home-nav-row,
   .home-nav-row__icon,
-  .home-nav-row__chev {
+  .home-nav-row__chev,
+  .home-gh-link,
+  .home-gh-link__cta,
+  .home-gh-link__ext {
     transition: none;
   }
 
