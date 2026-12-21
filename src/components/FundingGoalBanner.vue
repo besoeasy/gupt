@@ -373,7 +373,6 @@ onBeforeUnmount(() => {
             />
           </svg>
           <span class="fund-gh-card__repo">besoeasy/gupt</span>
-          <span class="fund-gh-card__badge">Apache-2.0</span>
           <span class="fund-gh-card__cta">
             Star on GitHub
             <ArrowUpRight class="fund-gh-card__ext" :stroke-width="2" aria-hidden="true" />
@@ -860,15 +859,6 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-}
-
-.fund-gh-card__badge {
-  padding: 2px 6px;
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: var(--app-muted);
 }
 
 .fund-gh-card__cta {
