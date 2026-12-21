@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink } from "vue-router";
-import { Bell, Bot, Bookmark, ChevronRight, Container, MessageCircle } from "@/icons";
+import { Bot, Bookmark, ChevronRight, Container, MessageCircle } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
 
@@ -17,17 +17,6 @@ const integrations = [
     icon: Bookmark,
     accent: "var(--app-warning)",
     cta: "Install",
-  },
-  {
-    id: "ntfy",
-    name: "Ntfy",
-    tagline: "Offline notifications",
-    description:
-      "Free, open-source push pings. When a contact taps PING while you're away, ntfy wakes you up — no message content ever leaves the encrypted chat.",
-    to: "/integrations/ntfy",
-    icon: Bell,
-    accent: "var(--app-primary)",
-    cta: "Set up",
   },
   {
     id: "dm-notifier",

@@ -89,10 +89,6 @@ const router = createRouter({
       meta: { title: "Rabta Sync", skeleton: "list" },
     },
     {
-      path: "/notifications",
-      redirect: "/integrations/ntfy",
-    },
-    {
       path: "/integrations",
       component: () => import("@/views/IntegrationsView.vue"),
       meta: { title: "Integrations", skeleton: "list" },
@@ -101,11 +97,6 @@ const router = createRouter({
       path: "/integrations/gupt-mark",
       component: () => import("@/views/GuptMarkIntegrationView.vue"),
       meta: { title: "gupt-mark", skeleton: "detail" },
-    },
-    {
-      path: "/integrations/ntfy",
-      component: () => import("@/views/NtfyIntegrationView.vue"),
-      meta: { title: "Ntfy", skeleton: "detail" },
     },
     {
       path: "/integrations/dm-notifier",

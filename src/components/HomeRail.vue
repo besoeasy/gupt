@@ -39,13 +39,6 @@ const integrations = [
     to: "/integrations/gupt-mark",
   },
   {
-    name: "Ntfy",
-    tagline: "Offline notifications",
-    description:
-      "Push pings when someone pings you while you're away.",
-    to: "/integrations/ntfy",
-  },
-  {
     name: "DM notifier",
     tagline: "For AI agents",
     description:

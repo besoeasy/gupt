@@ -39,7 +39,6 @@ import { normalizePubkey } from "@/lib/crypto";
 import { avatarUrl, groupAvatarUrl } from "@/lib/avatar";
 import { groupDisplayName } from "@/lib/groupIdentity";
 import { putDecCached } from "@/lib/idb";
-import { sendNtfyPing } from "@/lib/ping";
 import { messenger } from "@/stores/messenger";
 import { startAppSync } from "@/lib/sync";
 
@@ -364,54 +363,6 @@ const canStartCall = computed(
     !isRecording.value,
 );
 
-const pingSending = ref(false);
-const pingSent = ref(false);
-const pingCooldown = ref(false);
-let pingSentTimer = null;
-let pingCooldownTimer = null;
-
-const canPing = computed(
-  () => !isGroup.value && Boolean(peerPubkey.value) && Boolean(identity.pubkeyHex),
-);
-
-const pingLabel = computed(() => {
-  if (pingSent.value) return "Ping sent";
-  if (pingCooldown.value) return "Ping sent · wait a bit";
-  if (pingSending.value) return "Sending ping…";
-  return "Ping · wake them via ntfy";
-});
-
-async function handlePing() {
-  if (!canPing.value || pingCooldown.value || pingSending.value) return;
-  await initPromise;
-  pingSending.value = true;
-  error.value = "";
-  try {
-    await sendNtfyPing({
-      peerPubkey: peerPubkey.value,
-      senderPubkeyHex: identity.pubkeyHex,
-      senderName: identity.profileName,
-    });
-    pingSent.value = true;
-    pingCooldown.value = true;
-    clearTimeout(pingSentTimer);
-    clearTimeout(pingCooldownTimer);
-    pingSentTimer = setTimeout(() => {
-      pingSent.value = false;
-    }, 3000);
-    pingCooldownTimer = setTimeout(
-      () => {
-        pingCooldown.value = false;
-      },
-      5 * 60 * 1000,
-    );
-  } catch (err) {
-    error.value = err.message || "Failed to send ping.";
-  } finally {
-    pingSending.value = false;
-  }
-}
-
 const {
   handleAcceptCallRequest,
   handleDeclineCallRequest,
@@ -481,8 +432,6 @@ useConversationReceipts({
 onBeforeUnmount(() => {
   messenger.setActiveConversation("");
   cleanupCompose();
-  clearTimeout(pingSentTimer);
-  clearTimeout(pingCooldownTimer);
 });
 </script>
 
@@ -502,15 +451,9 @@ onBeforeUnmount(() => {
       :member-count="groupMemberCount"
       :can-start-call="canStartCall"
       :timer-label="!isGroup && chatTimerSec !== CHAT_TIMER_DEFAULT_SEC ? chatTimerText : ''"
-      :can-ping="canPing"
-      :ping-label="pingLabel"
-      :ping-sent="pingSent"
-      :ping-cooldown="pingCooldown"
-      :ping-sending="pingSending"
       @back="emit('back')"
       @start-audio-call="startAudioCall"
       @start-video-call="startVideoCall"
-      @ping="handlePing"
       @toggle-drawer="drawerOpen = !drawerOpen"
     />
 
