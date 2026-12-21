@@ -1,63 +1,67 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 import {
   ArrowUpRight,
-  Bookmark,
-  Bot,
   ChevronRight,
   CircleCheckBig,
   FileText,
-  KeyRound,
   MessageCircle,
   Moon,
-  Newspaper,
-  Plug,
-  RefreshCw,
+  Plus,
   Search,
-  Settings,
   Sun,
-  UserRound,
-  Users,
 } from "@/icons";
-import HomeRail from "@/components/HomeRail.vue";
+import DonationOptions from "@/components/DonationOptions.vue";
+import RoboAvatar from "@/components/RoboAvatar.vue";
+import {
+  HOME_INTEGRATIONS,
+  HOME_NAV_GROUPS,
+  dailySpotlightIndex,
+} from "@/config/navigation";
+import { useCommandPalette } from "@/composables/useCommandPalette";
 import { useConversations } from "@/composables/useConversations";
 import { pubkeyName } from "@/lib/crypto";
 import { getBookmarksCached } from "@/lib/bookmarks";
 import { getNotesCached } from "@/lib/notes";
 import { getPasswordsCached } from "@/lib/passwords";
 import { getTasksCached } from "@/lib/tasks";
-import { taskCounts } from "@/lib/taskFields";
+import { formatTaskDue, taskBucket, taskCounts } from "@/lib/taskFields";
+import { relativeTime } from "@/lib/relativeTime";
 import { useIdentityStore } from "@/stores/identity";
 import { useRabtaSyncStore } from "@/stores/rabtaSync";
 import { useThemeStore } from "@/stores/theme";
 
-const router = useRouter();
 const identity = useIdentityStore();
 const rabtaSync = useRabtaSyncStore();
 const theme = useThemeStore();
+const palette = useCommandPalette();
 const { conversations, unreadTotal } = useConversations();
 
-// Live sync state for the header status line: the square swatch
-// carries the state at a glance, the summary line spells it out.
+// Keep greeting / date accurate if a tab stays open across midnight.
+const nowTick = ref(Date.now());
+let clockTimer = 0;
+
+// Live sync pill in the header — concise by default, full telemetry on hover/aria.
 const syncState = computed(() => {
   if (rabtaSync.isSyncing) return "warning";
-  if (rabtaSync.status === "error" || rabtaSync.status === "offline")
-    return "danger";
-  if (rabtaSync.status === "paused" || rabtaSync.onlineServers === 0)
-    return "muted";
+  if (rabtaSync.status === "error" || rabtaSync.status === "offline") return "danger";
+  if (rabtaSync.status === "paused" || rabtaSync.onlineServers === 0) return "muted";
   if (rabtaSync.onlineServers < rabtaSync.totalServers) return "warning";
   return "success";
 });
 
-const syncDotClass = computed(() => `home-sync__dot--${syncState.value}`);
-
 const syncStatusLabel = computed(() => {
-  if (rabtaSync.isSyncing) return "Syncing…";
+  if (rabtaSync.isSyncing) return "Syncing";
   if (rabtaSync.status === "error") return "Error";
   if (rabtaSync.status === "offline") return "Offline";
   if (rabtaSync.status === "paused") return "Paused";
   return "Synced";
+});
+
+const syncPillText = computed(() => {
+  if (!rabtaSync.totalServers) return syncStatusLabel.value;
+  return `${syncStatusLabel.value} ${rabtaSync.onlineServers}/${rabtaSync.totalServers}`;
 });
 
 const syncTelemetry = computed(() =>
@@ -68,10 +72,10 @@ const syncTelemetry = computed(() =>
       : "Auditing",
 );
 
-const syncSummary = computed(
+const syncTitle = computed(
   () =>
-    `${rabtaSync.onlineServers} of ${rabtaSync.totalServers} online · ` +
-    `${rabtaSync.ourTotalEvents.toLocaleString()} of your items · ${syncTelemetry.value}`,
+    `${syncStatusLabel.value} · ${rabtaSync.onlineServers} of ${rabtaSync.totalServers} online · ` +
+    `${rabtaSync.ourTotalEvents.toLocaleString()} items · ${syncTelemetry.value}`,
 );
 
 const displayName = computed(
@@ -79,22 +83,20 @@ const displayName = computed(
 );
 
 const greeting = computed(() => {
-  const hour = new Date().getHours();
+  const hour = new Date(nowTick.value).getHours();
   const part = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   return `${part}, ${displayName.value}`;
 });
 
 const todayLabel = computed(() =>
-  new Date().toLocaleDateString("en-GB", {
+  new Date(nowTick.value).toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
   }),
 );
 
-// Cached item counts and recent rows for the glance strip, row meta
-// and Recent rail. IndexedDB is disposable: only a quiet hint, it
-// fades in when cached data is present.
+// Cached vault counts and items for row meta and the Attention & Recent strip.
 const noteItems = ref([]);
 const taskItems = ref([]);
 const itemCounts = ref({
@@ -104,19 +106,21 @@ const itemCounts = ref({
   tasks: taskCounts([]),
 });
 
-let countsAlive = true;
+let alive = true;
+let loadToken = 0;
 
 async function loadCounts() {
   const privkey = identity.privkeyHex;
   const pubkey = identity.pubkeyHex;
   if (!privkey || !pubkey) return;
+  const token = ++loadToken;
   const [tasks, notes, bookmarks, passwords] = await Promise.all([
     getTasksCached(privkey, pubkey).catch(() => null),
     getNotesCached(privkey, pubkey).catch(() => null),
     getBookmarksCached(privkey, pubkey).catch(() => null),
     getPasswordsCached(privkey, pubkey).catch(() => null),
   ]);
-  if (!countsAlive) return;
+  if (!alive || token !== loadToken) return;
   taskItems.value = tasks?.items || [];
   noteItems.value = notes?.items || [];
   itemCounts.value = {
@@ -131,32 +135,7 @@ const dueTaskCount = computed(
   () => itemCounts.value.tasks.overdue + itemCounts.value.tasks.today,
 );
 
-const stats = computed(() => [
-  {
-    label: "Unread",
-    value: unreadTotal.value,
-    unit: unreadTotal.value === 1 ? "chat" : "chats",
-    to: "/chat",
-    tone: unreadTotal.value > 0 ? "primary" : "",
-  },
-  {
-    label: "Due",
-    value: dueTaskCount.value,
-    unit: dueTaskCount.value === 1 ? "task" : "tasks",
-    to: "/tasks",
-    tone: dueTaskCount.value > 0 ? "warn" : "",
-  },
-  {
-    label: "Notes",
-    value: itemCounts.value.notes,
-    unit: itemCounts.value.notes === 1 ? "item" : "items",
-    to: "/notes",
-    tone: "",
-  },
-]);
-
 function rowMetaFor(name) {
-  if (!countsAlive) return null;
   if (name === "Chat" && unreadTotal.value > 0) {
     return { text: `${unreadTotal.value} unread`, tone: "primary" };
   }
@@ -178,347 +157,274 @@ function rowMetaFor(name) {
   return null;
 }
 
-function relativeAge(ts) {
-  if (!ts) return "";
-  const diff = Date.now() - ts;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return "1d";
-  if (days < 30) return `${days}d`;
-  return `${Math.floor(days / 30)}mo`;
-}
+const quickActions = [
+  { label: "Chat", to: "/chat/new", accent: "var(--app-primary)" },
+  { label: "Note", to: "/notes/new", accent: "var(--app-warning)" },
+  { label: "Task", to: "/tasks/new", accent: "var(--app-success)" },
+];
 
-const recentItems = computed(() => {
-  const out = [];
-  for (const c of conversations.value.slice(0, 6)) {
-    if (!c.displayName || !c.lastMessageTs) continue;
-    out.push({
+const deskIcons = {
+  chat: MessageCircle,
+  note: FileText,
+  task: CircleCheckBig,
+};
+
+// Priority queue + recent work: unread chats & due tasks surface first,
+// then recently updated chats/notes/tasks (sorted *before* slicing).
+const deskItems = computed(() => {
+  const now = nowTick.value;
+  const rows = [];
+
+  for (const c of conversations.value) {
+    if (!c.displayName) continue;
+    const ts = Number(c.lastMessageTs) || 0;
+    const unread = Number(c.unreadCount) || 0;
+    if (!unread && !ts) continue;
+    rows.push({
       key: `chat:${c.roomId}`,
       type: "chat",
       title: c.displayName,
+      subtitle: unread > 0 ? `${unread} unread message${unread === 1 ? "" : "s"}` : c.isGroup ? "Group chat" : "Direct message",
+      badge: unread > 0 ? `${unread} unread` : "Chat",
+      badgeTone: unread > 0 ? "primary" : "",
+      priority: unread > 0 ? 0 : 2,
+      ts,
       to: c.isGroup ? `/chat/group:${c.roomId}` : `/chat/dm:${c.roomId}`,
-      ts: c.lastMessageTs,
+      accent: "var(--app-primary)",
     });
   }
-  for (const n of noteItems.value.slice(0, 6)) {
-    if (!n?.id) continue;
-    out.push({
-      key: `note:${n.id}`,
-      type: "note",
-      title: n.title || "Note",
-      to: `/notes/${n.id}`,
-      ts: Number(n.updatedAt) || 0,
-    });
-  }
+
   for (const t of taskItems.value) {
     if (!t?.id || t.done) continue;
-    out.push({
+    const bucket = taskBucket(t, now);
+    const due = formatTaskDue(t, now);
+    const updatedTs = Number(t.updatedAt) || 0;
+    const isUrgent = bucket === "overdue" || bucket === "today";
+    if (!isUrgent && !updatedTs) continue;
+    rows.push({
       key: `task:${t.id}`,
       type: "task",
       title: t.title || "Task",
+      subtitle: isUrgent ? `Task · ${due.text}` : due.text ? `Task · due ${due.text}` : "Open task",
+      badge: isUrgent ? due.text : "Task",
+      badgeTone: isUrgent ? "warn" : "",
+      priority: bucket === "overdue" ? 0 : bucket === "today" ? 1 : 2,
+      ts: isUrgent ? Number(t.dueAt) || updatedTs : updatedTs,
       to: `/tasks/${t.id}`,
-      ts: Number(t.updatedAt) || Number(t.dueAt) || 0,
+      accent: "var(--app-success)",
     });
   }
-  return out
-    .filter((item) => item.ts > 0)
-    .sort((a, b) => b.ts - a.ts)
-    .slice(0, 3)
-    .map((item) => ({ ...item, age: relativeAge(item.ts) }));
+
+  for (const n of noteItems.value) {
+    if (!n?.id) continue;
+    const ts = Number(n.updatedAt) || 0;
+    if (!ts) continue;
+    rows.push({
+      key: `note:${n.id}`,
+      type: "note",
+      title: n.title || "Note",
+      subtitle: n.tags?.length ? `Note · #${n.tags[0]}` : "Encrypted note",
+      badge: "Note",
+      badgeTone: "",
+      priority: 2,
+      ts,
+      to: `/notes/${n.id}`,
+      accent: "var(--app-warning)",
+    });
+  }
+
+  return rows
+    .sort((a, b) => a.priority - b.priority || b.ts - a.ts)
+    .slice(0, 5)
+    .map((item) => ({
+      ...item,
+      age: item.ts ? relativeTime(item.ts, now) : "",
+    }));
 });
 
-onMounted(loadCounts);
-onUnmounted(() => {
-  countsAlive = false;
-});
-
-// Destination groups for the main column, quietest first: talking,
-// your personal items, then profile & system. A random integration
-// spotlights in the right rail (HomeRail) and support lives there;
-// sync status is in the header only, not a row.
-const groups = [
-  {
-    label: "Talk & feed",
-    items: [
-      {
-        name: "Chat",
-        to: "/chat",
-        icon: MessageCircle,
-        accent: "var(--app-primary)",
-      },
-      {
-        name: "Contacts",
-        to: "/contacts",
-        icon: Users,
-        accent: "var(--app-accent-share)",
-      },
-      { name: "Feed", to: "/feed", icon: Newspaper, accent: "var(--app-info)" },
-      { name: "Bots", to: "/bots", icon: Bot, accent: "var(--app-success)" },
-    ],
-  },
-  {
-    label: "Your space",
-    items: [
-      { name: "Notes", to: "/notes", icon: FileText, accent: "var(--app-warning)" },
-      {
-        name: "Passwords",
-        to: "/passwords",
-        icon: KeyRound,
-        accent: "var(--app-warning-strong)",
-      },
-      {
-        name: "Bookmarks",
-        to: "/bookmarks",
-        icon: Bookmark,
-        accent: "var(--app-accent-heart)",
-      },
-      {
-        name: "Tasks",
-        to: "/tasks",
-        icon: CircleCheckBig,
-        accent: "var(--app-success)",
-      },
-    ],
-  },
-  {
-    label: "Profile & system",
-    items: [
-      { name: "Me", to: "/me", icon: UserRound, accent: "var(--app-text)" },
-      {
-        name: "Integrations",
-        to: "/integrations",
-        icon: Plug,
-        accent: "var(--app-primary)",
-      },
-      {
-        name: "Settings",
-        to: "/settings",
-        icon: Settings,
-        accent: "var(--app-text)",
-      },
-      {
-        name: "Rabta Sync",
-        to: "/rabta-sync",
-        icon: RefreshCw,
-        accent: "var(--app-success)",
-        syncStatus: true,
-      },
-    ],
-  },
-];
+const spotlight = computed(
+  () => HOME_INTEGRATIONS[dailySpotlightIndex(nowTick.value)],
+);
 
 function rowDelay(groupIndex, itemIndex) {
-  const before = groups
-    .slice(0, groupIndex)
-    .reduce((sum, group) => sum + group.items.length, 0);
-  return `${(before + itemIndex) * 36 + 60}ms`;
+  return `${(groupIndex * 4 + itemIndex) * 28 + 80}ms`;
 }
 
-// Quick jump palette (⌘K / Ctrl+K): filter every page plus your
-// chats and notes, and open one with Enter from the keyboard.
-const pageDestinations = groups.flatMap((group) =>
-  group.items.map((item) => ({
-    ...item,
-    key: `page:${item.to}`,
-    group: group.label || "Home",
-  })),
+function onVisibilityChange() {
+  if (document.hidden) return;
+  nowTick.value = Date.now();
+  void loadCounts();
+}
+
+watch(
+  () => identity.pubkeyHex,
+  (pk, prev) => {
+    if (pk && pk !== prev) void loadCounts();
+  },
 );
 
-const chatDestinations = computed(() =>
-  conversations.value
-    .filter((c) => c.displayName)
-    .map((c) => ({
-      key: `chat:${c.roomId}`,
-      name: c.displayName,
-      group: "Chats",
-      to: c.isGroup ? `/chat/group:${c.roomId}` : `/chat/dm:${c.roomId}`,
-      icon: MessageCircle,
-      accent: "var(--app-primary)",
-    })),
-);
-
-const noteDestinations = computed(() =>
-  noteItems.value
-    .filter((n) => n?.id)
-    .map((n) => ({
-      key: `note:${n.id}`,
-      name: n.title || "Note",
-      group: "Notes",
-      to: `/notes/${n.id}`,
-      icon: FileText,
-      accent: "var(--app-warning)",
-    })),
-);
-
-const allDestinations = computed(() => [
-  ...pageDestinations,
-  ...chatDestinations.value,
-  ...noteDestinations.value,
-]);
-
-const paletteOpen = ref(false);
-const paletteQuery = ref("");
-const paletteIndex = ref(0);
-const paletteInput = ref(null);
-
-const paletteResults = computed(() => {
-  const q = paletteQuery.value.trim().toLowerCase();
-  if (!q) return allDestinations.value;
-  return allDestinations.value.filter(
-    (item) =>
-      item.name.toLowerCase().includes(q) || item.group.toLowerCase().includes(q),
-  );
+onMounted(() => {
+  void loadCounts();
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  clockTimer = window.setInterval(() => {
+    nowTick.value = Date.now();
+  }, 60_000);
 });
 
-async function openPalette() {
-  paletteOpen.value = true;
-  paletteQuery.value = "";
-  paletteIndex.value = 0;
-  await nextTick();
-  paletteInput.value?.focus();
-}
-
-function closePalette() {
-  paletteOpen.value = false;
-}
-
-function movePalette(delta) {
-  const total = paletteResults.value.length;
-  if (!total) return;
-  paletteIndex.value = (paletteIndex.value + delta + total) % total;
-}
-
-function choosePalette(item) {
-  if (!item) return;
-  closePalette();
-  router.push(item.to);
-}
-
-function onPaletteKeydown(event) {
-  if (event.key === "ArrowDown") {
-    event.preventDefault();
-    movePalette(1);
-  } else if (event.key === "ArrowUp") {
-    event.preventDefault();
-    movePalette(-1);
-  } else if (event.key === "Enter") {
-    event.preventDefault();
-    choosePalette(paletteResults.value[paletteIndex.value]);
-  } else if (event.key === "Escape") {
-    event.preventDefault();
-    closePalette();
-  }
-}
-
-function onGlobalKeydown(event) {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-    event.preventDefault();
-    if (paletteOpen.value) closePalette();
-    else void openPalette();
-  }
-}
-
-onMounted(() => window.addEventListener("keydown", onGlobalKeydown));
-onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
+onUnmounted(() => {
+  alive = false;
+  document.removeEventListener("visibilitychange", onVisibilityChange);
+  if (clockTimer) clearInterval(clockTimer);
+});
 </script>
 
 <template>
   <main class="home-view">
-    <div class="home-view__main">
-      <header class="home-hero">
-        <div class="home-hero__text">
-          <p class="home-hero__eyebrow">Home · {{ todayLabel }}</p>
-          <h1 class="home-hero__title">{{ greeting }}</h1>
+    <div class="home-view__inner">
+      <!-- Slim header: greeting, live sync pill, theme toggle, avatar -->
+      <header class="home-head">
+        <div class="home-head__text">
+          <p class="home-head__eyebrow">{{ todayLabel }}</p>
+          <h1 class="home-head__title">{{ greeting }}</h1>
+        </div>
+
+        <div class="home-head__controls">
           <RouterLink
             to="/rabta-sync"
-            class="home-hero__status"
-            :aria-label="`Rabta Sync: ${syncStatusLabel}`"
+            class="home-sync-pill"
+            :title="syncTitle"
+            :aria-label="`Rabta Sync: ${syncTitle}`"
           >
             <span
-              class="home-sync__dot"
+              class="home-sync-pill__dot"
               :class="[
-                syncDotClass,
-                { 'home-sync__dot--live': rabtaSync.isSyncing },
+                `home-sync-pill__dot--${syncState}`,
+                { 'home-sync-pill__dot--live': rabtaSync.isSyncing },
               ]"
+              aria-hidden="true"
             />
-            <span><b>{{ syncStatusLabel }}</b> · {{ syncSummary }}</span>
+            <span class="home-sync-pill__text">{{ syncPillText }}</span>
+          </RouterLink>
+
+          <button
+            type="button"
+            class="home-icon-btn"
+            :aria-pressed="theme.isDark"
+            :aria-label="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+            @click="theme.toggle()"
+          >
+            <component
+              :is="theme.isDark ? Moon : Sun"
+              class="home-icon-btn__svg"
+              :stroke-width="1.8"
+              aria-hidden="true"
+            />
+          </button>
+
+          <RouterLink
+            to="/me"
+            class="home-avatar-link"
+            aria-label="Your profile and identity"
+          >
+            <RoboAvatar :pubkey="identity.pubkeyHex" size="sm" rounded="md" />
           </RouterLink>
         </div>
-        <button
-          type="button"
-          class="home-theme-toggle"
-          :aria-pressed="theme.isDark"
-          :aria-label="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
-          @click="theme.toggle()"
-        >
-          <component
-            :is="theme.isDark ? Moon : Sun"
-            class="home-theme-toggle__icon"
-            :stroke-width="1.8"
-            aria-hidden="true"
-          />
-        </button>
       </header>
 
-      <button
-        type="button"
-        class="home-jump"
-        aria-label="Jump to a page (Command or Control K)"
-        @click="openPalette"
-      >
-        <Search class="home-jump__icon" :stroke-width="2" aria-hidden="true" />
-        <span class="home-jump__text">Jump to a page, chat or note…</span>
-        <kbd class="home-jump__kbd">⌘K</kbd>
-      </button>
-
-      <div class="home-glance">
-        <RouterLink
-          v-for="stat in stats"
-          :key="stat.label"
-          :to="stat.to"
-          class="home-stat"
-          :class="stat.tone && `home-stat--${stat.tone}`"
+      <!-- Command bar + one-tap quick create -->
+      <section class="home-command" aria-label="Search and quick actions">
+        <button
+          type="button"
+          class="home-jump"
+          :aria-label="`Open command palette (${palette.shortcutLabel})`"
+          @click="palette.open($event.currentTarget)"
         >
-          <span class="home-stat__label">{{ stat.label }}</span>
-          <span class="home-stat__value">
-            {{ stat.value }}<em>{{ stat.unit }}</em>
-          </span>
-        </RouterLink>
-      </div>
+          <Search class="home-jump__icon" :stroke-width="2" aria-hidden="true" />
+          <span class="home-jump__text">Jump to a page, action, chat, note or task…</span>
+          <kbd class="home-jump__kbd">{{ palette.shortcutLabel }}</kbd>
+        </button>
 
-      <div class="home-body">
-        <div class="home-body__main">
-          <section
-            v-for="(group, groupIndex) in groups"
-            :key="group.label || 'primary'"
-            class="home-group"
+        <div class="home-quick" role="group" aria-label="Create new">
+          <RouterLink
+            v-for="action in quickActions"
+            :key="action.to"
+            :to="action.to"
+            class="home-quick__btn"
+            :style="{ '--accent': action.accent }"
           >
-            <h2 v-if="group.label" class="home-group__label">
-              {{ group.label }}
-            </h2>
+            <Plus class="home-quick__icon" :stroke-width="2.1" aria-hidden="true" />
+            <span>{{ action.label }}</span>
+          </RouterLink>
+        </div>
+      </section>
+
+      <!-- Attention & recent activity -->
+      <section class="home-desk" aria-label="Attention and recent">
+        <div class="home-section-head">
+          <h2 class="home-section-label">Attention &amp; recent</h2>
+          <span v-if="unreadTotal || dueTaskCount" class="home-section-summary">
+            <template v-if="unreadTotal">{{ unreadTotal }} unread</template>
+            <template v-if="unreadTotal && dueTaskCount"> · </template>
+            <template v-if="dueTaskCount">{{ dueTaskCount }} due</template>
+          </span>
+        </div>
+
+        <div v-if="deskItems.length" class="home-desk__list">
+          <RouterLink
+            v-for="(item, index) in deskItems"
+            :key="item.key"
+            :to="item.to"
+            class="home-desk-row"
+            :style="{
+              '--accent': item.accent,
+              '--row-delay': `${index * 30 + 60}ms`,
+            }"
+          >
             <component
-              :is="item.external ? 'a' : RouterLink"
+              :is="deskIcons[item.type]"
+              class="home-desk-row__icon"
+              :stroke-width="1.8"
+              aria-hidden="true"
+            />
+            <span class="home-desk-row__main">
+              <span class="home-desk-row__title">{{ item.title }}</span>
+              <span class="home-desk-row__sub">{{ item.subtitle }}</span>
+            </span>
+            <span class="home-desk-row__side">
+              <span
+                class="home-pill"
+                :class="item.badgeTone && `home-pill--${item.badgeTone}`"
+              >
+                {{ item.badge }}
+              </span>
+              <span v-if="item.age" class="home-desk-row__age">{{ item.age }}</span>
+              <ChevronRight class="home-desk-row__chev" :stroke-width="2" aria-hidden="true" />
+            </span>
+          </RouterLink>
+        </div>
+        <p v-else class="home-desk__empty">
+          All quiet — nothing unread, due, or recently updated on this device yet.
+        </p>
+      </section>
+
+      <!-- Balanced 3-column index (4 / 4 / 4) -->
+      <section class="home-index" aria-label="Destinations">
+        <div
+          v-for="(group, groupIndex) in HOME_NAV_GROUPS"
+          :key="group.label"
+          class="home-group"
+        >
+          <h2 class="home-section-label">{{ group.label }}</h2>
+          <div class="home-group__list">
+            <RouterLink
               v-for="(item, itemIndex) in group.items"
-              :key="item.name"
-              v-bind="
-                item.external
-                  ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
-                  : { to: item.to }
-              "
-              :aria-label="
-                item.external
-                  ? `${item.name} (opens in a new tab)`
-                  : undefined
-              "
+              :key="item.to"
+              :to="item.to"
+              class="home-nav-row"
               :style="{
                 '--accent': item.accent,
-                '--app-item-delay': rowDelay(groupIndex, itemIndex),
+                '--row-delay': rowDelay(groupIndex, itemIndex),
               }"
-              class="home-nav-row"
             >
               <component
                 :is="item.icon"
@@ -530,128 +436,94 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
               <span class="home-nav-row__side">
                 <span
                   v-if="rowMetaFor(item.name)"
-                  class="home-nav-row__meta"
+                  class="home-pill"
                   :class="
                     rowMetaFor(item.name).tone &&
-                    `home-nav-row__meta--${rowMetaFor(item.name).tone}`
+                    `home-pill--${rowMetaFor(item.name).tone}`
                   "
                 >
                   {{ rowMetaFor(item.name).text }}
                 </span>
-                <span v-if="item.syncStatus" class="home-nav-row__sync">
-                  <span
-                    class="home-sync__dot"
-                    :class="[
-                      syncDotClass,
-                      { 'home-sync__dot--live': rabtaSync.isSyncing },
-                    ]"
-                  />
-                </span>
-                <component
-                  :is="item.external ? ArrowUpRight : ChevronRight"
+                <ChevronRight
                   class="home-nav-row__chev"
                   :stroke-width="2"
                   aria-hidden="true"
                 />
               </span>
-            </component>
-          </section>
+            </RouterLink>
+          </div>
         </div>
+      </section>
 
-        <HomeRail :recent="recentItems" />
-      </div>
-    </div>
+      <!-- Quiet bottom footer: daily spotlight, GitHub, support -->
+      <footer class="home-footer">
+        <div class="home-footer__meta">
+          <RouterLink :to="spotlight.to" class="home-spotlight">
+            <span class="home-spotlight__eyebrow">Spotlight · {{ spotlight.tagline }}</span>
+            <span class="home-spotlight__title">
+              {{ spotlight.name }}
+              <ChevronRight class="home-spotlight__chev" :stroke-width="2" aria-hidden="true" />
+            </span>
+            <span class="home-spotlight__desc">{{ spotlight.description }}</span>
+          </RouterLink>
 
-    <div
-      v-if="paletteOpen"
-      class="home-palette"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Jump to a page"
-      @click.self="closePalette"
-    >
-      <div class="home-palette__panel">
-        <div class="home-palette__search">
-          <Search class="home-palette__icon" :stroke-width="2" aria-hidden="true" />
-          <input
-            ref="paletteInput"
-            v-model="paletteQuery"
-            type="text"
-            class="home-palette__input"
-            placeholder="Jump to a page, chat or note…"
-            aria-label="Jump to a page, chat or note"
-            autocomplete="off"
-            spellcheck="false"
-            @input="paletteIndex = 0"
-            @keydown="onPaletteKeydown"
-          />
-          <kbd class="home-jump__kbd">Esc</kbd>
-        </div>
-        <ul v-if="paletteResults.length" class="home-palette__list" role="listbox">
-          <li
-            v-for="(item, index) in paletteResults"
-            :key="item.key"
-            role="option"
-            :aria-selected="index === paletteIndex"
+          <a
+            class="home-github"
+            href="https://github.com/besoeasy/gupt"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub — besoeasy/gupt (opens in a new tab)"
           >
-            <button
-              type="button"
-              class="home-palette__item"
-              :class="{ 'home-palette__item--active': index === paletteIndex }"
-              :style="{ '--accent': item.accent }"
-              @mouseenter="paletteIndex = index"
-              @click="choosePalette(item)"
-            >
-              <component
-                :is="item.icon"
-                class="home-palette__item-icon"
-                :stroke-width="1.8"
-                aria-hidden="true"
-              />
-              <span class="home-palette__item-name">{{ item.name }}</span>
-              <span class="home-palette__item-group">{{ item.group }}</span>
-            </button>
-          </li>
-        </ul>
-        <p v-else class="home-palette__empty">No match for “{{ paletteQuery }}”.</p>
-      </div>
+            <span class="home-github__label">Open source</span>
+            <span class="home-github__repo">
+              besoeasy/gupt
+              <ArrowUpRight class="home-github__ext" :stroke-width="2" aria-hidden="true" />
+            </span>
+          </a>
+        </div>
+
+        <div class="home-support">
+          <h2 class="home-section-label">Support</h2>
+          <DonationOptions />
+        </div>
+      </footer>
     </div>
   </main>
 </template>
 
 <style scoped>
-/* Minimal professional index: one quiet surface, hairline structure,
-   zinc neutrals throughout — the pubkey matrix in the rail is the
-   only colour on the page. */
 .home-view {
   position: relative;
-  padding-bottom: var(--app-space-8);
+  min-height: 100%;
+  padding-bottom: var(--app-space-7);
   background: var(--app-bg);
   color: var(--app-text);
-  animation: ledger-fade 260ms var(--app-ease-standard) both;
+  animation: ledger-fade 240ms var(--app-ease-standard) both;
 }
 
-.home-view__main {
+.home-view__inner {
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
-  padding: var(--app-space-6) var(--app-gutter);
+  padding: var(--app-space-5) var(--app-gutter) 0;
 }
 
-/* Header: dated eyebrow, greeting, one live status line, and a
-   borderless icon toggle. No dead space — the status line carries
-   the same sync summary the rail expands on. */
-.home-hero {
+/* Header */
+.home-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--app-space-4);
-  padding-bottom: var(--app-space-5);
+  padding-bottom: var(--app-space-4);
   border-bottom: 1px solid var(--app-border);
-  animation: ledger-rise 480ms var(--app-ease-emphasized) both;
+  animation: ledger-rise 380ms var(--app-ease-emphasized) both;
 }
 
-.home-hero__eyebrow {
+.home-head__text {
+  min-width: 0;
+}
+
+.home-head__eyebrow {
   margin: 0;
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
@@ -661,9 +533,9 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
   color: var(--app-muted-2);
 }
 
-.home-hero__title {
-  margin: var(--app-space-2) 0 0;
-  font-size: clamp(1.55rem, 3.5vw, 1.85rem);
+.home-head__title {
+  margin: 4px 0 0;
+  font-size: clamp(1.35rem, 3.2vw, 1.7rem);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -671,212 +543,86 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
   overflow-wrap: anywhere;
 }
 
-.home-hero__status {
-  display: inline-flex;
+.home-head__controls {
+  display: flex;
   align-items: center;
   gap: 8px;
-  margin: var(--app-space-2) 0 0;
-  border-radius: 6px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--app-muted);
-  text-decoration: none;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
+  flex-shrink: 0;
 }
 
-.home-hero__status:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 4px;
-}
-
-@media (hover: hover) {
-  .home-hero__status:hover {
-    color: var(--app-text);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-hero__status {
-    transition: none;
-  }
-}
-
-.home-hero__status b {
-  color: var(--app-text);
-  font-weight: 600;
-}
-
-/* Jump bar: opens the ⌘K palette that filters every destination. */
-.home-jump {
-  display: flex;
+.home-sync-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin-top: var(--app-space-4);
-  padding: 10px 12px;
+  gap: 7px;
+  height: 36px;
+  padding: 0 11px;
   border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
+  border-radius: 999px;
   background: var(--app-bg-soft);
-  color: var(--app-muted);
-  font-size: var(--app-text-body);
-  text-align: left;
-  cursor: pointer;
-  animation: ledger-rise 460ms var(--app-ease-emphasized) 60ms both;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.home-jump__icon {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-  color: var(--app-muted-2);
-}
-
-.home-jump__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.home-jump__kbd {
   font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1;
-  padding: 3px 6px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-bg);
-  color: var(--app-muted-2);
-}
-
-.home-jump:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .home-jump:hover {
-    border-color: var(--app-border-strong);
-    color: var(--app-text);
-  }
-
-  .home-jump:hover .home-jump__icon {
-    color: var(--app-text);
-  }
-}
-
-/* At-a-glance counts: unread chats, due tasks, notes. */
-.home-glance {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--app-space-2);
-  margin-top: var(--app-space-3);
-  animation: ledger-rise 460ms var(--app-ease-emphasized) 100ms both;
-}
-
-.home-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-bg-soft);
-  color: var(--app-text);
+  font-size: 11px;
+  color: var(--app-muted);
   text-decoration: none;
+  white-space: nowrap;
   transition:
     border-color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-standard);
+    color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.home-stat:focus-visible {
+.home-sync-pill:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
 
-.home-stat__label {
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.home-stat__value {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.home-stat__value em {
-  font-style: normal;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--app-muted);
-}
-
-.home-stat--primary .home-stat__value em {
-  color: var(--app-primary);
-}
-
-.home-stat--warn .home-stat__value em {
-  color: var(--app-warning);
-}
-
-@media (hover: hover) {
-  .home-stat:hover {
-    border-color: var(--app-border-strong);
-    transform: translateY(-1px);
-  }
-}
-
-/* Square sync swatch + state colours. */
-.home-sync__dot {
+.home-sync-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
   flex-shrink: 0;
-  width: 8px;
-  height: 8px;
   transition: background-color var(--app-dur-base) var(--app-ease-standard);
 }
 
-.home-sync__dot--success {
-  background-color: var(--app-success);
+.home-sync-pill__dot--success {
+  background: var(--app-success);
 }
 
-.home-sync__dot--warning {
-  background-color: var(--app-warning);
+.home-sync-pill__dot--warning {
+  background: var(--app-warning);
 }
 
-.home-sync__dot--danger {
-  background-color: var(--app-danger);
+.home-sync-pill__dot--danger {
+  background: var(--app-danger);
 }
 
-.home-sync__dot--muted {
-  background-color: var(--app-muted-2);
+.home-sync-pill__dot--muted {
+  background: var(--app-muted-2);
 }
 
-.home-sync__dot--live {
+.home-sync-pill__dot--live {
   animation: ledger-dot-pulse 1.2s ease-out infinite;
 }
 
-/* Icon-only theme toggle: quiet ghost button, no label chip. */
-.home-theme-toggle {
+@media (max-width: 34rem) {
+  .home-sync-pill__text {
+    display: none;
+  }
+
+  .home-sync-pill {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+.home-icon-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: var(--app-touch-h);
-  height: var(--app-touch-h);
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--app-radius-md);
   background: transparent;
   color: var(--app-muted);
   cursor: pointer;
@@ -886,52 +632,160 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
     background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.home-theme-toggle__icon {
-  width: 20px;
-  height: 20px;
+.home-icon-btn__svg {
+  width: 17px;
+  height: 17px;
   transition: transform var(--app-dur-base) var(--app-ease-spring);
 }
 
-.home-theme-toggle:focus-visible {
+.home-icon-btn:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
 
-@media (hover: hover) {
-  .home-theme-toggle:hover {
-    border-color: var(--app-border-strong);
-    color: var(--app-text);
-    background: var(--app-surface-raised);
-  }
+.home-avatar-link {
+  display: inline-flex;
+  border-radius: var(--app-radius-md);
+  transition: transform var(--app-dur-fast) var(--app-ease-spring);
+}
 
-  .home-theme-toggle:hover .home-theme-toggle__icon {
-    transform: rotate(-12deg);
+.home-avatar-link:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+/* Command bar + quick actions */
+.home-command {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--app-space-4);
+  animation: ledger-rise 400ms var(--app-ease-emphasized) 40ms both;
+}
+
+@media (min-width: 48rem) {
+  .home-command {
+    flex-direction: row;
+    align-items: center;
   }
 }
 
-/* Two columns on wide screens (main list + 300px rail), stacked
-   below 56rem with the rail after the list. */
-.home-body {
+.home-jump {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  color: var(--app-muted);
+  font-size: var(--app-text-body);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-jump:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.home-jump__icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--app-muted-2);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-jump__text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-jump__kbd {
+  flex-shrink: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-bg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--app-muted-2);
+}
+
+@media (hover: none) {
+  .home-jump__kbd {
+    display: none;
+  }
+}
+
+.home-quick {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--app-space-8);
-  padding-top: var(--app-space-5);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
-@media (min-width: 56rem) {
-  .home-body {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: var(--app-space-8);
-  }
-
-  .home-body :deep(.home-rail) {
-    border-left: 1px solid var(--app-border);
-    padding-left: var(--app-space-6);
+@media (min-width: 48rem) {
+  .home-quick {
+    display: flex;
+    flex-shrink: 0;
   }
 }
 
-.home-group__label {
-  margin: var(--app-space-6) 0 var(--app-space-2);
+.home-quick__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-bg-soft);
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-spring);
+}
+
+.home-quick__btn:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.home-quick__icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent, var(--app-primary));
+}
+
+/* Shared section heading */
+.home-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+  margin-bottom: var(--app-space-2);
+}
+
+.home-section-label {
+  margin: 0;
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
   font-weight: 500;
@@ -940,68 +794,14 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
   color: var(--app-muted-2);
 }
 
-.home-body__main .home-group:first-child .home-group__label {
-  margin-top: 0;
-}
-
-/* Quiet destination rows: neutral icon, medium label, faint chevron.
-   Hover is a wash of surface colour and nothing else moves. */
-.home-nav-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 8px;
-  border-radius: 8px;
-  color: var(--app-text);
-  text-decoration: none;
-  animation: home-row-in 420ms var(--app-ease-emphasized) backwards;
-  animation-delay: var(--app-item-delay, 0ms);
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.home-nav-row:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: -2px;
-}
-
-.home-nav-row__icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  color: var(--app-muted);
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-/* Keyboard focus colours the icon too, not just mouse hover. */
-.home-nav-row:focus-visible .home-nav-row__icon {
-  color: var(--accent, var(--app-text));
-}
-
-.home-nav-row__label {
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-}
-
-.home-nav-row__side {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.home-nav-row__sync {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-sans);
+.home-section-summary {
+  font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
+  color: var(--app-muted);
 }
 
-.home-nav-row__meta {
+/* Shared pill badge */
+.home-pill {
   font-family: var(--font-mono);
   font-size: 10px;
   line-height: 1;
@@ -1013,19 +813,101 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
   white-space: nowrap;
 }
 
-.home-nav-row__meta--primary {
+.home-pill--primary {
   border-color: transparent;
   background: var(--app-primary-soft);
   color: var(--app-primary);
 }
 
-.home-nav-row__meta--warn {
+.home-pill--warn {
   border-color: transparent;
   background: var(--app-warning-soft);
   color: var(--app-warning);
 }
 
-.home-nav-row__chev {
+/* Attention & recent hairline ledger */
+.home-desk {
+  margin-top: var(--app-space-5);
+  animation: ledger-rise 420ms var(--app-ease-emphasized) 70ms both;
+}
+
+.home-desk__list {
+  border-top: 1px solid var(--app-border);
+}
+
+.home-desk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+  text-decoration: none;
+  animation: home-row-in 380ms var(--app-ease-emphasized) backwards;
+  animation-delay: var(--row-delay, 0ms);
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-desk-row:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.home-desk-row__icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--accent, var(--app-muted));
+}
+
+.home-desk-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.home-desk-row__title {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-desk-row__sub {
+  font-size: 12px;
+  color: var(--app-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-desk-row__side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.home-desk-row__age {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--app-muted-2);
+  white-space: nowrap;
+}
+
+@media (max-width: 34rem) {
+  .home-desk-row__age {
+    display: none;
+  }
+}
+
+.home-desk-row__chev,
+.home-nav-row__chev,
+.home-spotlight__chev,
+.home-github__ext {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
@@ -1035,8 +917,217 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
     color var(--app-dur-fast) var(--app-ease-standard);
 }
 
+.home-desk__empty {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+  font-size: var(--app-text-body);
+  color: var(--app-muted);
+}
+
+/* Balanced 3-column directory grid (4 / 4 / 4) */
+.home-index {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-5);
+  margin-top: var(--app-space-6);
+}
+
+@media (min-width: 52rem) {
+  .home-index {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--app-space-5);
+  }
+}
+
+.home-group__list {
+  margin-top: var(--app-space-2);
+  border-top: 1px solid var(--app-border);
+}
+
+.home-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+  text-decoration: none;
+  animation: home-row-in 380ms var(--app-ease-emphasized) backwards;
+  animation-delay: var(--row-delay, 0ms);
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-nav-row:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.home-nav-row__icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--app-muted);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-nav-row:focus-visible .home-nav-row__icon {
+  color: var(--accent, var(--app-text));
+}
+
+.home-nav-row__label {
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.home-nav-row__side {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+/* Quiet bottom footer */
+.home-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-5);
+  margin-top: var(--app-space-6);
+  padding-top: var(--app-space-5);
+  border-top: 1px solid var(--app-border);
+}
+
+@media (min-width: 52rem) {
+  .home-footer {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--app-space-6);
+  }
+}
+
+.home-footer__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  min-width: 0;
+}
+
+.home-spotlight {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  margin-inline: -10px;
+  border-radius: var(--app-radius-md);
+  color: var(--app-text);
+  text-decoration: none;
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-spotlight:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.home-spotlight__eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+}
+
+.home-spotlight__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.home-spotlight__desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-muted);
+}
+
+.home-github {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+  padding: 6px 10px;
+  margin-inline: -10px;
+  border-radius: var(--app-radius-md);
+  color: var(--app-text);
+  text-decoration: none;
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-github:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.home-github__label {
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+}
+
+.home-github__repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.home-support {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  min-width: 0;
+}
+
+/* Hover states guarded for pointer devices */
 @media (hover: hover) {
-  .home-nav-row:hover {
+  .home-sync-pill:hover,
+  .home-icon-btn:hover,
+  .home-jump:hover,
+  .home-quick__btn:hover {
+    border-color: var(--app-border-strong);
+    color: var(--app-text);
+    background: var(--app-surface-raised);
+  }
+
+  .home-icon-btn:hover .home-icon-btn__svg {
+    transform: rotate(-12deg);
+  }
+
+  .home-avatar-link:hover {
+    transform: scale(1.04);
+  }
+
+  .home-jump:hover .home-jump__icon {
+    color: var(--app-text);
+  }
+
+  .home-quick__btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .home-desk-row:hover,
+  .home-nav-row:hover,
+  .home-spotlight:hover,
+  .home-github:hover {
     background: var(--app-surface-raised);
   }
 
@@ -1044,156 +1135,27 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
     color: var(--accent, var(--app-text));
   }
 
-  .home-nav-row:hover .home-nav-row__chev {
-    color: var(--app-muted);
+  .home-desk-row:hover .home-desk-row__chev,
+  .home-nav-row:hover .home-nav-row__chev,
+  .home-spotlight:hover .home-spotlight__chev {
+    color: var(--app-text);
     transform: translateX(2px);
   }
 
-  .home-nav-row[href^="http"]:hover .home-nav-row__chev {
+  .home-github:hover .home-github__repo,
+  .home-github:hover .home-github__ext {
+    color: var(--app-text);
+  }
+
+  .home-github:hover .home-github__ext {
     transform: translate(2px, -2px);
-  }
-}
-
-/* ⌘K jump palette: one quiet sheet over a dimmed page. */
-.home-palette {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 12vh var(--app-gutter) var(--app-gutter);
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(6px);
-  animation: palette-fade 160ms var(--app-ease-standard) both;
-}
-
-.home-palette__panel {
-  width: 100%;
-  max-width: 520px;
-  max-height: 70vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--app-border-strong);
-  border-radius: var(--app-radius-lg);
-  background: var(--app-surface);
-  box-shadow: var(--app-shadow);
-  animation: palette-rise 220ms var(--app-ease-emphasized) both;
-}
-
-.home-palette__search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: var(--app-space-3) var(--app-space-4);
-  border-bottom: 1px solid var(--app-border);
-}
-
-.home-palette__icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: var(--app-muted-2);
-}
-
-.home-palette__input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--app-text);
-  font-family: var(--font-sans);
-  font-size: 14px;
-}
-
-.home-palette__input::placeholder {
-  color: var(--app-placeholder);
-}
-
-.home-palette__list {
-  margin: 0;
-  padding: 6px;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.home-palette__item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 10px;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--app-text);
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.home-palette__item--active {
-  background: var(--app-surface-raised);
-}
-
-.home-palette__item--active .home-palette__item-icon {
-  color: var(--accent, var(--app-text));
-}
-
-.home-palette__item-icon {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  color: var(--app-muted);
-}
-
-.home-palette__item-name {
-  flex: 1;
-  min-width: 0;
-  font-weight: 500;
-}
-
-.home-palette__item-group {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--app-muted-2);
-  white-space: nowrap;
-}
-
-.home-palette__empty {
-  margin: 0;
-  padding: var(--app-space-4);
-  font-size: var(--app-text-body);
-  color: var(--app-muted);
-}
-
-@keyframes palette-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes palette-rise {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
 @keyframes home-row-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -1203,30 +1165,35 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
 
 @media (prefers-reduced-motion: reduce) {
   .home-view,
-  .home-hero,
+  .home-head,
+  .home-command,
+  .home-desk,
+  .home-desk-row,
   .home-nav-row {
     animation: none;
   }
 
-  .home-theme-toggle,
-  .home-theme-toggle__icon,
+  .home-sync-pill,
+  .home-sync-pill__dot,
+  .home-icon-btn,
+  .home-icon-btn__svg,
+  .home-avatar-link,
+  .home-jump,
+  .home-jump__icon,
+  .home-quick__btn,
+  .home-desk-row,
+  .home-desk-row__chev,
   .home-nav-row,
   .home-nav-row__icon,
   .home-nav-row__chev,
-  .home-sync__dot,
-  .home-jump,
-  .home-stat {
+  .home-spotlight,
+  .home-spotlight__chev,
+  .home-github,
+  .home-github__ext {
     transition: none;
   }
 
-  .home-jump,
-  .home-glance,
-  .home-palette,
-  .home-palette__panel {
-    animation: none;
-  }
-
-  .home-sync__dot--live {
+  .home-sync-pill__dot--live {
     animation: none;
   }
 }

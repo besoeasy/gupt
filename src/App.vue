@@ -8,6 +8,8 @@ import AppRouteSkeleton from "@/components/AppRouteSkeleton.vue";
 import AppErrorBoundary from "@/components/AppErrorBoundary.vue";
 import AppIncomingCallBanner from "@/components/AppIncomingCallBanner.vue";
 import AppCallPiP from "@/components/AppCallPiP.vue";
+import CommandPalette from "@/components/CommandPalette.vue";
+import { useCommandPalette } from "@/composables/useCommandPalette";
 
 import { callPathForPubkey } from "@/composables/useCallNavigation";
 
@@ -29,6 +31,7 @@ const callStore = useCallStore();
 const contactsStore = useContactsStore();
 const replicationStore = useReplicationStore();
 const rabtaSyncStore = useRabtaSyncStore();
+const commandPalette = useCommandPalette();
 
 // Mount the independent Rabta server sync worker to root
 rabtaSyncStore.initWorker();
@@ -56,6 +59,18 @@ window.addEventListener("online", onOnline);
 const isChatViewRoute = computed(() => route.path.startsWith("/chat"));
 const isCallRoute = computed(() => route.path.startsWith("/call/"));
 const isFullHeightRoute = computed(() => isCallRoute.value || isChatViewRoute.value);
+const canUseCommandPalette = computed(
+  () => Boolean(identity.pubkeyHex) && !isCallRoute.value && route.path !== "/welcome",
+);
+
+function onGlobalCommandKey(event) {
+  if (!canUseCommandPalette.value) return;
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    commandPalette.toggle();
+  }
+}
+window.addEventListener("keydown", onGlobalCommandKey);
 
 const showNavbar = computed(() => {
   if (isCallRoute.value) return false;
@@ -157,6 +172,7 @@ onUnmounted(() => {
   stopVaultWatchdog();
   window.removeEventListener("offline", onOffline);
   window.removeEventListener("online", onOnline);
+  window.removeEventListener("keydown", onGlobalCommandKey);
   document.removeEventListener("visibilitychange", onVisibilityChange);
   document.removeEventListener("pointerdown", onVaultActivity);
   document.removeEventListener("keydown", onVaultActivity);
@@ -234,6 +250,8 @@ watch(
       @confirm="resolvePendingLeave(true)"
       @cancel="resolvePendingLeave(false)"
     />
+
+    <CommandPalette v-if="canUseCommandPalette" />
   </div>
 </template>
 
