@@ -253,8 +253,8 @@
 :root, :host {
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --color-amber-300: #f0c878;
-  --color-sky-400: #6cb8e0;
+  --color-amber-300: #edc97f;
+  --color-sky-400: #68b0e2;
   --color-white: #fff;
 }
 
@@ -375,35 +375,36 @@
   --app-dur-slow: 340ms;
   --app-dur-xslow: 520ms;
   --app-stagger: 45ms;
-  /* Ledger dark: warm parchment ink over pine-black surfaces, one jade
-     accent. Amber stays reserved for warnings. */
-  --app-bg: #0b100e;
-  --app-bg-soft: #0f1613;
-  --app-surface: #111917;
-  --app-surface-raised: #18221f;
-  --app-surface-soft: rgba(236, 232, 221, 0.06);
-  --app-surface-hover: rgba(236, 232, 221, 0.1);
-  --app-border: rgba(236, 232, 221, 0.11);
-  --app-border-strong: rgba(236, 232, 221, 0.2);
-  --app-text: #ece8dd;
-  --app-text-soft: #b7b4a8;
-  --app-muted: #9a988c;
-  --app-muted-2: #8a897e;
-  --app-placeholder: #97958a;
-  --app-primary: #4fc39a;
-  --app-primary-strong: #3fb68b;
-  --app-primary-soft: rgba(79, 195, 154, 0.14);
-  --app-success: #5cc99a;
-  --app-success-soft: rgba(92, 201, 154, 0.14);
-  --app-danger: #e5645a;
-  --app-warning: #e0a94a;
+  /* Ledger dark: cool-neutral obsidian slate surfaces, crisp slate ink,
+     and one desaturated emerald accent. Success leans greener so status
+     reads separately from interactive actions. */
+  --app-bg: #0c0f12;
+  --app-bg-soft: #111519;
+  --app-surface: #151b20;
+  --app-surface-raised: #1e262d;
+  --app-surface-soft: rgba(232, 237, 242, 0.055);
+  --app-surface-hover: rgba(232, 237, 242, 0.095);
+  --app-border: rgba(232, 237, 242, 0.1);
+  --app-border-strong: rgba(232, 237, 242, 0.19);
+  --app-text: #e8edf2;
+  --app-text-soft: #b8c2cc;
+  --app-muted: #96a3b0;
+  --app-muted-2: #808f9e;
+  --app-placeholder: #8c9aa8;
+  --app-primary: #4cb597;
+  --app-primary-strong: #63c8ab;
+  --app-primary-soft: rgba(76, 181, 151, 0.14);
+  --app-success: #52c47c;
+  --app-success-soft: rgba(82, 196, 124, 0.14);
+  --app-danger: #e46f6d;
+  --app-warning: #e0b15c;
   --app-info: var(--color-sky-400);
   --app-warning-strong: var(--color-amber-300);
   /* Soft tints for tinted surfaces. They read the same on both themes, so they
-     live here only; the hex is the fallback for browsers without color-mix. */
-  --app-danger-soft: rgba(229, 100, 90, 0.12);
-  --app-warning-soft: rgba(224, 169, 74, 0.12);
-  --app-info-soft: rgba(108, 184, 224, 0.12);
+     live here only; the rgba is the fallback for browsers without color-mix. */
+  --app-danger-soft: rgba(228, 111, 109, 0.12);
+  --app-warning-soft: rgba(224, 177, 92, 0.12);
+  --app-info-soft: rgba(104, 176, 226, 0.12);
   /* Translucent layers built on the theme's own surfaces: the token holds the
      opaque surface as its fallback, and the @supports block below lowers its
      alpha, so each theme supplies the colour. */
@@ -415,13 +416,13 @@
   --app-surface-inset-strong: var(--app-bg-soft);
   --app-surface-raised-tint: var(--app-surface-raised);
   --app-surface-raised-tint-soft: var(--app-surface-raised);
-  --app-accent-share: #b48ce0;
-  --app-accent-heart: #e0709b;
+  --app-accent-share: #a78fe0;
+  --app-accent-heart: #df7ba3;
   /* A camera reads contrast, not the theme: QR symbols stay black on white in
      both themes, and these tokens keep the pair out of components. */
   --app-qr-ink: #000000;
   --app-qr-paper: #ffffff;
-  --app-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  --app-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
   --app-radius-sm: 6px;
   --app-radius-md: 10px;
   --app-radius-lg: 14px;
@@ -463,7 +464,7 @@
   --app-focus-ring: 0 0 0 2px color-mix(in srgb, var(--app-primary) 55%, transparent);
   --app-glow-amber: 0 0 7px color-mix(in srgb, var(--app-warning) 55%, transparent);
   --app-glow-primary: 0 0 18px color-mix(in srgb, var(--app-primary) 35%, transparent);
-  --app-lift: 0 1px 0 rgba(236, 232, 221, 0.04) inset, 0 16px 40px rgba(0, 0, 0, 0.38);
+  --app-lift: 0 1px 0 rgba(232, 237, 242, 0.05) inset, 0 16px 40px rgba(0, 0, 0, 0.42);
 }
 
 @supports (color: color-mix(in lab, red, red)) {
@@ -892,50 +893,45 @@ dialog[open] .app-modal-panel {
 
 /* =====================================================
    LIGHT MODE — data-theme="light" on <html>
-   Warm, layered surfaces with strong text contrast.
-   Reads well in bright environments while keeping the
-   app's depth and hierarchy intact.
+   Crisp cool-neutral paper surfaces with deep slate ink
+   and restrained emerald accents. Every text token clears
+   WCAG AA (4.5:1) across bg, surface, and surface-raised.
    ===================================================== */
 [data-theme="light"] {
   color-scheme: light;
-  /* Ledger light: warm paper surfaces with deep-jade ink. Every text tone
-     clears WCAG AA (4.5:1) even on the raised linen surface, including the
-     softest meta grey, because the palette is also read on bright screens. */
-  --app-bg: #f6f3ea;
-  --app-bg-soft: #efebe0;
-  --app-surface: #fffdf7;
-  --app-surface-raised: #ece7da;
-  --app-surface-soft: rgba(26, 31, 28, 0.05);
-  --app-surface-hover: rgba(26, 31, 28, 0.08);
-  --app-border: #d9d2c1;
-  --app-border-strong: #bdb5a1;
-  --app-text: #1b211e;
-  --app-text-soft: #333b36;
-  --app-muted: #565d58;
-  --app-muted-2: #62655f;
-  --app-placeholder: #5f635c;
-  --app-primary: #0a7052;
-  --app-primary-strong: #07543d;
-  --app-primary-soft: rgba(10, 112, 82, 0.12);
-  --app-success: #046c50;
-  --app-success-soft: rgba(4, 108, 80, 0.12);
-  --app-danger: #b42318;
-  --app-warning: #8f5406;
-  --app-info: #1a648a;
-  --app-warning-strong: #7c4505;
-  --app-accent-share: #6d3fb8;
-  --app-accent-heart: #b8336a;
-  --app-shadow: 0 2px 8px rgba(40, 34, 20, 0.07), 0 12px 32px rgba(40, 34, 20, 0.1);
-  --app-lift: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 16px 40px rgba(40, 34, 20, 0.1);
+  --app-bg: #f4f6f8;
+  --app-bg-soft: #ebeff3;
+  --app-surface: #ffffff;
+  --app-surface-raised: #e6ebf0;
+  --app-surface-soft: rgba(20, 26, 32, 0.045);
+  --app-surface-hover: rgba(20, 26, 32, 0.075);
+  --app-border: #d8dfe7;
+  --app-border-strong: #b8c3d0;
+  --app-text: #141a20;
+  --app-text-soft: #37424d;
+  --app-muted: #515f6d;
+  --app-muted-2: #5d6b79;
+  --app-placeholder: #596775;
+  --app-primary: #137159;
+  --app-primary-strong: #0e5c48;
+  --app-primary-soft: rgba(19, 113, 89, 0.1);
+  --app-success: #197343;
+  --app-success-soft: rgba(25, 115, 67, 0.1);
+  --app-danger: #b5352f;
+  --app-warning: #8a5a0c;
+  --app-info: #1b6492;
+  --app-warning-strong: #6e4607;
+  --app-accent-share: #6549b0;
+  --app-accent-heart: #ad3768;
+  --app-shadow: 0 1px 3px rgba(15, 23, 32, 0.06), 0 12px 32px rgba(15, 23, 32, 0.08);
+  --app-lift: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 14px 36px rgba(15, 23, 32, 0.09);
 }
 
-/* Shared relay tier + Rabta status classes (see src/lib/relay/constants.js and
-   src/stores/rabtaSync.js). Kept global because JavaScript returns the names. */
 /* Shared relay tier + Rabta status classes (see src/lib/relay/constants.js and
    src/stores/rabtaSync.js). Kept global because JavaScript returns the names.
    Tones come from the theme tokens, so both palettes stay in step. */
 .relay-tier-badge {
-  background-color: rgba(236, 232, 221, 0.08);
+  background-color: rgba(232, 237, 242, 0.08);
   color: var(--app-text-soft);
 }
 
@@ -974,14 +970,14 @@ dialog[open] .app-modal-panel {
 }
 
 .rabta-status--syncing {
-  border-color: rgba(224, 169, 74, 0.35);
-  background-color: rgba(224, 169, 74, 0.1);
+  border-color: rgba(224, 177, 92, 0.35);
+  background-color: rgba(224, 177, 92, 0.1);
   color: var(--app-warning);
 }
 
 .rabta-status--danger {
-  border-color: rgba(229, 100, 90, 0.35);
-  background-color: rgba(229, 100, 90, 0.1);
+  border-color: rgba(228, 111, 109, 0.35);
+  background-color: rgba(228, 111, 109, 0.1);
   color: var(--app-danger);
 }
 
@@ -992,8 +988,8 @@ dialog[open] .app-modal-panel {
 }
 
 .rabta-status--success {
-  border-color: rgba(92, 201, 154, 0.35);
-  background-color: rgba(92, 201, 154, 0.1);
+  border-color: rgba(82, 196, 124, 0.35);
+  background-color: rgba(82, 196, 124, 0.1);
   color: var(--app-success);
 }
 
@@ -1036,13 +1032,9 @@ dialog[open] .app-modal-panel {
 }
 
 .upload-status-done {
-  border-color: rgba(92, 201, 154, 0.25);
-  background: rgba(92, 201, 154, 0.1);
+  border-color: rgba(82, 196, 124, 0.28);
+  background: rgba(82, 196, 124, 0.1);
   color: var(--app-success);
-}
-
-[data-theme="light"] .upload-status-active {
-  color: var(--app-info);
 }
 
 .media-fetch-ring {
