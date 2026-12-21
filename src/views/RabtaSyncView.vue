@@ -1,6 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
-
+import { ref, onMounted, watch } from "vue";
 import PageHeader from "@/components/PageHeader.vue";
 import { useRabtaSyncStore } from "@/stores/rabtaSync";
 import { countLocalRawEvents } from "@/lib/idb";
@@ -34,18 +33,14 @@ watch(
     refreshLocalCount();
   },
 );
-
-
-
-
 </script>
 
 <template>
   <div class="rabta-sync">
     <main class="rabta-sync__main">
-      <PageHeader eyebrow="Your servers" title="Copy data between servers">
+      <PageHeader eyebrow="Mesh replication" title="Rabta Sync">
         <p class="rabta-sync__lede">
-          Independent background worker syncing events and blobs between all Rabta servers.
+          Background worker keeping encrypted events and blobs replicated across every configured Rabta server.
         </p>
         <template #actions>
           <RabtaHeaderActions />
@@ -56,13 +51,15 @@ watch(
 
       <RabtaMetrics :local-events-count="localEventsCount" />
 
-      <RabtaSyncBudgetChart
-        :history="rabtaSync.syncHistory"
-        :current-budget-used="rabtaSync.budgetUsed"
-        :max-budget="rabtaSync.maxBudgetPerRun"
-      />
+      <div class="rabta-sync__grid">
+        <RabtaSyncBudgetChart
+          :history="rabtaSync.syncHistory"
+          :current-budget-used="rabtaSync.budgetUsed"
+          :max-budget="rabtaSync.maxBudgetPerRun"
+        />
 
-      <RabtaBisectionFacts />
+        <RabtaBisectionFacts />
+      </div>
 
       <RabtaServersSection />
 
@@ -72,13 +69,13 @@ watch(
 </template>
 
 <style scoped>
-/* Ledger pass: the mesh dashboard reads as measured telemetry, not cards. */
 .rabta-sync {
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
-  animation: ledger-fade 260ms var(--app-ease-standard) both;
+  animation: ledger-fade 240ms var(--app-ease-standard) both;
 }
+
 .rabta-sync__main {
   display: flex;
   flex-direction: column;
@@ -88,28 +85,28 @@ watch(
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
 }
+
 .rabta-sync__lede {
-  max-width: 60ch;
+  max-width: 58ch;
   margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: var(--app-muted);
 }
-.rabta-sync-view__success {
-  border-color: color-mix(in oklab, var(--app-success) 32%, var(--app-border));
-  background: var(--app-success-soft);
-  color: var(--app-success);
+
+.rabta-sync__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--app-space-4);
+  align-items: stretch;
 }
-.rabta-sync-view__warning {
-  border-color: color-mix(in oklab, var(--app-warning) 32%, var(--app-border));
-  background: var(--app-warning-soft);
-  color: var(--app-warning);
+
+@media (min-width: 56rem) {
+  .rabta-sync__grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
 }
-.rabta-sync-view__danger {
-  border-color: color-mix(in oklab, var(--app-danger) 32%, var(--app-border));
-  background: var(--app-danger-soft);
-  color: var(--app-danger);
-}
+
 @media (prefers-reduced-motion: reduce) {
   .rabta-sync {
     animation: none;
