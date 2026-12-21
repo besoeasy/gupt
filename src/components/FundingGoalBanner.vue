@@ -6,7 +6,6 @@ import QrCode from "@/components/QrCode.vue";
 import { copyToClipboard } from "@/lib/clipboard";
 import { getFundingAddress, getLightningAddress } from "@/lib/funding";
 
-const GITHUB_REPO_URL = "https://github.com/besoeasy/gupt";
 const GITHUB_SPONSORS_URL = "https://github.com/sponsors/besoeasy";
 
 const props = defineProps({
@@ -140,7 +139,7 @@ onBeforeUnmount(() => {
   <section
     class="fund-card"
     :class="`fund-card--${mode}`"
-    aria-label="Funding goal and open source repository"
+    aria-label="Funding goal"
   >
     <!-- Ambient radial wash for needs-help state -->
     <span v-if="isLoud" class="fund-card__glow" aria-hidden="true" />
@@ -161,22 +160,6 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="fund-met__right">
-        <a
-          class="fund-gh-chip"
-          :href="GITHUB_REPO_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="GitHub repository besoeasy/gupt (opens in a new tab)"
-        >
-          <svg class="fund-gh-chip__mark" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.7.6-3.3-1.2-3.3-1.2-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.2-4.5-1.1-4.5-4.9 0-1.1.4-2 1-2.6-.1-.2-.4-1.2.1-2.5 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 4.9 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.5.6.7 1 1.5 1 2.6 0 3.8-2.3 4.6-4.5 4.9.4.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"
-            />
-          </svg>
-          <span>besoeasy/gupt</span>
-          <ArrowUpRight class="fund-gh-chip__ext" :stroke-width="2" aria-hidden="true" />
-        </a>
-
         <button
           type="button"
           class="fund-met__expand"
@@ -356,28 +339,6 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Integrated open-source / GitHub bar -->
-      <div class="fund-oss">
-        <a
-          class="fund-gh-card"
-          :href="GITHUB_REPO_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Star besoeasy/gupt on GitHub (opens in a new tab)"
-        >
-          <svg class="fund-gh-card__mark" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.7.6-3.3-1.2-3.3-1.2-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.2-4.5-1.1-4.5-4.9 0-1.1.4-2 1-2.6-.1-.2-.4-1.2.1-2.5 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 4.9 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.5.6.7 1 1.5 1 2.6 0 3.8-2.3 4.6-4.5 4.9.4.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"
-            />
-          </svg>
-          <span class="fund-gh-card__repo">besoeasy/gupt</span>
-          <span class="fund-gh-card__cta">
-            Star on GitHub
-            <ArrowUpRight class="fund-gh-card__ext" :stroke-width="2" aria-hidden="true" />
-          </span>
-        </a>
       </div>
     </template>
 
@@ -752,8 +713,6 @@ onBeforeUnmount(() => {
 .fund-btn:focus-visible,
 .fund-split__main:focus-visible,
 .fund-split__qr:focus-visible,
-.fund-gh-card:focus-visible,
-.fund-gh-chip:focus-visible,
 .fund-met__expand:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
@@ -822,62 +781,6 @@ onBeforeUnmount(() => {
   cursor: not-allowed;
 }
 
-/* Integrated GitHub / open-source strip */
-.fund-oss {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px 16px;
-  padding: 11px var(--app-space-5);
-  border-top: 1px solid var(--app-border);
-  background: var(--app-bg-soft);
-}
-
-.fund-gh-card {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--app-text);
-  text-decoration: none;
-  border-radius: var(--app-radius-sm);
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.fund-gh-card__mark,
-.fund-gh-chip__mark {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  fill: currentColor;
-}
-
-.fund-gh-card__repo {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.fund-gh-card__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--app-muted);
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.fund-gh-card__ext,
-.fund-gh-chip__ext {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  transition: transform var(--app-dur-fast) var(--app-ease-standard);
-}
-
 /* Celebratory compact row (met) */
 .fund-met {
   display: flex;
@@ -937,24 +840,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.fund-gh-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  background: var(--app-bg-soft);
-  color: var(--app-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-decoration: none;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .fund-met__expand {
@@ -1058,7 +943,6 @@ onBeforeUnmount(() => {
   }
 
   .fund-btn:not(:disabled):hover,
-  .fund-gh-chip:hover,
   .fund-met__expand:hover {
     border-color: var(--app-border-strong);
     background: var(--app-surface-raised);
@@ -1079,15 +963,6 @@ onBeforeUnmount(() => {
   .fund-split__qr:not(:disabled):hover {
     background: var(--app-surface-raised);
     color: var(--app-text);
-  }
-
-  .fund-gh-card:hover .fund-gh-card__cta {
-    color: var(--app-text);
-  }
-
-  .fund-gh-card:hover .fund-gh-card__ext,
-  .fund-gh-chip:hover .fund-gh-chip__ext {
-    transform: translate(2px, -2px);
   }
 }
 
@@ -1117,11 +992,6 @@ onBeforeUnmount(() => {
   .fund-split,
   .fund-split__main,
   .fund-split__qr,
-  .fund-gh-card,
-  .fund-gh-card__cta,
-  .fund-gh-card__ext,
-  .fund-gh-chip,
-  .fund-gh-chip__ext,
   .fund-met__expand {
     transition: none;
   }
