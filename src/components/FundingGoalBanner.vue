@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useId } from "vue";
 import { ArrowUpRight, Copy, QrCode as QrIcon, X, Zap } from "@/icons";
 import AppDialog from "@/components/AppDialog.vue";
 import QrCode from "@/components/QrCode.vue";
@@ -17,6 +17,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["dismiss"]);
+
+const waveTrackId = `fund-wave-track-${useId()}`;
+const waveFillId = `fund-wave-fill-${useId()}`;
 
 const btcAddress = ref("");
 const lightningAddress = ref("");
@@ -274,7 +277,37 @@ onBeforeUnmount(() => {
             aria-valuemax="100"
             :aria-valuenow="Math.round(clampedPct)"
           >
-            <span class="fund-bar__fill" :style="{ width: `${clampedPct}%` }" />
+            <!-- Quiet animated wavy track (keeps 0% alive without faking progress) -->
+            <svg class="fund-bar__wave fund-bar__wave--track" height="14" aria-hidden="true">
+              <defs>
+                <pattern :id="waveTrackId" width="32" height="14" patternUnits="userSpaceOnUse">
+                  <path
+                    class="fund-bar__path fund-bar__path--track"
+                    d="M-16 7 Q-8 13 0 7 Q8 1 16 7 Q24 13 32 7 Q40 1 48 7"
+                  />
+                </pattern>
+              </defs>
+              <rect x="0" y="0" width="100%" height="14" :fill="`url(#${waveTrackId})`" />
+            </svg>
+
+            <!-- Active wavy progress fill -->
+            <div
+              v-if="clampedPct > 0"
+              class="fund-bar__fill"
+              :style="{ width: `${clampedPct}%` }"
+            >
+              <svg class="fund-bar__wave fund-bar__wave--fill" height="14" aria-hidden="true">
+                <defs>
+                  <pattern :id="waveFillId" width="32" height="14" patternUnits="userSpaceOnUse">
+                    <path
+                      class="fund-bar__path fund-bar__path--fill"
+                      d="M-16 7 Q-8 13 0 7 Q8 1 16 7 Q24 13 32 7 Q40 1 48 7"
+                    />
+                  </pattern>
+                </defs>
+                <rect x="0" y="0" width="100%" height="14" :fill="`url(#${waveFillId})`" />
+              </svg>
+            </div>
           </div>
 
           <div class="fund-actions">
@@ -642,25 +675,62 @@ onBeforeUnmount(() => {
 }
 
 .fund-bar {
-  height: 6px;
+  position: relative;
+  height: 14px;
   margin-top: var(--app-space-3);
-  border-radius: 999px;
   overflow: hidden;
-  border: 1px solid var(--app-border);
-  background: var(--app-bg-soft);
+  border-radius: 999px;
 }
 
 .fund-bar__fill {
-  display: block;
-  height: 100%;
-  min-width: 5px;
-  border-radius: inherit;
-  background: var(--app-primary);
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 14px;
+  overflow: hidden;
   transition: width 600ms var(--app-ease-emphasized);
 }
 
-.fund-card--needs-help .fund-bar__fill {
-  background: linear-gradient(90deg, var(--app-warning), var(--app-warning-strong, var(--app-warning)));
+.fund-bar__wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: calc(100% + 32px);
+  height: 14px;
+  will-change: transform;
+}
+
+.fund-bar__wave--track {
+  animation: fund-wave-scroll 3.6s linear infinite;
+}
+
+.fund-bar__wave--fill {
+  animation: fund-wave-scroll 1.8s linear infinite;
+}
+
+.fund-bar__path {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.fund-bar__path--track {
+  stroke: var(--app-border-strong);
+  stroke-width: 2;
+  opacity: 0.65;
+}
+
+.fund-card--needs-help .fund-bar__path--track {
+  stroke: color-mix(in srgb, var(--app-warning) 42%, var(--app-border-strong));
+  opacity: 0.6;
+}
+
+.fund-bar__path--fill {
+  stroke: var(--app-primary);
+  stroke-width: 2.6;
+}
+
+.fund-card--needs-help .fund-bar__path--fill {
+  stroke: var(--app-warning);
 }
 
 /* Action buttons */
@@ -966,6 +1036,15 @@ onBeforeUnmount(() => {
   }
 }
 
+@keyframes fund-wave-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-32px, 0, 0);
+  }
+}
+
 @keyframes fund-beacon-pulse {
   0%,
   100% {
@@ -981,8 +1060,10 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .fund-card,
   .fund-gauge__beacon,
-  .fund-card__dot {
+  .fund-card__dot,
+  .fund-bar__wave {
     animation: none;
+    transform: none;
   }
 
   .fund-gauge__arc,
