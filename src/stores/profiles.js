@@ -5,7 +5,11 @@ import { api } from "@/lib/api";
 import { getStoredProfile, peekStoredProfile, putStoredProfile } from "@/lib/idb";
 import { useContactsStore } from "@/stores/contacts";
 
-const EMPTY_PROFILE = Object.freeze({ name: "", about: "", picture: "", status: "" });
+const EMPTY_PROFILE = Object.freeze({ name: "", about: "", website: "", picture: "", status: "" });
+
+function hasProfileData(profile) {
+  return Boolean(profile && (profile.name || profile.about || profile.status || profile.website));
+}
 
 export const useProfileStore = defineStore("profiles", () => {
   const profiles = reactive({});
@@ -19,26 +23,26 @@ export const useProfileStore = defineStore("profiles", () => {
     const pk = String(pubkey || "").trim();
     if (!pk) return { ...EMPTY_PROFILE };
 
-    if (!forceRefresh && profiles[pk]?.name) {
+    if (!forceRefresh && hasProfileData(profiles[pk])) {
       return profiles[pk];
     }
 
-    const engineProfile = await api.getEngineProfile(pk).catch(() => null);
-    if (engineProfile?.name) {
-      profiles[pk] = engineProfile;
-      return engineProfile;
-    }
-
     if (!forceRefresh) {
+      const engineProfile = await api.getEngineProfile(pk).catch(() => null);
+      if (hasProfileData(engineProfile)) {
+        profiles[pk] = engineProfile;
+        return engineProfile;
+      }
+
       const cached = await getStoredProfile(pk).catch(() => null);
-      if (cached?.name) {
+      if (hasProfileData(cached)) {
         profiles[pk] = cached;
         return cached;
       }
     }
 
     const stale = await peekStoredProfile(pk).catch(() => null);
-    if (stale?.name && !profiles[pk]?.name) {
+    if (hasProfileData(stale) && !hasProfileData(profiles[pk])) {
       profiles[pk] = stale;
     }
 
@@ -49,7 +53,7 @@ export const useProfileStore = defineStore("profiles", () => {
     const fetchPromise = (async () => {
       try {
         const remote = await api.fetchPeerProfile(pk).catch(() => null);
-        if (remote && (remote.name || remote.about || remote.status)) {
+        if (hasProfileData(remote)) {
           await putStoredProfile(pk, remote).catch(() => {});
           profiles[pk] = remote;
           return remote;
@@ -83,7 +87,7 @@ export const useProfileStore = defineStore("profiles", () => {
 
   async function prefetch(pubkeys) {
     const candidates = [...new Set((pubkeys || []).filter(Boolean))];
-    const toCheck = candidates.filter((pk) => !inFlight.has(pk) && !profiles[pk]?.name);
+    const toCheck = candidates.filter((pk) => !inFlight.has(pk) && !hasProfileData(profiles[pk]));
     if (!toCheck.length) return;
 
     await Promise.allSettled(toCheck.map((pk) => resolveProfile(pk)));

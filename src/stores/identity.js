@@ -234,13 +234,16 @@ export const useIdentityStore = defineStore("identity", () => {
     }
   }
 
-  async function loadProfile() {
+  async function loadProfile({ skipSync = false } = {}) {
     if (!pubkeyHex.value) return;
     try {
       let profile = await api.getLocalProfile(pubkeyHex.value);
-      if (!profile) {
+      if (!profile && !skipSync) {
         await requestEngineSync({ timeoutMs: 6000 }).catch(() => false);
         profile = await api.getLocalProfile(pubkeyHex.value);
+      }
+      if (!profile && !skipSync) {
+        profile = await api.fetchPeerProfile(pubkeyHex.value).catch(() => null);
       }
       applyProfile(profile);
     } catch {}
@@ -250,7 +253,7 @@ export const useIdentityStore = defineStore("identity", () => {
     if (!isReady.value) throw new Error("No account is loaded. Open /welcome to restore one.");
   }
 
-  async function saveProfile({ name, about, website } = {}) {
+  async function saveProfile({ name, about, website, status } = {}) {
     assertReady();
     const fields = {};
     if (typeof name === "string") {
@@ -260,13 +263,20 @@ export const useIdentityStore = defineStore("identity", () => {
     }
     if (typeof about === "string") fields.about = about.trim();
     if (typeof website === "string") fields.website = website.trim();
+    if (typeof status === "string") fields.status = status.trim().slice(0, 150);
 
     if (fields.name !== undefined) profileName.value = fields.name;
     if (fields.about !== undefined) profileAbout.value = fields.about;
     if (fields.website !== undefined) profileWebsite.value = fields.website;
+    if (fields.status !== undefined) profileStatus.value = fields.status;
 
     const privkey = getSecurePrivkey();
-    await api.publishProfile(privkey, { ...fields });
+    await api.publishProfile(privkey, {
+      name: profileName.value,
+      about: profileAbout.value,
+      website: profileWebsite.value,
+      status: profileStatus.value,
+    });
   }
 
   async function saveStatus(statusText) {
