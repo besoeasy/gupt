@@ -28,30 +28,7 @@ const qrKind = ref(null);
 const expandedMet = ref(false);
 let copyTimer = 0;
 
-// SVG dial math (r = 34 => circumference ≈ 213.63)
-const RING_RADIUS = 34;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const clampedPct = computed(() => Math.min(100, Math.max(0, Number(props.pct) || 0)));
-const ringOffset = computed(() => {
-  if (props.mode === "met") return 0;
-  if (props.mode === "unknown") return RING_CIRCUMFERENCE * 0.72;
-  return RING_CIRCUMFERENCE * (1 - clampedPct.value / 100);
-});
-
-// 12 subtle radial tick marks around the hand-drawn gauge
-const dialTicks = Array.from({ length: 12 }, (_, i) => {
-  const angle = (i * 30 - 90) * (Math.PI / 180);
-  const inner = 40;
-  const outer = i % 3 === 0 ? 44.5 : 42.8;
-  return {
-    key: i,
-    x1: (48 + Math.cos(angle) * inner).toFixed(2),
-    y1: (48 + Math.sin(angle) * inner).toFixed(2),
-    x2: (48 + Math.cos(angle) * outer).toFixed(2),
-    y2: (48 + Math.sin(angle) * outer).toFixed(2),
-    major: i % 3 === 0,
-  };
-});
 
 const isLoud = computed(() => props.mode === "needs-help");
 const isMetCompact = computed(() => props.mode === "met" && !expandedMet.value);
@@ -176,75 +153,6 @@ onBeforeUnmount(() => {
     <!-- Full / compact adaptive card -->
     <template v-else>
       <div class="fund-card__body">
-        <!-- Hand-drawn SVG progress gauge -->
-        <div class="fund-gauge" aria-hidden="true">
-          <svg class="fund-gauge__svg" viewBox="0 0 96 96">
-            <g class="fund-gauge__ticks">
-              <line
-                v-for="tick in dialTicks"
-                :key="tick.key"
-                :x1="tick.x1"
-                :y1="tick.y1"
-                :x2="tick.x2"
-                :y2="tick.y2"
-                :class="{ 'is-major': tick.major }"
-              />
-            </g>
-            <circle class="fund-gauge__track" cx="48" cy="48" :r="RING_RADIUS" />
-            <circle
-              class="fund-gauge__arc"
-              cx="48"
-              cy="48"
-              :r="RING_RADIUS"
-              :stroke-dasharray="RING_CIRCUMFERENCE"
-              :stroke-dashoffset="ringOffset"
-            />
-            <!-- Subtle pulse beacon when goal is low -->
-            <circle
-              v-if="isLoud"
-              class="fund-gauge__beacon"
-              cx="48"
-              cy="14"
-              r="3.2"
-            />
-            <!-- Center readout -->
-            <text
-              v-if="mode === 'needs-help' || mode === 'normal'"
-              class="fund-gauge__pct"
-              x="48"
-              y="46"
-              text-anchor="middle"
-              dominant-baseline="central"
-            >
-              {{ Math.round(clampedPct) }}%
-            </text>
-            <text
-              v-if="mode === 'needs-help' || mode === 'normal'"
-              class="fund-gauge__cap"
-              x="48"
-              y="60"
-              text-anchor="middle"
-            >
-              GOAL
-            </text>
-            <path
-              v-else-if="mode === 'met'"
-              class="fund-gauge__check"
-              d="M36 49l8 8 17-18"
-            />
-            <!-- Relay node emblem when stats are unknown / offline -->
-            <g v-else class="fund-gauge__emblem">
-              <circle cx="48" cy="48" r="3.6" />
-              <circle cx="38" cy="40" r="2.2" />
-              <circle cx="58" cy="40" r="2.2" />
-              <circle cx="48" cy="60" r="2.2" />
-              <line x1="48" y1="48" x2="38" y2="40" />
-              <line x1="48" y1="48" x2="58" y2="40" />
-              <line x1="48" y1="48" x2="48" y2="60" />
-            </g>
-          </svg>
-        </div>
-
         <div class="fund-card__content">
           <div class="fund-card__head">
             <div class="fund-card__titles">
@@ -491,100 +399,6 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: var(--app-space-5);
   }
-}
-
-/* Hand-drawn SVG gauge */
-.fund-gauge {
-  flex-shrink: 0;
-  width: 82px;
-  height: 82px;
-}
-
-.fund-card--needs-help .fund-gauge {
-  width: 96px;
-  height: 96px;
-}
-
-.fund-gauge__svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.fund-gauge__ticks line {
-  stroke: var(--app-border-strong);
-  stroke-width: 1;
-  stroke-linecap: round;
-  opacity: 0.45;
-}
-
-.fund-gauge__ticks line.is-major {
-  stroke-width: 1.4;
-  opacity: 0.75;
-}
-
-.fund-gauge__track {
-  fill: none;
-  stroke: var(--app-border);
-  stroke-width: 5.5;
-}
-
-.fund-gauge__arc {
-  fill: none;
-  stroke: var(--app-primary);
-  stroke-width: 5.5;
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 48px 48px;
-  transition: stroke-dashoffset 680ms var(--app-ease-emphasized);
-}
-
-.fund-card--needs-help .fund-gauge__arc {
-  stroke: var(--app-warning);
-}
-
-.fund-card--unknown .fund-gauge__arc {
-  stroke: var(--app-primary);
-  opacity: 0.45;
-}
-
-.fund-gauge__beacon {
-  fill: var(--app-warning);
-  transform-origin: 48px 14px;
-  animation: fund-beacon-pulse 1.9s ease-out infinite;
-}
-
-.fund-gauge__pct {
-  fill: var(--app-text);
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.fund-gauge__cap {
-  fill: var(--app-muted-2);
-  font-family: var(--font-sans);
-  font-size: 7.5px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-}
-
-.fund-gauge__check {
-  fill: none;
-  stroke: var(--app-primary);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.fund-gauge__emblem circle {
-  fill: var(--app-primary);
-}
-
-.fund-gauge__emblem line {
-  stroke: var(--app-primary);
-  stroke-width: 1.6;
-  opacity: 0.65;
 }
 
 /* Copy + bar + actions */
@@ -1045,28 +859,14 @@ onBeforeUnmount(() => {
   }
 }
 
-@keyframes fund-beacon-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(1.45);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fund-card,
-  .fund-gauge__beacon,
   .fund-card__dot,
   .fund-bar__wave {
     animation: none;
     transform: none;
   }
 
-  .fund-gauge__arc,
   .fund-bar__fill,
   .fund-card__dismiss,
   .fund-btn,
