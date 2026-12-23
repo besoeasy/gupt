@@ -49,15 +49,15 @@ const headlineText = computed(() => {
 
 const sublineText = computed(() => {
   if (props.mode === "needs-help") {
-    return `No ads, no accounts, no tracking. ${props.remainingSat.toLocaleString()} sats left on-chain — Sponsors & Lightning also help.`;
+    return `No ads, no accounts, no tracking. ${props.remainingSat.toLocaleString()} sats to go on-chain this month; Lightning and Sponsors help too.`;
   }
   if (props.mode === "normal") {
-    return `${props.receivedSat.toLocaleString()} / ${props.goalSat.toLocaleString()} sats on-chain · Sponsors & LN also help.`;
+    return `No ads, no accounts, no tracking. ${props.receivedSat.toLocaleString()} of ${props.goalSat.toLocaleString()} sats on-chain this month; Lightning and Sponsors help too.`;
   }
   if (props.mode === "met") {
-    return `${props.receivedSat.toLocaleString()} / ${props.goalSat.toLocaleString()} sats received on-chain this month.`;
+    return `${props.receivedSat.toLocaleString()} of ${props.goalSat.toLocaleString()} sats on-chain this month.`;
   }
-  return "No ads, no accounts, no tracking — BTC on-chain, Lightning & GitHub Sponsors.";
+  return "No ads, no accounts, no tracking. Bitcoin, Lightning and GitHub Sponsors all work.";
 });
 
 const qrAddress = computed(() =>
