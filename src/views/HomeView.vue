@@ -13,7 +13,6 @@ import {
   Sun,
 } from "@/icons";
 import FundingGoalBanner from "@/components/FundingGoalBanner.vue";
-import RoboAvatar from "@/components/RoboAvatar.vue";
 import { HOME_NAV_GROUPS } from "@/config/navigation";
 import { useCommandPalette } from "@/composables/useCommandPalette";
 import { useConversations } from "@/composables/useConversations";
@@ -364,13 +363,6 @@ onUnmounted(() => {
             />
           </button>
 
-          <RouterLink
-            to="/me"
-            class="home-avatar-link"
-            aria-label="Your profile and identity"
-          >
-            <RoboAvatar :pubkey="identity.pubkeyHex" size="sm" rounded="md" />
-          </RouterLink>
         </div>
       </header>
 
@@ -681,17 +673,6 @@ onUnmounted(() => {
 }
 
 .home-icon-btn:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
-}
-
-.home-avatar-link {
-  display: inline-flex;
-  border-radius: var(--app-radius-md);
-  transition: transform var(--app-dur-fast) var(--app-ease-spring);
-}
-
-.home-avatar-link:focus-visible {
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
@@ -1044,10 +1025,6 @@ onUnmounted(() => {
     transform: rotate(-12deg);
   }
 
-  .home-avatar-link:hover {
-    transform: scale(1.04);
-  }
-
   .home-jump:hover .home-jump__icon {
     color: var(--app-text);
   }
@@ -1170,7 +1147,6 @@ onUnmounted(() => {
   .home-sync-pill__dot,
   .home-icon-btn,
   .home-icon-btn__svg,
-  .home-avatar-link,
   .home-jump,
   .home-jump__icon,
   .home-quick__btn,
