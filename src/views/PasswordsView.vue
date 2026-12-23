@@ -17,6 +17,8 @@ import {
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import PageHeader from "@/components/PageHeader.vue";
+import VaultSortControl from "@/components/VaultSortControl.vue";
+import { useVaultSort } from "@/composables/useVaultSort";
 import { useIdentityStore } from "@/stores/identity";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
@@ -72,6 +74,13 @@ const filteredItems = computed(() => {
     );
   });
 });
+
+const {
+  sortKey,
+  sortedItems,
+  selectSort,
+  options: sortOptions,
+} = useVaultSort(filteredItems);
 
 onMounted(async () => {
   await loadItems();
@@ -198,6 +207,12 @@ async function confirmDelete() {
           Searching all {{ items.length }} vault credentials ({{ filteredItems.length }} matched)
         </p>
 
+        <VaultSortControl
+          :model-value="sortKey"
+          :options="sortOptions"
+          @update:model-value="selectSort"
+        />
+
         <div v-if="allTags.length" class="passwords-filters__tags">
           <button
             type="button"
@@ -282,7 +297,7 @@ async function confirmDelete() {
         class="passwords-list app-list-host"
       >
         <article
-          v-for="item in filteredItems"
+          v-for="item in sortedItems"
           :key="item.id"
           class="passwords-row"
           @click="navigateToDetail(item)"

@@ -5,6 +5,8 @@ import { CircleCheckBig, Trash2, RefreshCw, Search, Plus, X, Pencil } from "@/ic
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import PageHeader from "@/components/PageHeader.vue";
+import VaultSortControl from "@/components/VaultSortControl.vue";
+import { VAULT_SORT_OPTIONS, useVaultSort } from "@/composables/useVaultSort";
 import { useIdentityStore } from "@/stores/identity";
 import { getTasksCached, fetchTasks, deleteTask, setTaskDone } from "@/lib/tasks";
 import { formatTaskDue, taskBucket, taskCounts, taskSearchText, sortTasks } from "@/lib/taskFields";
@@ -42,6 +44,20 @@ const visibleItems = computed(() => {
   }
   if (!q) return result;
   return result.filter((t) => taskSearchText(t).includes(q));
+});
+
+const TASK_SORT_OPTIONS = [{ id: "smart", label: "Smart" }, ...VAULT_SORT_OPTIONS];
+
+const {
+  sortKey,
+  sortedItems,
+  selectSort,
+  options: sortOptions,
+} = useVaultSort(visibleItems, {
+  titleOf: (task) => task.title || "",
+  timeOf: (task) => Number(task.updatedAt || task.doneAt || 0),
+  defaultKey: "smart",
+  options: TASK_SORT_OPTIONS,
 });
 
 function filterCount(id) {
@@ -170,6 +186,12 @@ async function confirmDelete() {
         </button>
       </div>
 
+      <VaultSortControl
+        :model-value="sortKey"
+        :options="sortOptions"
+        @update:model-value="selectSort"
+      />
+
       <div v-if="isLoading" class="tasks-view__empty" role="status">
         <p class="tasks-view__empty-eyebrow">Loading</p>
         <p>Loading tasks…</p>
@@ -197,7 +219,7 @@ async function confirmDelete() {
         class="tasks-view__list app-list-host"
       >
         <article
-          v-for="task in visibleItems"
+          v-for="task in sortedItems"
           :key="task.id"
           :class="['tasks-view__row', { 'tasks-view__row--done': task.done }]"
           @click="router.push(`/tasks/${task.id}`)"
