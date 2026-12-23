@@ -35,10 +35,6 @@ const error = ref("");
 const pendingDelete = ref(null);
 const openingId = ref("");
 
-const linkedCount = computed(
-  () => items.value.filter((item) => normalizePubkey(item.pubkey)).length,
-);
-
 const allTags = computed(() => {
   const counts = {};
   for (const item of items.value) {
@@ -139,13 +135,7 @@ async function confirmDelete() {
 <template>
   <div class="contacts">
     <main class="contacts__main">
-      <PageHeader eyebrow="Your private data" title="Contacts" :count="items.length">
-        <p class="contacts__sub">
-          End-to-end encrypted address book. Email, phone, location plus any custom field you need.
-        </p>
-        <p v-if="items.length" class="contacts__sub contacts__sub--count">
-          {{ linkedCount }} of {{ items.length }} linked to a GUPT key — message or call from the sheet.
-        </p>
+      <PageHeader title="Contacts" :count="items.length">
         <template #actions>
           <button type="button" :disabled="isRefreshing" class="contacts__btn" @click="refreshFromRelay">
             <RefreshCw :class="{ spin: isRefreshing }" /> <span>Sync</span>
@@ -255,20 +245,6 @@ async function confirmDelete() {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.contacts__sub {
-  max-width: 56ch;
-  margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
-  color: var(--app-muted);
-}
-
-.contacts__sub--count {
-  font-size: var(--app-text-label);
-  letter-spacing: 0.01em;
-  color: var(--app-muted-2);
 }
 
 .contacts__btn {
