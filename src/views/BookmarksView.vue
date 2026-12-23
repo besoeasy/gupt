@@ -156,10 +156,7 @@ function navigateToDetail(item) {
 <template>
   <div class="bookmarks-view__block">
     <main class="bookmarks-view__main">
-      <PageHeader eyebrow="Your private data" title="Bookmarks" :count="items.length">
-        <p class="bookmarks-view__lede">
-          End-to-end encrypted bookmarks stored privately on your relays.
-        </p>
+      <PageHeader title="Bookmarks" :count="items.length">
         <template #actions>
           <!-- gupt-mark lives in Home's Integrations section; keep a pointer for discoverability -->
           <RouterLink
@@ -400,14 +397,6 @@ function navigateToDetail(item) {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.bookmarks-view__lede {
-  max-width: 56ch;
-  margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
-  color: var(--app-muted);
 }
 
 .bookmarks-action {
