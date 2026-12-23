@@ -6,7 +6,9 @@ import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import ContactAvatar from "@/components/ContactAvatar.vue";
 import PageHeader from "@/components/PageHeader.vue";
+import VaultSortControl from "@/components/VaultSortControl.vue";
 import { useOpenConversation } from "@/composables/useOpenConversation";
+import { useVaultSort } from "@/composables/useVaultSort";
 import { useContactsStore } from "@/stores/contacts";
 import { useIdentityStore } from "@/stores/identity";
 import { useProfileStore } from "@/stores/profiles";
@@ -51,6 +53,15 @@ const filteredItems = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   if (!q) return result;
   return result.filter((i) => contactSearchText(i).includes(q));
+});
+
+const {
+  sortKey,
+  sortedItems,
+  selectSort,
+  options: sortOptions,
+} = useVaultSort(filteredItems, {
+  titleOf: (item) => item.name || "",
 });
 
 onMounted(loadItems);
@@ -156,6 +167,12 @@ async function confirmDelete() {
         </button>
       </div>
 
+      <VaultSortControl
+        :model-value="sortKey"
+        :options="sortOptions"
+        @update:model-value="selectSort"
+      />
+
       <div v-if="allTags.length" class="contacts__tags">
         <button type="button" :class="['contacts__chip', { on: activeTag === 'all' }]" @click="activeTag = 'all'">All ({{ items.length }})</button>
         <button v-for="t in allTags" :key="t.tag" type="button" :class="['contacts__chip', { on: activeTag === t.tag }]" @click="activeTag = t.tag">#{{ t.tag }} ({{ t.count }})</button>
@@ -182,7 +199,7 @@ async function confirmDelete() {
         name="app-list"
         class="contacts__list app-list-host"
       >
-        <article v-for="item in filteredItems" :key="item.id" class="contacts__card" @click="router.push(`/contacts/${item.id}`)">
+        <article v-for="item in sortedItems" :key="item.id" class="contacts__card" @click="router.push(`/contacts/${item.id}`)">
           <ContactAvatar :name="item.name" :pubkey="item.pubkey" size="md" />
           <div class="contacts__body">
             <div class="contacts__name-row">

@@ -12,6 +12,8 @@ import {
   Globe,
 } from "@/icons";
 import PageHeader from "@/components/PageHeader.vue";
+import VaultSortControl from "@/components/VaultSortControl.vue";
+import { useVaultSort } from "@/composables/useVaultSort";
 import { useIdentityStore } from "@/stores/identity";
 import {
   getBookmarksCached,
@@ -70,6 +72,15 @@ const filteredItems = computed(() => {
       (item.tags || []).some((t) => t.includes(q))
     );
   });
+});
+
+const {
+  sortKey,
+  sortedItems,
+  selectSort,
+  options: sortOptions,
+} = useVaultSort(filteredItems, {
+  titleOf: (item) => item.title || bookmarkHostname(item.url) || "",
 });
 
 onMounted(async () => {
@@ -224,6 +235,12 @@ function navigateToDetail(item) {
           Searching all {{ items.length }} vault bookmarks ({{ filteredItems.length }} matched)
         </p>
 
+        <VaultSortControl
+          :model-value="sortKey"
+          :options="sortOptions"
+          @update:model-value="selectSort"
+        />
+
         <div v-if="allTags.length" class="bookmarks-filters__tags">
           <button
             type="button"
@@ -319,7 +336,7 @@ function navigateToDetail(item) {
         class="bookmarks-list app-list-host"
       >
         <div
-          v-for="item in filteredItems"
+          v-for="item in sortedItems"
           :key="item.id"
           class="bookmarks-row"
           @click="navigateToDetail(item)"
