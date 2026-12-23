@@ -286,7 +286,7 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 
 ### 🧩 Integrations
 
-- Integrations section on Home for gupt-mark and a self-hosted backup node.
+- Integrations section on Home for gupt-mark.
 - Two AI-agent starting points: the [`t3nklabs/gupt-bots`](https://github.com/t3nklabs/gupt-bots) Docker template, and a copyable notifier prompt that reads this repo and DMs your prefilled public key.
 - **Programmatic Chat API** — complete protocol guide for bots, scripts, automated alerts and two-way listeners ([reference](https://github.com/t3nklabs/gupt-bots/blob/main/AGENTS.md)).
 - gupt-sdk bot framework and the published bot protocol.
@@ -321,11 +321,9 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 
 ### 🛟 Backup, sync & self-hosting
 
-- The browser already keeps a 1:1 copy of your account; a backup node adds an off-device copy.
-- **One-command Docker/Podman backup node** with a storage pin (off, 5, 20 or 50 GB), restart policy, named volume, and a policy that gives records owned by your key priority.
-- “Copy command” builds the exact command from your public key, with a hint for exposing the port when you need remote writes.
+- The browser already keeps a 1:1 copy of your account; relays hold the durable copy.
 - Relay-mesh replication and durability checks show whether your events exist beyond this device.
-- Self-host a relay for durable streams — streams outlive most public relay retention.
+- Self-host a relay for durable streams and add it in Settings → Relays — bind its port so the browser can reach it; streams outlive most public relay retention.
 
 ### ❤️ Support
 

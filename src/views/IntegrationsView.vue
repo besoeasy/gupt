@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink } from "vue-router";
-import { Bot, Bookmark, ChevronRight, Container, MessageCircle } from "@/icons";
+import { Bot, Bookmark, ChevronRight, MessageCircle } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
 
@@ -39,17 +39,6 @@ const integrations = [
     icon: Bot,
     accent: "var(--app-primary)",
     cta: "View template",
-  },
-  {
-    id: "backup-node",
-    name: "Local backup node",
-    tagline: "Your own backup server",
-    description:
-      "This browser already keeps a full copy of your account. Run your own backup server, outside this browser — the command is made for your account.",
-    to: "/integrations/backup-node",
-    icon: Container,
-    accent: "var(--app-success)",
-    cta: "Run a node",
   },
 ];
 </script>
