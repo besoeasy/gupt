@@ -187,15 +187,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
 <template>
   <main class="task-detail">
     <div class="task-detail__wrap">
-      <PageHeader
-        :eyebrow="isNew ? 'New Task' : 'Encrypted Task'"
-        :title="isNew ? 'Add Task' : form.title || 'Task'"
-      >
-        <p class="task-detail__lede">
-          Title, notes and an optional due date. Everything is encrypted to your key before it
-          reaches a relay.
-        </p>
-      </PageHeader>
+      <PageHeader :title="isNew ? 'Add Task' : form.title || 'Task'" />
 
       <AppAlertBanner v-if="error" :message="error" />
 
@@ -387,13 +379,6 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.task-detail__lede {
-  margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
-  color: var(--app-muted);
 }
 
 .task-detail__card {
