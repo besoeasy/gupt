@@ -121,10 +121,7 @@ async function confirmDelete() {
 <template>
   <div class="tasks-view">
     <main class="tasks-view__main">
-      <PageHeader eyebrow="Your private data" title="Tasks" :count="items.length">
-        <p class="tasks-view__sub">
-          Encrypted to-dos with due dates. Overdue, today and upcoming stay in order on their own.
-        </p>
+      <PageHeader title="Tasks" :count="items.length">
         <template #actions>
           <button type="button" :disabled="isRefreshing" class="tasks-view__btn" @click="refreshFromRelay">
             <RefreshCw :class="{ spin: isRefreshing }" />
@@ -296,14 +293,6 @@ async function confirmDelete() {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.tasks-view__sub {
-  max-width: 56ch;
-  margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
-  color: var(--app-muted);
 }
 
 .tasks-view__btn {
