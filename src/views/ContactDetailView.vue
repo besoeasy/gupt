@@ -397,9 +397,6 @@ async function confirmDelete() {
           <header class="contact-sheet__hero">
             <ContactAvatar :name="contactItem.name" :pubkey="contactItem.pubkey" size="xxl" />
             <div class="contact-sheet__identity">
-              <p class="contact-sheet__eyebrow">
-                {{ readKey ? "Linked contact" : "Saved contact" }}
-              </p>
               <h1 class="contact-sheet__title">{{ contactItem.name }}</h1>
               <p v-if="readSubtitle" class="contact-sheet__sub">{{ readSubtitle }}</p>
               <p v-if="profile.status" class="contact-sheet__status">“{{ profile.status }}”</p>
@@ -505,7 +502,6 @@ async function confirmDelete() {
           <header class="contact-sheet__hero contact-sheet__hero--form">
             <ContactAvatar :name="form.name || '?'" :pubkey="linkedKey || ''" size="xl" />
             <div class="contact-sheet__identity">
-              <p class="contact-sheet__eyebrow">{{ isNew ? "New contact" : "Editing contact" }}</p>
               <input
                 v-model="form.name"
                 type="text"
@@ -709,16 +705,6 @@ async function confirmDelete() {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-.contact-sheet__eyebrow {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
 }
 
 .contact-sheet__title {

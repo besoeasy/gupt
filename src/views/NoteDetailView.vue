@@ -186,18 +186,7 @@ onMounted(() => {
 <template>
   <main class="note-page">
     <div class="note-page__inner">
-      <PageHeader
-        :eyebrow="isNew ? 'New Note' : 'Encrypted Note'"
-        :title="isNew ? 'Create Note' : form.title || 'Untitled Note'"
-      >
-        <p class="note-page__intro">
-          {{
-            isNew
-              ? "Write a private note, encrypted locally with your keys before it leaves this device."
-              : "Stored securely with end-to-end encryption on your relays."
-          }}
-        </p>
-      </PageHeader>
+      <PageHeader :title="isNew ? 'Create Note' : form.title || 'Untitled Note'" />
 
       <AppAlertBanner v-if="error" :message="error" />
 
@@ -287,12 +276,6 @@ onMounted(() => {
   max-width: var(--app-content-max);
   margin: 0 auto;
   padding: 24px var(--app-gutter);
-}
-.note-page__intro {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--app-muted);
 }
 .note-visually-hidden {
   position: absolute;

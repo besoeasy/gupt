@@ -261,17 +261,8 @@ onMounted(() => {
   <main class="vault-page">
     <div class="vault-page__inner">
       <PageHeader
-        :eyebrow="isNew ? 'New credential' : 'Encrypted password'"
         :title="isNew ? 'Add password' : form.title || primaryHostname || 'Password entry'"
-      >
-        <p class="vault-page__lede">
-          {{
-            isNew
-              ? "Save your logins and two-step verification codes. Everything is encrypted, so only you can read it."
-              : "Your passwords and verification codes stay encrypted. Only you can read them."
-          }}
-        </p>
-      </PageHeader>
+      />
 
       <AppAlertBanner v-if="error" :message="error" />
 
@@ -348,12 +339,6 @@ onMounted(() => {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-.vault-page__lede {
-  margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
-  color: var(--app-muted);
 }
 .vault-sr {
   position: absolute;

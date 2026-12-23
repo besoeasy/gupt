@@ -204,17 +204,8 @@ onMounted(() => {
   <main class="bookmark-page">
     <div class="bookmark-page__inner">
       <PageHeader
-        :eyebrow="isNew ? 'New bookmark' : 'Encrypted bookmark'"
         :title="isNew ? 'Add bookmark' : form.title || currentHostname || 'Bookmark details'"
-      >
-        <p class="bookmark-page__lede">
-          {{
-            isNew
-              ? "Save an encrypted web bookmark directly to your chosen relays."
-              : "Stored securely with end-to-end encryption. Only your keys can decrypt this bookmark."
-          }}
-        </p>
-      </PageHeader>
+      />
 
       <AppAlertBanner v-if="error" :message="error" />
 
@@ -418,13 +409,6 @@ onMounted(() => {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.bookmark-page__lede {
-  margin: 0;
-  font-size: var(--app-text-meta);
-  line-height: 1.6;
-  color: var(--app-muted);
 }
 
 .bookmark-loading {
