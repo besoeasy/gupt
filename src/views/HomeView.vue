@@ -3,9 +3,11 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import {
   ArrowUpRight,
+  Bookmark,
   ChevronRight,
   CircleCheckBig,
   FileText,
+  KeyRound,
   MessageCircle,
   Moon,
   Plus,
@@ -17,7 +19,7 @@ import { HOME_NAV_GROUPS } from "@/config/navigation";
 import { useCommandPalette } from "@/composables/useCommandPalette";
 import { useConversations } from "@/composables/useConversations";
 import { pubkeyName } from "@/lib/crypto";
-import { getBookmarksCached } from "@/lib/bookmarks";
+import { bookmarkHostname, getBookmarksCached } from "@/lib/bookmarks";
 import {
   getCachedMonthlyStatsSync,
   getMonthlyStats,
@@ -102,6 +104,8 @@ const todayLabel = computed(() =>
 // Cached vault counts and items for row meta and the Attention & Recent strip.
 const noteItems = ref([]);
 const taskItems = ref([]);
+const bookmarkItems = ref([]);
+const passwordItems = ref([]);
 const itemCounts = ref({
   notes: 0,
   passwords: 0,
@@ -126,6 +130,16 @@ async function loadCounts() {
   if (!alive || token !== loadToken) return;
   taskItems.value = tasks?.items || [];
   noteItems.value = notes?.items || [];
+  bookmarkItems.value = bookmarks?.items || [];
+  passwordItems.value = (passwords?.items || []).map((p) => ({
+    id: p.id,
+    title: p.title,
+    username: p.username,
+    email: p.email,
+    uris: p.uris,
+    updatedAt: p.updatedAt,
+    createdAt: p.createdAt,
+  }));
   itemCounts.value = {
     notes: notes?.items?.length || 0,
     passwords: passwords?.items?.length || 0,
@@ -170,10 +184,13 @@ const deskIcons = {
   chat: MessageCircle,
   note: FileText,
   task: CircleCheckBig,
+  bookmark: Bookmark,
+  password: KeyRound,
 };
 
-// Priority queue + recent work: unread chats & due tasks surface first,
-// then recently updated chats/notes/tasks (sorted *before* slicing).
+// Most recent work across every local vault type. Attention stays visible as
+// row badges and the header summary, while recency decides the order so notes,
+// bookmarks, passwords and tasks are not crowded out by chat activity.
 const deskItems = computed(() => {
   const now = nowTick.value;
   const rows = [];
@@ -190,7 +207,6 @@ const deskItems = computed(() => {
       subtitle: unread > 0 ? `${unread} unread message${unread === 1 ? "" : "s"}` : c.isGroup ? "Group chat" : "Direct message",
       badge: unread > 0 ? `${unread} unread` : "Chat",
       badgeTone: unread > 0 ? "primary" : "",
-      priority: unread > 0 ? 0 : 2,
       ts,
       to: c.isGroup ? `/chat/group:${c.roomId}` : `/chat/dm:${c.roomId}`,
       accent: "var(--app-primary)",
@@ -198,21 +214,26 @@ const deskItems = computed(() => {
   }
 
   for (const t of taskItems.value) {
-    if (!t?.id || t.done) continue;
+    if (!t?.id) continue;
     const bucket = taskBucket(t, now);
     const due = formatTaskDue(t, now);
-    const updatedTs = Number(t.updatedAt) || 0;
-    const isUrgent = bucket === "overdue" || bucket === "today";
-    if (!isUrgent && !updatedTs) continue;
+    const ts = Number(t.updatedAt || t.createdAt) || 0;
+    if (!ts) continue;
+    const isUrgent = !t.done && (bucket === "overdue" || bucket === "today");
     rows.push({
       key: `task:${t.id}`,
       type: "task",
       title: t.title || "Task",
-      subtitle: isUrgent ? `Task · ${due.text}` : due.text ? `Task · due ${due.text}` : "Open task",
-      badge: isUrgent ? due.text : "Task",
+      subtitle: t.done
+        ? "Completed task"
+        : isUrgent
+          ? `Task · ${due.text}`
+          : due.text
+            ? `Task · due ${due.text}`
+            : "Open task",
+      badge: t.done ? "Done" : isUrgent ? due.text : "Task",
       badgeTone: isUrgent ? "warn" : "",
-      priority: bucket === "overdue" ? 0 : bucket === "today" ? 1 : 2,
-      ts: isUrgent ? Number(t.dueAt) || updatedTs : updatedTs,
+      ts,
       to: `/tasks/${t.id}`,
       accent: "var(--app-success)",
     });
@@ -220,7 +241,7 @@ const deskItems = computed(() => {
 
   for (const n of noteItems.value) {
     if (!n?.id) continue;
-    const ts = Number(n.updatedAt) || 0;
+    const ts = Number(n.updatedAt || n.createdAt) || 0;
     if (!ts) continue;
     rows.push({
       key: `note:${n.id}`,
@@ -229,15 +250,50 @@ const deskItems = computed(() => {
       subtitle: n.tags?.length ? `Note · #${n.tags[0]}` : "Encrypted note",
       badge: "Note",
       badgeTone: "",
-      priority: 2,
       ts,
       to: `/notes/${n.id}`,
       accent: "var(--app-warning)",
     });
   }
 
+  for (const b of bookmarkItems.value) {
+    if (!b?.id) continue;
+    const ts = Number(b.updatedAt || b.createdAt) || 0;
+    if (!ts) continue;
+    const host = bookmarkHostname(b.url);
+    rows.push({
+      key: `bookmark:${b.id}`,
+      type: "bookmark",
+      title: b.title || host || "Bookmark",
+      subtitle: b.tags?.length ? `Bookmark · #${b.tags[0]}` : host ? `Bookmark · ${host}` : "Saved link",
+      badge: "Bookmark",
+      badgeTone: "",
+      ts,
+      to: `/bookmarks/${b.id}`,
+      accent: "var(--app-accent-heart)",
+    });
+  }
+
+  for (const p of passwordItems.value) {
+    if (!p?.id) continue;
+    const ts = Number(p.updatedAt || p.createdAt) || 0;
+    if (!ts) continue;
+    const detail = p.username || p.email || bookmarkHostname(p.uris?.[0]);
+    rows.push({
+      key: `password:${p.id}`,
+      type: "password",
+      title: p.title || "Password",
+      subtitle: detail ? `Password · ${detail}` : "Vault entry",
+      badge: "Password",
+      badgeTone: "",
+      ts,
+      to: `/passwords/${p.id}`,
+      accent: "var(--app-warning-strong)",
+    });
+  }
+
   return rows
-    .sort((a, b) => a.priority - b.priority || b.ts - a.ts)
+    .sort((a, b) => b.ts - a.ts)
     .slice(0, 5)
     .map((item) => ({
       ...item,
