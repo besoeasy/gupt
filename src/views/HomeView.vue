@@ -10,7 +10,6 @@ import {
   KeyRound,
   MessageCircle,
   Moon,
-  Plus,
   Search,
   Sun,
 } from "@/icons";
@@ -173,12 +172,6 @@ function rowMetaFor(name) {
   }
   return null;
 }
-
-const quickActions = [
-  { label: "Chat", to: "/chat/new", accent: "var(--app-primary)" },
-  { label: "Note", to: "/notes/new", accent: "var(--app-warning)" },
-  { label: "Task", to: "/tasks/new", accent: "var(--app-success)" },
-];
 
 const deskIcons = {
   chat: MessageCircle,
@@ -422,8 +415,8 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <!-- Command bar + one-tap quick create -->
-      <section class="home-command" aria-label="Search and quick actions">
+      <!-- Command bar -->
+      <section class="home-command" aria-label="Search">
         <button
           type="button"
           class="home-jump"
@@ -434,19 +427,6 @@ onUnmounted(() => {
           <span class="home-jump__text">Jump to a page, action, chat, note or task…</span>
           <kbd class="home-jump__kbd">{{ palette.shortcutLabel }}</kbd>
         </button>
-
-        <div class="home-quick" role="group" aria-label="Create new">
-          <RouterLink
-            v-for="action in quickActions"
-            :key="action.to"
-            :to="action.to"
-            class="home-quick__btn"
-            :style="{ '--accent': action.accent }"
-          >
-            <Plus class="home-quick__icon" :stroke-width="2.1" aria-hidden="true" />
-            <span>{{ action.label }}</span>
-          </RouterLink>
-        </div>
       </section>
 
       <!-- Attention & recent activity -->
@@ -733,27 +713,17 @@ onUnmounted(() => {
   outline-offset: 2px;
 }
 
-/* Command bar + quick actions */
+/* Command bar */
 .home-command {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   margin-top: var(--app-space-4);
   animation: ledger-rise 400ms var(--app-ease-emphasized) 40ms both;
-}
-
-@media (min-width: 48rem) {
-  .home-command {
-    flex-direction: row;
-    align-items: center;
-  }
 }
 
 .home-jump {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1;
+  width: 100%;
   min-width: 0;
   height: 42px;
   padding: 0 12px;
@@ -807,51 +777,6 @@ onUnmounted(() => {
   .home-jump__kbd {
     display: none;
   }
-}
-
-.home-quick {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-@media (min-width: 48rem) {
-  .home-quick {
-    display: flex;
-    flex-shrink: 0;
-  }
-}
-
-.home-quick__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 42px;
-  padding: 0 13px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-bg-soft);
-  color: var(--app-text);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-spring);
-}
-
-.home-quick__btn:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
-}
-
-.home-quick__icon {
-  width: 14px;
-  height: 14px;
-  color: var(--accent, var(--app-primary));
 }
 
 /* Shared section heading */
@@ -1070,8 +995,7 @@ onUnmounted(() => {
 @media (hover: hover) {
   .home-sync-pill:hover,
   .home-icon-btn:hover,
-  .home-jump:hover,
-  .home-quick__btn:hover {
+  .home-jump:hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
     background: var(--app-surface-raised);
@@ -1083,10 +1007,6 @@ onUnmounted(() => {
 
   .home-jump:hover .home-jump__icon {
     color: var(--app-text);
-  }
-
-  .home-quick__btn:hover {
-    transform: translateY(-1px);
   }
 
   .home-desk-row:hover,
@@ -1205,7 +1125,6 @@ onUnmounted(() => {
   .home-icon-btn__svg,
   .home-jump,
   .home-jump__icon,
-  .home-quick__btn,
   .home-desk-row,
   .home-desk-row__chev,
   .home-nav-row,
