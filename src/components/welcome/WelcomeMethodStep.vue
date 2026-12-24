@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref } from "vue";
 import {
+  Eye,
+  EyeOff,
   FingerprintPattern,
   FolderOpen,
   KeyRound,
@@ -28,6 +30,9 @@ const emit = defineEmits(["update:method", "update:secret", "update:allowShort",
 const fileInput = ref(null);
 const hashing = ref(false);
 const fileError = ref("");
+// Keep the phrase readable by default so spacing and case can be checked —
+// a typo derives a different key. Masking is opt-in for crowded rooms.
+const secretMasked = ref(false);
 
 const secretModel = computed({
   get: () => props.secret,
@@ -119,17 +124,47 @@ function clearFile() {
         Your secret
         <span class="method-step__label-hint">— any text you can reproduce</span>
       </label>
-      <textarea
-        id="welcome-secret"
-        v-model="secretModel"
-        rows="5"
-        spellcheck="false"
-        autocapitalize="off"
-        autocomplete="off"
-        placeholder="e.g. a sentence only you would write…"
-        class="method-step__input method-step__input--area"
-        :class="{ 'method-step__input--weak': secretWeak }"
-      />
+      <div class="method-step__field">
+        <textarea
+          id="welcome-secret"
+          v-model="secretModel"
+          rows="5"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          :placeholder="secretMasked ? '' : 'e.g. a sentence only you would write…'"
+          class="method-step__input method-step__input--area"
+          :class="{
+            'method-step__input--weak': secretWeak,
+            'method-step__input--masked': secretMasked,
+          }"
+        />
+        <button
+          type="button"
+          class="method-step__reveal"
+          :title="secretMasked ? 'Show secret' : 'Hide secret'"
+          :aria-label="secretMasked ? 'Show secret' : 'Hide secret'"
+          aria-controls="welcome-secret"
+          @click="secretMasked = !secretMasked"
+        >
+          <Transition name="method-step-eye" mode="out-in">
+            <Eye
+              v-if="secretMasked"
+              key="show"
+              class="method-step__reveal-icon"
+              :stroke-width="1.9"
+              aria-hidden="true"
+            />
+            <EyeOff
+              v-else
+              key="hide"
+              class="method-step__reveal-icon"
+              :stroke-width="1.9"
+              aria-hidden="true"
+            />
+          </Transition>
+        </button>
+      </div>
 
       <div class="method-step__meta">
         <span>Spacing and case matter.</span>
@@ -288,6 +323,10 @@ function clearFile() {
   color: var(--app-muted-2);
 }
 
+.method-step__field {
+  position: relative;
+}
+
 .method-step__input {
   width: 100%;
   min-height: 44px;
@@ -307,9 +346,16 @@ function clearFile() {
 
 .method-step__input--area {
   min-height: 132px;
+  padding-inline-end: 46px;
   resize: vertical;
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+/* Non-standard, but no standard CSS masks a textarea, and swapping in an
+   <input type="password"> would strip line breaks from the phrase. */
+.method-step__input--masked {
+  -webkit-text-security: disc;
 }
 
 .method-step__input::placeholder {
@@ -325,6 +371,57 @@ function clearFile() {
 
 .method-step__input--weak:not(:focus) {
   border-color: color-mix(in oklab, var(--app-warning) 38%, var(--app-border));
+}
+
+.method-step__reveal {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: color-mix(in oklab, var(--app-surface) 88%, transparent);
+  color: var(--app-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.method-step__reveal:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.method-step__reveal:focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--app-border-strong);
+  box-shadow: var(--app-focus-ring);
+}
+
+.method-step__reveal-icon {
+  width: 13px;
+  height: 13px;
+  transition: transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.method-step-eye-enter-active,
+.method-step-eye-leave-active {
+  transition:
+    opacity var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.method-step-eye-enter-from,
+.method-step-eye-leave-to {
+  opacity: 0;
+  transform: scale(0.72) rotate(-18deg);
 }
 
 .method-step__meta {
@@ -538,26 +635,55 @@ function clearFile() {
   .method-step__link:hover {
     color: var(--app-muted);
   }
+
+  .method-step__reveal:hover {
+    border-color: var(--app-border-strong);
+    background: var(--app-surface);
+    color: var(--app-text);
+  }
+
+  .method-step__reveal:hover .method-step__reveal-icon {
+    transform: scale(1.06);
+  }
 }
 
 @media (pointer: coarse) {
   .method-step__link {
     min-height: var(--app-touch-h);
   }
+
+  .method-step__input--area {
+    padding-inline-end: 56px;
+  }
+
+  .method-step__reveal {
+    top: 4px;
+    right: 4px;
+    width: var(--app-touch-h);
+    height: var(--app-touch-h);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .method-step__panel,
   .method-step-fade-enter-active,
-  .method-step-fade-leave-active {
+  .method-step-fade-leave-active,
+  .method-step-eye-enter-active,
+  .method-step-eye-leave-active {
     animation: none;
     transition: none;
   }
 
   .method-step__tab,
   .method-step__input,
-  .method-step__pick {
+  .method-step__pick,
+  .method-step__reveal,
+  .method-step__reveal-icon {
     transition: none;
+  }
+
+  .method-step__reveal:active {
+    transform: none;
   }
 }
 </style>
