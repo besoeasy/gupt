@@ -64,10 +64,9 @@ const syncStatusLabel = computed(() => {
   return "Synced";
 });
 
-const syncPillText = computed(() => {
-  if (!rabtaSync.totalServers) return syncStatusLabel.value;
-  return `${syncStatusLabel.value} ${rabtaSync.onlineServers}/${rabtaSync.totalServers}`;
-});
+const syncCount = computed(() =>
+  rabtaSync.totalServers ? `${rabtaSync.onlineServers}/${rabtaSync.totalServers}` : "",
+);
 
 const syncTelemetry = computed(() =>
   rabtaSync.repair?.singleRelay
@@ -87,10 +86,9 @@ const displayName = computed(
   () => identity.profileName?.trim() || pubkeyName(identity.pubkeyHex),
 );
 
-const greeting = computed(() => {
+const greetingPrefix = computed(() => {
   const hour = new Date(nowTick.value).getHours();
-  const part = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  return `${part}, ${displayName.value}`;
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 });
 
 const todayLabel = computed(() =>
@@ -416,30 +414,36 @@ onUnmounted(() => {
 <template>
   <main class="home-view">
     <div class="home-view__inner">
-      <!-- Slim header: greeting, live sync pill, theme toggle, avatar -->
+      <!-- Slim header: greeting, live sync status, theme toggle -->
       <header class="home-head">
         <div class="home-head__text">
           <p class="home-head__eyebrow">{{ todayLabel }}</p>
-          <h1 class="home-head__title">{{ greeting }}</h1>
+          <h1 class="home-head__title">
+            <span class="home-head__greet">{{ greetingPrefix }},</span>
+            <span class="home-head__name">{{ displayName }}</span>
+          </h1>
         </div>
 
-        <div class="home-head__controls">
+        <div class="home-head__cluster">
           <RouterLink
             to="/rabta-sync"
-            class="home-sync-pill"
+            class="home-sync-link"
             :title="syncTitle"
             :aria-label="`Rabta Sync: ${syncTitle}`"
           >
             <span
-              class="home-sync-pill__dot"
+              class="home-sync-dot"
               :class="[
-                `home-sync-pill__dot--${syncState}`,
-                { 'home-sync-pill__dot--live': rabtaSync.isSyncing },
+                `home-sync-dot--${syncState}`,
+                { 'home-sync-dot--live': rabtaSync.isSyncing },
               ]"
               aria-hidden="true"
             />
-            <span class="home-sync-pill__text">{{ syncPillText }}</span>
+            <span class="home-sync-word">{{ syncStatusLabel }}</span>
+            <span v-if="syncCount" class="home-sync-count">{{ syncCount }}</span>
           </RouterLink>
+
+          <span class="home-head__rule" aria-hidden="true" />
 
           <button
             type="button"
@@ -455,7 +459,6 @@ onUnmounted(() => {
               aria-hidden="true"
             />
           </button>
-
         </div>
       </header>
 
@@ -666,12 +669,12 @@ onUnmounted(() => {
   padding: var(--app-space-5) var(--app-gutter) 0;
 }
 
-/* Header */
+/* Header — quiet ledger: one control cluster, name-led greeting */
 .home-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--app-space-4);
+  gap: var(--app-space-5);
   padding-bottom: var(--app-space-4);
   border-bottom: 1px solid var(--app-border);
   animation: ledger-rise 380ms var(--app-ease-emphasized) both;
@@ -682,123 +685,174 @@ onUnmounted(() => {
 }
 
 .home-head__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 550;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--app-muted-2);
 }
 
+.home-head__eyebrow::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--app-border-strong);
+}
+
 .home-head__title {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: clamp(1.35rem, 3.2vw, 1.7rem);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: var(--app-text);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
-.home-head__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+.home-head__greet {
+  font-weight: 440;
+  color: var(--app-text-soft);
 }
 
-.home-sync-pill {
-  display: inline-flex;
+.home-head__name {
+  font-weight: 640;
+  color: var(--app-text);
+}
+
+.home-head__cluster {
+  display: flex;
   align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 11px;
+  gap: 2px;
+  flex-shrink: 0;
+  height: 44px;
+  padding: 4px;
   border: 1px solid var(--app-border);
-  border-radius: 999px;
-  background: var(--app-bg-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--app-muted);
-  text-decoration: none;
-  white-space: nowrap;
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--app-text) 4%, transparent);
   transition:
     border-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard),
     background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.home-sync-pill:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
+.home-head__rule {
+  width: 1px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0 2px;
+  background: var(--app-border);
 }
 
-.home-sync-pill__dot {
+.home-sync-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 9px 0 8px;
+  border-radius: var(--app-radius-sm);
+  text-decoration: none;
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-sync-link:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.home-sync-dot {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
   flex-shrink: 0;
-  transition: background-color var(--app-dur-base) var(--app-ease-standard);
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in oklab, currentColor 14%, transparent);
+  color: var(--app-muted-2);
+  transition: color var(--app-dur-base) var(--app-ease-standard);
 }
 
-.home-sync-pill__dot--success {
-  background: var(--app-success);
+.home-sync-dot--success {
+  color: var(--app-success);
 }
 
-.home-sync-pill__dot--warning {
-  background: var(--app-warning);
+.home-sync-dot--warning {
+  color: var(--app-warning);
 }
 
-.home-sync-pill__dot--danger {
-  background: var(--app-danger);
+.home-sync-dot--danger {
+  color: var(--app-danger);
 }
 
-.home-sync-pill__dot--muted {
-  background: var(--app-muted-2);
+.home-sync-dot--muted {
+  color: var(--app-muted-2);
 }
 
-.home-sync-pill__dot--live {
+.home-sync-dot--live {
   animation: ledger-dot-pulse 1.2s ease-out infinite;
 }
 
-@media (max-width: 34rem) {
-  .home-sync-pill__text {
-    display: none;
-  }
+.home-sync-word {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--app-text-soft);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
 
-  .home-sync-pill {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
+.home-sync-count {
+  padding: 3px 5px;
+  border: 1px solid var(--app-border);
+  border-radius: 5px;
+  background: var(--app-bg-soft);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--app-muted);
+  white-space: nowrap;
 }
 
 .home-icon-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-sm);
   background: transparent;
   color: var(--app-muted);
   cursor: pointer;
   transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
     color var(--app-dur-fast) var(--app-ease-standard),
     background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .home-icon-btn__svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   transition: transform var(--app-dur-base) var(--app-ease-spring);
 }
 
 .home-icon-btn:focus-visible {
   outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+@media (max-width: 34rem) {
+  .home-head {
+    gap: var(--app-space-3);
+  }
+
+  .home-sync-word {
+    display: none;
+  }
+
+  .home-sync-link {
+    padding-inline: 7px;
+  }
 }
 
 /* Command bar */
@@ -1216,8 +1270,16 @@ onUnmounted(() => {
 
 /* Hover states guarded for pointer devices */
 @media (hover: hover) {
-  .home-sync-pill:hover,
-  .home-icon-btn:hover,
+  .home-sync-link:hover,
+  .home-icon-btn:hover {
+    background: var(--app-surface-soft);
+    color: var(--app-text);
+  }
+
+  .home-sync-link:hover .home-sync-word {
+    color: var(--app-text);
+  }
+
   .home-jump:hover,
   .home-create:hover {
     border-color: var(--app-border-strong);
@@ -1346,14 +1408,32 @@ onUnmounted(() => {
 }
 
 @media (pointer: coarse) {
-  .home-sync-pill {
-    min-width: var(--app-touch-h);
+  .home-head__cluster {
+    height: 46px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .home-head__rule {
+    height: 18px;
+    margin: 0;
+  }
+
+  .home-sync-link {
     height: var(--app-touch-h);
+    padding-inline: 10px 8px;
+    border-radius: 0;
   }
 
   .home-icon-btn {
     width: var(--app-touch-h);
     height: var(--app-touch-h);
+    border-radius: 0;
+  }
+
+  .home-sync-link:focus-visible,
+  .home-icon-btn:focus-visible {
+    outline-offset: -3px;
   }
 
   .home-desk-row,
@@ -1373,8 +1453,10 @@ onUnmounted(() => {
     animation: none;
   }
 
-  .home-sync-pill,
-  .home-sync-pill__dot,
+  .home-head__cluster,
+  .home-sync-link,
+  .home-sync-dot,
+  .home-sync-word,
   .home-icon-btn,
   .home-icon-btn__svg,
   .home-jump,
@@ -1403,7 +1485,7 @@ onUnmounted(() => {
     transform: none;
   }
 
-  .home-sync-pill__dot--live {
+  .home-sync-dot--live {
     animation: none;
   }
 }
