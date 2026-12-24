@@ -10,6 +10,7 @@ import {
   KeyRound,
   MessageCircle,
   Moon,
+  Plus,
   Search,
   Sun,
 } from "@/icons";
@@ -173,6 +174,12 @@ function rowMetaFor(name) {
   return null;
 }
 
+const quickActions = [
+  { label: "New chat", to: "/chat/new", icon: MessageCircle, accent: "var(--app-primary)" },
+  { label: "New note", to: "/notes/new", icon: FileText, accent: "var(--app-warning)" },
+  { label: "New task", to: "/tasks/new", icon: CircleCheckBig, accent: "var(--app-success)" },
+];
+
 const deskIcons = {
   chat: MessageCircle,
   note: FileText,
@@ -197,8 +204,8 @@ const deskItems = computed(() => {
       key: `chat:${c.roomId}`,
       type: "chat",
       title: c.displayName,
-      subtitle: unread > 0 ? `${unread} unread message${unread === 1 ? "" : "s"}` : c.isGroup ? "Group chat" : "Direct message",
-      badge: unread > 0 ? `${unread} unread` : "Chat",
+      subtitle: c.isGroup ? "Group chat" : "Direct message",
+      badge: unread > 0 ? `${unread} unread` : "",
       badgeTone: unread > 0 ? "primary" : "",
       ts,
       to: c.isGroup ? `/chat/group:${c.roomId}` : `/chat/dm:${c.roomId}`,
@@ -220,11 +227,11 @@ const deskItems = computed(() => {
       subtitle: t.done
         ? "Completed task"
         : isUrgent
-          ? `Task · ${due.text}`
+          ? "Open task"
           : due.text
             ? `Task · due ${due.text}`
             : "Open task",
-      badge: t.done ? "Done" : isUrgent ? due.text : "Task",
+      badge: isUrgent ? due.text : "",
       badgeTone: isUrgent ? "warn" : "",
       ts,
       to: `/tasks/${t.id}`,
@@ -241,7 +248,7 @@ const deskItems = computed(() => {
       type: "note",
       title: n.title || "Note",
       subtitle: n.tags?.length ? `Note · #${n.tags[0]}` : "Encrypted note",
-      badge: "Note",
+      badge: "",
       badgeTone: "",
       ts,
       to: `/notes/${n.id}`,
@@ -259,7 +266,7 @@ const deskItems = computed(() => {
       type: "bookmark",
       title: b.title || host || "Bookmark",
       subtitle: b.tags?.length ? `Bookmark · #${b.tags[0]}` : host ? `Bookmark · ${host}` : "Saved link",
-      badge: "Bookmark",
+      badge: "",
       badgeTone: "",
       ts,
       to: `/bookmarks/${b.id}`,
@@ -277,7 +284,7 @@ const deskItems = computed(() => {
       type: "password",
       title: p.title || "Password",
       subtitle: detail ? `Password · ${detail}` : "Vault entry",
-      badge: "Password",
+      badge: "",
       badgeTone: "",
       ts,
       to: `/passwords/${p.id}`,
@@ -340,6 +347,32 @@ function rowDelay(groupIndex, itemIndex) {
   return `${(groupIndex * 4 + itemIndex) * 28 + 80}ms`;
 }
 
+const createOpen = ref(false);
+const createTrigger = ref(null);
+const createMenu = ref(null);
+
+function toggleCreate() {
+  createOpen.value = !createOpen.value;
+}
+
+function closeCreate({ restoreFocus = false } = {}) {
+  if (!createOpen.value) return;
+  createOpen.value = false;
+  if (restoreFocus) createTrigger.value?.focus();
+}
+
+function onDocumentPointerDown(event) {
+  if (!createOpen.value) return;
+  const target = event.target;
+  if (createMenu.value?.contains(target) || createTrigger.value?.contains(target)) return;
+  closeCreate();
+}
+
+function onDocumentKeydown(event) {
+  if (event.key !== "Escape" || !createOpen.value) return;
+  closeCreate({ restoreFocus: true });
+}
+
 function onVisibilityChange() {
   if (document.hidden) return;
   nowTick.value = Date.now();
@@ -353,10 +386,19 @@ watch(
   },
 );
 
+watch(
+  () => palette.isOpen.value,
+  (open) => {
+    if (open) closeCreate();
+  },
+);
+
 onMounted(() => {
   void loadCounts();
   loadFundingStats();
   document.addEventListener("visibilitychange", onVisibilityChange);
+  document.addEventListener("pointerdown", onDocumentPointerDown);
+  document.addEventListener("keydown", onDocumentKeydown);
   clockTimer = window.setInterval(() => {
     nowTick.value = Date.now();
   }, 60_000);
@@ -365,6 +407,8 @@ onMounted(() => {
 onUnmounted(() => {
   alive = false;
   document.removeEventListener("visibilitychange", onVisibilityChange);
+  document.removeEventListener("pointerdown", onDocumentPointerDown);
+  document.removeEventListener("keydown", onDocumentKeydown);
   if (clockTimer) clearInterval(clockTimer);
 });
 </script>
@@ -420,13 +464,56 @@ onUnmounted(() => {
         <button
           type="button"
           class="home-jump"
-          :aria-label="`Open command palette (${palette.shortcutLabel})`"
+          aria-haspopup="dialog"
+          :aria-expanded="palette.isOpen.value"
+          :aria-label="`Search, jump, or create (${palette.shortcutLabel})`"
+          :title="`Search, jump, or create (${palette.shortcutLabel})`"
           @click="palette.open($event.currentTarget)"
         >
           <Search class="home-jump__icon" :stroke-width="2" aria-hidden="true" />
-          <span class="home-jump__text">Jump to a page, action, chat, note or task…</span>
+          <span class="home-jump__text">Search, jump, or create…</span>
+          <ChevronRight class="home-jump__go" :stroke-width="2" aria-hidden="true" />
           <kbd class="home-jump__kbd">{{ palette.shortcutLabel }}</kbd>
         </button>
+
+        <button
+          ref="createTrigger"
+          type="button"
+          class="home-create"
+          aria-label="Create new"
+          :aria-expanded="createOpen"
+          aria-controls="home-create-menu"
+          @click="toggleCreate"
+        >
+          <Plus class="home-create__icon" :stroke-width="2.1" aria-hidden="true" />
+        </button>
+
+        <Transition name="home-create-menu">
+          <nav
+            v-if="createOpen"
+            id="home-create-menu"
+            ref="createMenu"
+            class="home-create__menu"
+            aria-label="Create new"
+          >
+            <RouterLink
+              v-for="action in quickActions"
+              :key="action.to"
+              :to="action.to"
+              class="home-create__item"
+              :style="{ '--accent': action.accent }"
+              @click="closeCreate()"
+            >
+              <component
+                :is="action.icon"
+                class="home-create__item-icon"
+                :stroke-width="1.8"
+                aria-hidden="true"
+              />
+              <span>{{ action.label }}</span>
+            </RouterLink>
+          </nav>
+        </Transition>
       </section>
 
       <!-- Attention & recent activity -->
@@ -463,6 +550,7 @@ onUnmounted(() => {
             </span>
             <span class="home-desk-row__side">
               <span
+                v-if="item.badge"
                 class="home-pill"
                 :class="item.badgeTone && `home-pill--${item.badgeTone}`"
               >
@@ -715,6 +803,7 @@ onUnmounted(() => {
 
 /* Command bar */
 .home-command {
+  position: relative;
   margin-top: var(--app-space-4);
   animation: ledger-rise 400ms var(--app-ease-emphasized) 40ms both;
 }
@@ -737,7 +826,12 @@ onUnmounted(() => {
   transition:
     border-color var(--app-dur-fast) var(--app-ease-standard),
     background-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-jump:active {
+  transform: translateY(1px);
 }
 
 .home-jump:focus-visible {
@@ -761,6 +855,17 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
+.home-jump__go {
+  display: none;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--app-muted-2);
+  transition:
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
 .home-jump__kbd {
   flex-shrink: 0;
   padding: 3px 6px;
@@ -773,9 +878,123 @@ onUnmounted(() => {
   color: var(--app-muted-2);
 }
 
-@media (hover: none) {
+.home-create {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--app-touch-h);
+  height: var(--app-touch-h);
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  color: var(--app-text-soft);
+  cursor: pointer;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-create:active {
+  transform: scale(0.96);
+}
+
+.home-create:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.home-create__icon {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--app-dur-base) var(--app-ease-spring);
+}
+
+.home-create__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  width: min(200px, 100%);
+  padding: 5px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+  transform-origin: top right;
+}
+
+.home-create__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--app-touch-h);
+  padding: 0 10px;
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-create__item:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+
+.home-create__item-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--accent, var(--app-muted));
+}
+
+.home-create-menu-enter-active,
+.home-create-menu-leave-active {
+  transition:
+    opacity var(--app-dur-fast) var(--app-ease-standard),
+    transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.home-create-menu-enter-from,
+.home-create-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .home-command {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .home-jump {
+    flex: 1;
+    width: auto;
+    height: var(--app-touch-h);
+  }
+
   .home-jump__kbd {
     display: none;
+  }
+
+  .home-jump__go {
+    display: inline-flex;
+  }
+
+  .home-create {
+    display: inline-flex;
+  }
+
+  .home-create__menu {
+    display: flex;
   }
 }
 
@@ -903,8 +1122,12 @@ onUnmounted(() => {
 }
 
 @media (max-width: 34rem) {
-  .home-desk-row__age {
-    display: none;
+  .home-desk-row {
+    gap: 10px;
+  }
+
+  .home-desk-row__side {
+    gap: 6px;
   }
 }
 
@@ -995,7 +1218,8 @@ onUnmounted(() => {
 @media (hover: hover) {
   .home-sync-pill:hover,
   .home-icon-btn:hover,
-  .home-jump:hover {
+  .home-jump:hover,
+  .home-create:hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
     background: var(--app-surface-raised);
@@ -1005,8 +1229,21 @@ onUnmounted(() => {
     transform: rotate(-12deg);
   }
 
-  .home-jump:hover .home-jump__icon {
+  .home-jump:hover .home-jump__icon,
+  .home-jump:hover .home-jump__go {
     color: var(--app-text);
+  }
+
+  .home-jump:hover .home-jump__go {
+    transform: translateX(2px);
+  }
+
+  .home-create:hover .home-create__icon {
+    transform: rotate(90deg);
+  }
+
+  .home-create__item:hover {
+    background: var(--app-surface-soft);
   }
 
   .home-desk-row:hover,
@@ -1108,6 +1345,23 @@ onUnmounted(() => {
   }
 }
 
+@media (pointer: coarse) {
+  .home-sync-pill {
+    min-width: var(--app-touch-h);
+    height: var(--app-touch-h);
+  }
+
+  .home-icon-btn {
+    width: var(--app-touch-h);
+    height: var(--app-touch-h);
+  }
+
+  .home-desk-row,
+  .home-nav-row {
+    min-height: var(--app-touch-h);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-view,
   .home-head,
@@ -1125,6 +1379,12 @@ onUnmounted(() => {
   .home-icon-btn__svg,
   .home-jump,
   .home-jump__icon,
+  .home-jump__go,
+  .home-create,
+  .home-create__icon,
+  .home-create__item,
+  .home-create-menu-enter-active,
+  .home-create-menu-leave-active,
   .home-desk-row,
   .home-desk-row__chev,
   .home-nav-row,
@@ -1134,6 +1394,13 @@ onUnmounted(() => {
   .home-gh-link__cta,
   .home-gh-link__ext {
     transition: none;
+  }
+
+  .home-jump:active,
+  .home-create:active,
+  .home-jump:hover .home-jump__go,
+  .home-create:hover .home-create__icon {
+    transform: none;
   }
 
   .home-sync-pill__dot--live {
