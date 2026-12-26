@@ -80,11 +80,19 @@ export default defineConfig({
     drop: ["debugger"],
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          "vue-core": ["vue", "vue-router", "pinia"],
-          crypto: ["@noble/ciphers", "@noble/hashes", "@noble/curves"],
+        codeSplitting: {
+          groups: [
+            {
+              name: "vue-core",
+              test: /node_modules[\\/](?:vue|vue-router|pinia)(?:[\\/]|$)/,
+            },
+            {
+              name: "crypto",
+              test: /node_modules[\\/]@noble[\\/](?:ciphers|hashes|curves)(?:[\\/]|$)/,
+            },
+          ],
         },
       },
     },
