@@ -285,8 +285,10 @@ onUnmounted(() => sectionObserver?.disconnect());
     transition: transform var(--app-dur-slow) var(--app-ease-emphasized);
   }
 
-  .settings-gutter__item:hover {
-    color: var(--app-text);
+  @media (hover: hover) {
+    .settings-gutter__item:hover {
+      color: var(--app-text);
+    }
   }
 
   .settings-gutter__item:focus-visible {

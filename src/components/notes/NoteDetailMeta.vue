@@ -103,9 +103,11 @@ function formatDate(ts) {
   cursor: pointer;
   transition: color 140ms var(--app-ease-standard);
 }
-.note-link-button:hover {
-  color: var(--app-text);
-  text-decoration: underline;
+@media (hover: hover) {
+  .note-link-button:hover {
+    color: var(--app-text);
+    text-decoration: underline;
+  }
 }
 .note-meta {
   gap: 16px;

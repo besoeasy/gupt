@@ -66,10 +66,12 @@ defineProps({
     transform var(--app-dur-base) var(--app-ease-swift);
 }
 
-.primary-button__button:hover {
-  background-color: var(--app-primary-strong);
-  box-shadow: var(--app-glow-primary);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .primary-button__button:hover {
+    background-color: var(--app-primary-strong);
+    box-shadow: var(--app-glow-primary);
+    transform: translateY(-1px);
+  }
 }
 
 .primary-button__button:active {

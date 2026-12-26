@@ -160,8 +160,10 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
 .note-input::placeholder {
   color: var(--app-muted-2);
 }
-.note-input:hover {
-  border-color: var(--app-border-strong);
+@media (hover: hover) {
+  .note-input:hover {
+    border-color: var(--app-border-strong);
+  }
 }
 .note-input:focus-visible {
   outline: 2px solid transparent;
@@ -211,10 +213,12 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
     color 140ms var(--app-ease-standard),
     transform 140ms var(--app-ease-swift);
 }
-.note-button:hover {
-  border-color: var(--app-border-strong);
-  background: var(--app-surface-hover);
-  color: var(--app-text);
+@media (hover: hover) {
+  .note-button:hover {
+    border-color: var(--app-border-strong);
+    background: var(--app-surface-hover);
+    color: var(--app-text);
+  }
 }
 .note-button:active {
   transform: scale(0.97);
@@ -235,9 +239,11 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
-.note-button--primary:hover {
-  background: color-mix(in srgb, var(--app-text) 88%, var(--app-bg));
-  color: var(--app-bg);
+@media (hover: hover) {
+  .note-button--primary:hover {
+    background: color-mix(in srgb, var(--app-text) 88%, var(--app-bg));
+    color: var(--app-bg);
+  }
 }
 .note-button--secondary {
   background: transparent;
@@ -247,10 +253,12 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   background: color-mix(in srgb, var(--app-danger) 8%, transparent);
   color: var(--app-danger);
 }
-.note-button--danger:hover {
-  border-color: color-mix(in srgb, var(--app-danger) 50%, transparent);
-  background: color-mix(in srgb, var(--app-danger) 16%, transparent);
-  color: var(--app-danger);
+@media (hover: hover) {
+  .note-button--danger:hover {
+    border-color: color-mix(in srgb, var(--app-danger) 50%, transparent);
+    background: color-mix(in srgb, var(--app-danger) 16%, transparent);
+    color: var(--app-danger);
+  }
 }
 .note-icon {
   width: 14px;
@@ -300,8 +308,10 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   cursor: pointer;
   transition: color 140ms var(--app-ease-standard);
 }
-.note-tag__remove:hover {
-  color: var(--app-danger);
+@media (hover: hover) {
+  .note-tag__remove:hover {
+    color: var(--app-danger);
+  }
 }
 .note-tag-row {
   display: flex;
@@ -416,10 +426,12 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
     color var(--app-dur-fast) var(--app-ease-standard),
     transform var(--app-dur-fast) var(--app-ease-standard);
 }
-.note-button:hover {
-  border-color: var(--app-border-strong);
-  background: var(--app-surface-soft);
-  color: var(--app-text);
+@media (hover: hover) {
+  .note-button:hover {
+    border-color: var(--app-border-strong);
+    background: var(--app-surface-soft);
+    color: var(--app-text);
+  }
 }
 .note-button:active {
   transform: translateY(1px);
@@ -430,20 +442,24 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   box-shadow: none;
   color: var(--app-bg);
 }
-.note-button--primary:hover {
-  border-color: var(--app-text);
-  background: color-mix(in oklab, var(--app-text) 86%, transparent);
-  color: var(--app-bg);
+@media (hover: hover) {
+  .note-button--primary:hover {
+    border-color: var(--app-text);
+    background: color-mix(in oklab, var(--app-text) 86%, transparent);
+    color: var(--app-bg);
+  }
 }
 .note-button--danger {
   border-color: color-mix(in oklab, var(--app-danger) 30%, var(--app-border));
   background: transparent;
   color: var(--app-danger);
 }
-.note-button--danger:hover {
-  border-color: var(--app-danger);
-  background: var(--app-danger-soft);
-  color: var(--app-danger);
+@media (hover: hover) {
+  .note-button--danger:hover {
+    border-color: var(--app-danger);
+    background: var(--app-danger-soft);
+    color: var(--app-danger);
+  }
 }
 .note-icon {
   width: 12px;
