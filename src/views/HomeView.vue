@@ -14,20 +14,12 @@ import {
   Search,
   Sun,
 } from "@/icons";
-import FundingGoalBanner from "@/components/FundingGoalBanner.vue";
+import DonationSupportCard from "@/components/DonationSupportCard.vue";
 import { HOME_NAV_GROUPS } from "@/config/navigation";
 import { useCommandPalette } from "@/composables/useCommandPalette";
 import { useConversations } from "@/composables/useConversations";
 import { pubkeyName } from "@/lib/crypto";
 import { bookmarkHostname, getBookmarksCached } from "@/lib/bookmarks";
-import {
-  getCachedMonthlyStatsSync,
-  getMonthlyStats,
-} from "@/lib/funding";
-import {
-  FUNDING_BANNER_DISMISS_KEY,
-  computeFundingState,
-} from "@/lib/fundingState";
 import { getNotesCached } from "@/lib/notes";
 import { getPasswordsCached } from "@/lib/passwords";
 import { getTasksCached } from "@/lib/tasks";
@@ -301,46 +293,6 @@ const deskItems = computed(() => {
 
 const GITHUB_REPO_URL = "https://github.com/besoeasy/gupt";
 
-// Adaptive monthly funding state: reads local cache immediately (no flash
-// of fake 0%), refreshes in the background, and stays quiet when offline.
-function readDismissedFundingMonth() {
-  if (typeof localStorage === "undefined") return "";
-  try {
-    return localStorage.getItem(FUNDING_BANNER_DISMISS_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-const fundingStats = ref(getCachedMonthlyStatsSync());
-const fundingDismissedMonth = ref(readDismissedFundingMonth());
-
-const fundingState = computed(() =>
-  computeFundingState({
-    stats: fundingStats.value,
-    nowMs: nowTick.value,
-    dismissedMonth: fundingDismissedMonth.value,
-  }),
-);
-
-function dismissFundingBanner() {
-  const month = fundingState.value.monthKey;
-  fundingDismissedMonth.value = month;
-  try {
-    localStorage.setItem(FUNDING_BANNER_DISMISS_KEY, month);
-  } catch {}
-}
-
-function loadFundingStats() {
-  getMonthlyStats()
-    .then((res) => {
-      if (!alive) return;
-      // Only overwrite with verified stats; failed fetches stay quiet.
-      if (res?.verified) fundingStats.value = res;
-    })
-    .catch(() => {});
-}
-
 function rowDelay(groupIndex, itemIndex) {
   return `${(groupIndex * 4 + itemIndex) * 28 + 80}ms`;
 }
@@ -393,7 +345,6 @@ watch(
 
 onMounted(() => {
   void loadCounts();
-  loadFundingStats();
   document.addEventListener("visibilitychange", onVisibilityChange);
   document.addEventListener("pointerdown", onDocumentPointerDown);
   document.addEventListener("keydown", onDocumentKeydown);
@@ -442,8 +393,6 @@ onUnmounted(() => {
             <span class="home-sync-word">{{ syncStatusLabel }}</span>
             <span v-if="syncCount" class="home-sync-count">{{ syncCount }}</span>
           </RouterLink>
-
-          <span class="home-head__rule" aria-hidden="true" />
 
           <button
             type="button"
@@ -617,15 +566,7 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- Adaptive funding card -->
-      <FundingGoalBanner
-        :mode="fundingState.mode"
-        :pct="fundingState.pct"
-        :received-sat="fundingState.receivedSat"
-        :goal-sat="fundingState.goalSat"
-        :remaining-sat="fundingState.remainingSat"
-        @dismiss="dismissFundingBanner"
-      />
+      <DonationSupportCard />
 
       <!-- Quiet open-source repository link -->
       <section class="home-oss" aria-label="Open source repository">
@@ -726,33 +667,16 @@ onUnmounted(() => {
 .home-head__cluster {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
   flex-shrink: 0;
-  height: 44px;
-  padding: 4px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-md);
-  background: var(--app-surface);
-  box-shadow: 0 1px 0 color-mix(in oklab, var(--app-text) 4%, transparent);
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.home-head__rule {
-  width: 1px;
-  height: 18px;
-  flex-shrink: 0;
-  margin: 0 2px;
-  background: var(--app-border);
 }
 
 .home-sync-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   height: 34px;
-  padding: 0 9px 0 8px;
+  padding: 0 2px;
   border-radius: var(--app-radius-sm);
   text-decoration: none;
   transition: background-color var(--app-dur-fast) var(--app-ease-standard);
@@ -802,14 +726,10 @@ onUnmounted(() => {
 }
 
 .home-sync-count {
-  padding: 3px 5px;
-  border: 1px solid var(--app-border);
-  border-radius: 5px;
-  background: var(--app-bg-soft);
   font-family: var(--font-mono);
   font-size: var(--app-text-label);
   line-height: 1;
-  color: var(--app-muted);
+  color: var(--app-muted-2);
   white-space: nowrap;
 }
 
@@ -851,7 +771,7 @@ onUnmounted(() => {
   }
 
   .home-sync-link {
-    padding-inline: 7px;
+    padding-inline: 2px;
   }
 }
 
@@ -1324,12 +1244,11 @@ onUnmounted(() => {
   }
 
   .home-gh-link:hover {
-    border-color: var(--app-border-strong);
-    background: var(--app-surface-raised);
+    color: var(--app-primary);
   }
 
   .home-gh-link:hover .home-gh-link__cta {
-    color: var(--app-text);
+    color: var(--app-primary);
   }
 
   .home-gh-link:hover .home-gh-link__ext {
@@ -1351,15 +1270,10 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 9px 16px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-lg);
-  background: var(--app-surface);
+  padding: 6px 0;
   color: var(--app-text);
   text-decoration: none;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .home-gh-link:focus-visible {
@@ -1408,20 +1322,9 @@ onUnmounted(() => {
 }
 
 @media (pointer: coarse) {
-  .home-head__cluster {
-    height: 46px;
-    padding: 0;
-    overflow: hidden;
-  }
-
-  .home-head__rule {
-    height: 18px;
-    margin: 0;
-  }
-
   .home-sync-link {
     height: var(--app-touch-h);
-    padding-inline: 10px 8px;
+    padding-inline: 2px;
     border-radius: 0;
   }
 
@@ -1453,7 +1356,6 @@ onUnmounted(() => {
     animation: none;
   }
 
-  .home-head__cluster,
   .home-sync-link,
   .home-sync-dot,
   .home-sync-word,

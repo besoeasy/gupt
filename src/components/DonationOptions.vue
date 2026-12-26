@@ -4,20 +4,10 @@ import { ArrowUpRight, X } from "@/icons";
 import AppDialog from "@/components/AppDialog.vue";
 import QrCode from "@/components/QrCode.vue";
 import { copyToClipboard } from "@/lib/clipboard";
-import {
-  GOAL_SAT,
-  getCachedMonthlyStatsSync,
-  getFundingAddress,
-  getLightningAddress,
-  getMonthlyStats,
-} from "@/lib/funding";
+import { getFundingAddress, getLightningAddress } from "@/lib/funding";
 
-// Compact donation rows for Home's right rail: GitHub Sponsors,
-// Bitcoin and Lightning as quiet text rows with copy/wallet actions,
-// plus the monthly goal bar. Addresses load live from DNS TXT (see
-// lib/funding) and the goal reads the same cached monthly stats;
-// there is deliberately no QR here — a rail row is a glance-and-act
-// surface, not a scan surface.
+// Compact donation rows for a glance-and-act surface. Addresses load live
+// from DNS TXT (see lib/funding); QR codes open on demand.
 const GITHUB_SPONSORS_URL = "https://github.com/sponsors/besoeasy";
 
 const fundingAddress = ref("");
@@ -26,18 +16,11 @@ const copiedBtc = ref(false);
 const copiedLightning = ref(false);
 const copyStatus = ref("");
 const qrKind = ref(null);
-const receivedSat = ref(0);
-const goalSat = ref(GOAL_SAT);
 const root = ref(null);
 
 let copyTimer = 0;
-let fundingObserver = null;
-let fundingLoaded = false;
-
-const goalPct = computed(() => {
-  if (!goalSat.value) return 0;
-  return Math.min(100, Math.max(0, (receivedSat.value / goalSat.value) * 100));
-});
+let addressObserver = null;
+let addressesLoaded = false;
 
 // QR popup state: which address' code is showing, if any. The QR text
 // carries the wallet scheme prefix, exactly as the old donate page's
@@ -97,16 +80,13 @@ async function copyAddress(kind) {
   }
 }
 
-// Network fetches wait until the rail nears the viewport: on mobile
-// the rail sits below the fold, so Home's first paint makes no
-// third-party requests for visitors who never scroll down. The
-// cached goal seed above is local-only and still paints instantly;
-// Copy/Wallet stay disabled until the addresses arrive.
-function loadFunding() {
-  if (fundingLoaded) return;
-  fundingLoaded = true;
-  fundingObserver?.disconnect();
-  fundingObserver = null;
+// Wait until the rail nears the viewport before resolving the donation
+// addresses, so mobile visitors who never scroll make no DNS requests.
+function loadDonationAddresses() {
+  if (addressesLoaded) return;
+  addressesLoaded = true;
+  addressObserver?.disconnect();
+  addressObserver = null;
 
   getFundingAddress().then((addr) => {
     if (addr) fundingAddress.value = addr;
@@ -114,38 +94,26 @@ function loadFunding() {
   getLightningAddress().then((addr) => {
     if (addr) lightningAddress.value = addr;
   });
-  getMonthlyStats()
-    .then((stats) => {
-      receivedSat.value = stats.receivedSat;
-      goalSat.value = stats.goalSat || GOAL_SAT;
-    })
-    .catch(() => {});
 }
 
 onMounted(() => {
-  const cached = getCachedMonthlyStatsSync();
-  if (cached) {
-    receivedSat.value = cached.receivedSat;
-    goalSat.value = cached.goalSat || GOAL_SAT;
-  }
-
   if (typeof IntersectionObserver === "undefined" || !root.value) {
-    loadFunding();
+    loadDonationAddresses();
     return;
   }
-  fundingObserver = new IntersectionObserver(
+  addressObserver = new IntersectionObserver(
     (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) loadFunding();
+      if (entries.some((entry) => entry.isIntersecting)) loadDonationAddresses();
     },
     { rootMargin: "240px" },
   );
-  fundingObserver.observe(root.value);
+  addressObserver.observe(root.value);
 });
 
 onBeforeUnmount(() => {
   clearTimeout(copyTimer);
-  fundingObserver?.disconnect();
-  fundingObserver = null;
+  addressObserver?.disconnect();
+  addressObserver = null;
 });
 </script>
 
@@ -228,27 +196,6 @@ onBeforeUnmount(() => {
           >Wallet</span
         >
       </span>
-    </div>
-
-    <div class="donation-goal">
-      <p class="donation-goal__line">
-        <span>On-chain goal</span>
-        <span
-          >{{ receivedSat.toLocaleString() }} /
-          {{ goalSat.toLocaleString() }} sats</span
-        >
-      </p>
-      <div
-        class="donation-goal__track"
-        role="progressbar"
-        aria-label="Monthly on-chain funding progress"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="Math.round(goalPct)"
-      >
-        <span class="donation-goal__fill" :style="{ width: `${goalPct}%` }" />
-      </div>
-      <p class="donation-goal__hint">BTC on-chain · Sponsors &amp; LN also help</p>
     </div>
 
     <p class="visually-hidden" role="status" aria-live="polite">
@@ -385,45 +332,6 @@ onBeforeUnmount(() => {
 }
 
 .donation-rail__sep {
-  color: var(--app-muted-2);
-}
-
-/* Slim monthly-goal bar under the rows, sats only (no USD fetch). */
-.donation-goal {
-  margin-top: var(--app-space-3);
-}
-
-.donation-goal__line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin: 0 0 8px;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.donation-goal__track {
-  height: 3px;
-  border-radius: 99px;
-  background: var(--app-border);
-}
-
-.donation-goal__fill {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  background: var(--app-text);
-  transition: width 900ms var(--app-ease-standard);
-}
-
-.donation-goal__hint {
-  margin: 6px 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
@@ -626,7 +534,6 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .donation-rail__row,
   .donation-rail__action,
-  .donation-goal__fill,
   .donation-qr__panel,
   .donation-qr__close,
   .donation-qr__btn {
