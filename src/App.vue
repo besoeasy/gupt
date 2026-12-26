@@ -48,6 +48,37 @@ onUnmounted(() => {
 const route = useRoute();
 const router = useRouter();
 
+const scrollContainer = ref(null);
+
+/**
+ * Each routed view arrives at its own top, and keyboard focus follows the
+ * route so a view change is announced and the next Tab starts inside the new
+ * page instead of at the old scroll offset. Scroll resets before the enter
+ * transition and focus waits for the new element to be mounted.
+ */
+function onRouteViewEnter(el) {
+  if (scrollContainer.value) scrollContainer.value.scrollTop = 0;
+
+  const view =
+    el && typeof el.querySelector === "function" ? el : scrollContainer.value?.firstElementChild;
+  if (!view || typeof view.querySelector !== "function") return;
+  const target =
+    view.matches?.("h1") ? view : view.querySelector("h1") || view;
+  if (!target || typeof target.focus !== "function") return;
+
+  target.setAttribute("data-route-focus", "");
+  target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+  target.addEventListener(
+    "blur",
+    () => {
+      target.removeAttribute("data-route-focus");
+      target.removeAttribute("tabindex");
+    },
+    { once: true },
+  );
+}
+
 // Browser connectivity is the one outage the app can name for sure; relay
 // reachability has its own pill in the navbar. Start from the current hint,
 // then follow the online/offline events.
@@ -230,7 +261,7 @@ watch(
     <AppCallPiP v-if="showCallPiP" />
 
     <div class="app-shell__body">
-      <main class="app-shell__main">
+      <main ref="scrollContainer" class="app-shell__main">
         <RouterView v-slot="{ Component, route: currentRoute }">
           <AppErrorBoundary>
             <Suspense :timeout="0">
@@ -239,6 +270,7 @@ watch(
                   :is="Component"
                   :key="currentRoute.fullPath"
                   class="app-shell__view"
+                  @before-enter="onRouteViewEnter"
                 />
               </Transition>
               <template #fallback>
@@ -343,6 +375,11 @@ watch(
   .app-shell__view {
     will-change: auto;
   }
+}
+
+/* Focus lands on a heading for screen readers; the ring is for controls. */
+.app-shell :deep([data-route-focus]:focus) {
+  outline: none;
 }
 
 /* Connectivity strip: in flow under the navbar, so nothing is covered. */

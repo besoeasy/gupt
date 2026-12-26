@@ -232,6 +232,8 @@ const router = createRouter({
   ],
 });
 
+const APP_TITLE = "GUPT — Anonymous Privacy Suite";
+
 router.beforeEach(async (to, from) => {
   // A draft in progress gets one chance to stop the navigation.
   if (!(await confirmNavigation(to))) return false;
@@ -268,6 +270,12 @@ router.beforeEach(async (to, from) => {
   // /welcome is onboarding. Once an account exists there is nothing to
   // onboard, so it gets out of the way.
   if (account && to.meta.welcomeOnly) return "/home";
+});
+
+router.afterEach((to) => {
+  if (typeof document === "undefined") return;
+  const pageTitle = typeof to.meta?.title === "string" ? to.meta.title.trim() : "";
+  document.title = pageTitle && to.path !== "/home" ? `${pageTitle} · GUPT` : APP_TITLE;
 });
 
 export default router;
