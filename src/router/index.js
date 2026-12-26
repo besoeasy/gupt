@@ -219,8 +219,8 @@ const router = createRouter({
     {
       path: "/hotlink/bookmark",
       component: () => import("@/views/HotlinkBookmarkView.vue"),
-      // Public on purpose: gupt-mark lands here in a fresh tab that has no
-      // session. The view queues the link for the next signed-in visit.
+      // Public on purpose: gupt-mark lands here in the current tab, which may
+      // have no session. The view saves directly or queues the link.
       meta: { title: "Add bookmark", skeleton: "detail", public: true },
     },
     {

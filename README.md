@@ -231,7 +231,7 @@ Signed out: gupt-mark ──▶ offline queue (localStorage on your device)
 Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published to relays
 ```
 
-- A public hotlink page handles the bookmarklet tab, waits for identity, shows a 3-second countdown with Save now/Cancel, then lands on Bookmarks.
+- A public hotlink page handles the bookmarklet in the current tab — no popup to block — waits for identity, shows a 3-second countdown with Save now/Cancel, then lands on Bookmarks (Back returns to the source page).
 - Delete with tombstone; 100-day live stream with automatic renewal.
 
 ### 🎟️ Invites & discovery

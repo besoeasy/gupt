@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader.vue";
 
 // Same snippet the Bookmarks header used to host; this page is now the one
 // place gupt-mark is handed out from.
-const BOOKMARKLET_HREF = `javascript:(()=>{const raw=prompt('Tags (comma-separated, optional)\\nExample: work,read later','');if(raw===null)return;const tags=raw.split(',').map(function(s){return s.trim().toLowerCase().replace(/\\s+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'').slice(0,32)}).filter(Boolean);const u=encodeURIComponent(location.href),og=document.querySelector('meta[property="og:title"]')?.content?.trim(),t=encodeURIComponent((og||document.title||(document.querySelector('h1')?.innerText||'').trim()).slice(0,200)),q=tags.map(function(tag){return 'tags='+encodeURIComponent(tag)}).join('&');open('${window.location.origin}/#/hotlink/bookmark?url='+u+'&title='+t+(q?'&'+q:''),'_blank','noopener,noreferrer')})()`;
+const BOOKMARKLET_HREF = `javascript:(()=>{const raw=prompt('Tags (comma-separated, optional)\\nExample: work,read later','');if(raw===null)return;const tags=raw.split(',').map(function(s){return s.trim().toLowerCase().replace(/\\s+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'').slice(0,32)}).filter(Boolean);const u=encodeURIComponent(location.href),og=document.querySelector('meta[property="og:title"]')?.content?.trim(),t=encodeURIComponent((og||document.title||(document.querySelector('h1')?.innerText||'').trim()).slice(0,200)),q=tags.map(function(tag){return 'tags='+encodeURIComponent(tag)}).join('&');location.href='${window.location.origin}/#/hotlink/bookmark?url='+u+'&title='+t+(q?'&'+q:'')})()`;
 
 const steps = [
   {
@@ -111,9 +111,9 @@ const steps = [
           <div class="gupt-mark-note">
             <Bookmark class="gupt-mark-note__icon" :stroke-width="1.8" aria-hidden="true" />
             <p class="gupt-mark-note__text">
-              <span class="gupt-mark-note__lead">Works signed out.</span> No session in the tab
-              gupt-mark opens? The link waits on this device and is imported into your stream the next
-              time you sign in and open
+              <span class="gupt-mark-note__lead">Works signed out.</span> No session in this tab?
+              The link waits on this device and is imported into your stream the next time you sign
+              in and open
               <RouterLink to="/bookmarks" class="gupt-mark-note__link">Bookmarks</RouterLink>.
             </p>
           </div>

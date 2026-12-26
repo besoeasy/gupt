@@ -112,9 +112,9 @@ onMounted(async () => {
     return;
   }
 
-  // gupt-mark opens its own tab, which (with the account being session-only)
-  // has no identity — and none is needed to remember the link. Queue it; the
-  // Bookmarks view imports it into the encrypted stream on next sign-in.
+  // gupt-mark lands here in the current tab, which may have no identity — and
+  // none is needed to remember the link. Queue it; the Bookmarks view imports
+  // it into the encrypted stream on next sign-in.
   addPendingBookmark({ url: url.value, title: title.value, tags: tags.value });
   status.value = "queued";
 });

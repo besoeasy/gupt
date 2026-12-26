@@ -1,6 +1,5 @@
-// gupt-mark's offline queue. The bookmarklet can save a link from any page in
-// a brand-new tab, where (since the account went session-only) there is no
-// identity and also none needed: we pile raw links into localStorage and the
+// gupt-mark's offline queue. The bookmarklet can save a link from any page
+// without a session in the tab: we pile raw links into localStorage and the
 // Bookmarks view imports them into the encrypted stream next time an account
 // is loaded. Nothing here is a secret, and guest tabs must be able to write it.
 const QUEUE_KEY = "guptmark_queue";
