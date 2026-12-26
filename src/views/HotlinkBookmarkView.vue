@@ -289,7 +289,7 @@ onUnmounted(() => {
 .hotlink-card__eyebrow {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -331,7 +331,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -405,7 +405,7 @@ onUnmounted(() => {
 .hotlink-record__url {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
   overflow-wrap: anywhere;
@@ -414,7 +414,7 @@ onUnmounted(() => {
 .hotlink-record__tags {
   margin: 5px 0 0;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   color: var(--app-muted-2);
 }
@@ -462,7 +462,7 @@ onUnmounted(() => {
 .hotlink-status__text {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -496,7 +496,7 @@ onUnmounted(() => {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

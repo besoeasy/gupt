@@ -137,7 +137,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   gap: 6px;
 }
 .note-label {
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -179,7 +179,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
 }
 .note-hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted-2);
 }
@@ -282,7 +282,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   border-radius: 8px;
   background: var(--app-surface-soft);
   color: var(--app-muted);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   animation: rise-in 220ms var(--app-ease-standard) backwards;
 }
@@ -377,7 +377,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
 }
 .note-label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   color: var(--app-muted-2);
@@ -405,7 +405,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -458,7 +458,7 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
   border-radius: 3px;
   background: var(--app-surface-soft);
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 400;
   letter-spacing: 0.02em;
   animation: ledger-fade 220ms var(--app-ease-standard) both;

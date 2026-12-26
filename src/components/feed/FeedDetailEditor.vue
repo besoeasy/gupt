@@ -210,7 +210,7 @@ function pickIcon(mime) {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -266,7 +266,7 @@ function pickIcon(mime) {
 }
 .feed-detail__count {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
@@ -295,7 +295,7 @@ function pickIcon(mime) {
 }
 .feed-detail__label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -338,7 +338,7 @@ function pickIcon(mime) {
 .feed-detail__file-meta {
   margin: 2px 0 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 .feed-detail__file-remove {
@@ -360,7 +360,7 @@ function pickIcon(mime) {
 }
 .feed-detail__hint {
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted-2);
 }
@@ -379,7 +379,7 @@ function pickIcon(mime) {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -421,7 +421,7 @@ function pickIcon(mime) {
 .feed-detail__status {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   color: var(--app-primary);
 }
 .feed-detail__actions {

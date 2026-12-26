@@ -112,7 +112,7 @@ const emit = defineEmits(["refresh", "submit-comment", "save-comment", "delete-c
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -169,7 +169,7 @@ const emit = defineEmits(["refresh", "submit-comment", "save-comment", "delete-c
 }
 .feed-detail__comments-count {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.03em;
   color: var(--app-muted-2);
@@ -180,7 +180,7 @@ const emit = defineEmits(["refresh", "submit-comment", "save-comment", "delete-c
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -226,7 +226,7 @@ const emit = defineEmits(["refresh", "submit-comment", "save-comment", "delete-c
 }
 .feed-detail__count {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;

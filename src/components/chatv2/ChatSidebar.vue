@@ -261,7 +261,7 @@ function handleSelect(conv) {
   height: 32px;
   padding-inline: 0.75rem;
   border-radius: var(--app-radius-sm);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
 }
@@ -313,7 +313,7 @@ function handleSelect(conv) {
   align-items: center;
   gap: 0.375rem;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -479,7 +479,7 @@ function handleSelect(conv) {
 .chat-sidebar__pinned-label,
 .chat-sidebar__all-label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -495,7 +495,7 @@ function handleSelect(conv) {
 .chat-sidebar__pinned-count,
 .chat-sidebar__all-count {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   color: var(--app-muted-2);
 }

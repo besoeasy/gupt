@@ -92,7 +92,7 @@ function handleDecline() {
   justify-content: center;
   gap: 7px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -125,7 +125,7 @@ function handleDecline() {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

@@ -438,7 +438,8 @@
   --app-space-6: 40px;
   --app-space-7: 64px;
   --app-space-8: 96px;
-  --app-text-label: 10.5px;
+  /* Smallest type in the app: labels and metadata never go below this. */
+  --app-text-label: 11px;
   --app-text-meta: 12px;
   --app-text-body: 13px;
   --app-text-heading: 19px;

@@ -402,7 +402,7 @@ function openGroup(groupId) {
   border-radius: 3px;
   background: var(--app-surface);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   pointer-events: none;
 }
@@ -454,7 +454,7 @@ function openGroup(groupId) {
 
 .search-panel__scope-label {
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -462,7 +462,7 @@ function openGroup(groupId) {
 
 .search-panel__scope-count {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
@@ -476,7 +476,7 @@ function openGroup(groupId) {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--app-text);
@@ -569,7 +569,7 @@ function openGroup(groupId) {
 
 .search-panel__empty-note {
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted-2);
 }
@@ -585,7 +585,7 @@ function openGroup(groupId) {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -604,7 +604,7 @@ function openGroup(groupId) {
 .search-panel__count {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -613,7 +613,7 @@ function openGroup(groupId) {
 .search-panel__group-label {
   margin: 4px 0 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -690,14 +690,14 @@ function openGroup(groupId) {
 .search-panel__row-time {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
 
 .search-panel__row-meta {
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
   overflow: hidden;

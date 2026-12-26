@@ -53,7 +53,7 @@ defineProps({
   user-select: all;
   margin-top: 3px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   letter-spacing: 0;
   color: var(--app-muted);
@@ -113,7 +113,7 @@ defineProps({
   line-height: 1.5;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

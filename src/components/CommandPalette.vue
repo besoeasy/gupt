@@ -638,7 +638,7 @@ onBeforeUnmount(() => {
 .cmd-item__meta {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   white-space: nowrap;
   max-width: 180px;
@@ -675,7 +675,7 @@ onBeforeUnmount(() => {
   padding: 8px var(--app-space-4);
   border-top: 1px solid var(--app-border);
   background: var(--app-bg-soft);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
@@ -691,7 +691,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: var(--app-bg);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1;
   color: var(--app-muted);
 }

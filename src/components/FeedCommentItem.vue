@@ -231,7 +231,7 @@ function openProfile(e) {
   border: 1px solid var(--app-border);
   border-radius: 3px;
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -241,7 +241,7 @@ function openProfile(e) {
 .comment__time,
 .comment__edited {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }
@@ -291,7 +291,7 @@ function openProfile(e) {
 
 .comment__error {
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-danger);
 }
 
@@ -305,7 +305,7 @@ function openProfile(e) {
 
 .comment__count {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
@@ -326,7 +326,7 @@ function openProfile(e) {
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -374,7 +374,7 @@ function openProfile(e) {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);

@@ -213,7 +213,7 @@ function clearHover() {
   justify-content: space-between;
   padding-inline: 0.25rem;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -245,7 +245,7 @@ function clearHover() {
   justify-content: space-between;
   padding-inline: 0.25rem;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -322,7 +322,7 @@ function clearHover() {
   background-color: var(--app-bg-soft);
   padding-inline: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
   font-variant-numeric: tabular-nums;
   transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;

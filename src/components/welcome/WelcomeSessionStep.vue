@@ -43,7 +43,7 @@ const ttlModel = defineModel({ type: Number, required: true });
   padding-top: var(--app-space-3);
   border-top: 1px solid var(--app-border);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   letter-spacing: 0.02em;
   color: var(--app-muted-2);

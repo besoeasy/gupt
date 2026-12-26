@@ -41,7 +41,7 @@ defineEmits(["click"]);
   border-radius: 999px;
   background: var(--app-surface);
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

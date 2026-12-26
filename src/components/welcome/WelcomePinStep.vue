@@ -68,7 +68,7 @@ const pinReady = computed(() => props.pin.trim().length >= PIN_MIN_CHARS);
 
 .pin-step__label {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -112,7 +112,7 @@ const pinReady = computed(() => props.pin.trim().length >= PIN_MIN_CHARS);
 
 .pin-step__note {
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted-2);
   transition: color var(--app-dur-fast) var(--app-ease-standard);

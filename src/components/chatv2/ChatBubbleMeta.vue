@@ -163,7 +163,7 @@ const emit = defineEmits(["expired"]);
   overflow: hidden;
   padding-inline: 0.25rem;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 .chat-message-bubble__meta {
@@ -203,7 +203,7 @@ const emit = defineEmits(["expired"]);
 }
 .chat-message-bubble__time {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
   -webkit-user-select: none;

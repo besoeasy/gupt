@@ -43,7 +43,7 @@ const sizeClass = computed(() => `contact-avatar__plate--${props.size}`);
 .contact-avatar__plate--sm {
   width: 28px;
   height: 28px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
 }
 
 .contact-avatar__plate--md {

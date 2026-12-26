@@ -198,7 +198,7 @@ const emit = defineEmits(["download", "image-load", "media-error", "expired", "o
 }
 .chat-message-bubble__text-preview-unavailable {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1.25;
   color: var(--app-muted);
 }

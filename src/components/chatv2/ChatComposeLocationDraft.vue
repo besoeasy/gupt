@@ -226,7 +226,7 @@ const locationCoordsText = computed(() => {
   white-space: nowrap;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 .chat-compose-bar__location-value {
@@ -234,7 +234,7 @@ const locationCoordsText = computed(() => {
   white-space: nowrap;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
 }
 .chat-compose-bar__precision-option--selected {

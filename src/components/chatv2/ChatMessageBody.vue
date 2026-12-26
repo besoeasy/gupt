@@ -215,7 +215,7 @@ export default defineComponent({
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: var(--app-surface-soft);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   text-align: left;
   text-decoration: none;
@@ -244,7 +244,7 @@ export default defineComponent({
   max-width: 100%;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 400;
   color: var(--app-muted-2);
   text-overflow: ellipsis;
@@ -286,7 +286,7 @@ export default defineComponent({
   border-radius: var(--app-radius-sm);
   background: var(--app-surface-inset);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.7;
   color: var(--app-text-soft);
   tab-size: 2;

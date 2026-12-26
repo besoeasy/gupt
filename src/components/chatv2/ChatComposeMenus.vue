@@ -207,14 +207,14 @@ const emit = defineEmits(["select-timer"]);
 .chat-compose-bar__format-rendering-hint {
   margin-top: 0.375rem;
   padding-inline: 0.25rem;
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1.625;
   color: var(--app-muted);
 }
 .chat-compose-bar__timer-hint {
   margin-top: 0.375rem;
   padding-inline: 0.25rem;
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1.625;
   color: var(--app-muted);
 }
@@ -233,7 +233,7 @@ const emit = defineEmits(["select-timer"]);
   padding-inline: 0.25rem;
   padding-top: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1.625;
   overflow-wrap: break-word;
   color: var(--app-muted);
@@ -242,7 +242,7 @@ const emit = defineEmits(["select-timer"]);
   margin-bottom: 0.25rem;
   padding-inline: 0.25rem;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-muted);
   text-transform: uppercase;
@@ -330,7 +330,7 @@ const emit = defineEmits(["select-timer"]);
   border-radius: var(--app-radius-md);
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
   transition-timing-function: var(--app-ease-standard);
@@ -342,14 +342,14 @@ const emit = defineEmits(["select-timer"]);
 }
 .chat-compose-bar__format-title {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-muted);
   text-transform: uppercase;
 }
 .chat-compose-bar__timer-title {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-muted);
   text-transform: uppercase;

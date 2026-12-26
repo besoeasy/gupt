@@ -690,7 +690,7 @@ onUnmounted(() => {
   gap: 8px;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 550;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -807,7 +807,7 @@ onUnmounted(() => {
   border-radius: 5px;
   background: var(--app-bg-soft);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   line-height: 1;
   color: var(--app-muted);
   white-space: nowrap;
@@ -927,7 +927,7 @@ onUnmounted(() => {
   border-radius: var(--app-radius-sm);
   background: var(--app-bg);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1;
   color: var(--app-muted-2);
 }
@@ -1073,14 +1073,14 @@ onUnmounted(() => {
 
 .home-section-summary {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
 /* Shared pill badge */
 .home-pill {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1;
   padding: 3px 7px;
   border: 1px solid var(--app-border);
@@ -1170,7 +1170,7 @@ onUnmounted(() => {
 
 .home-desk-row__age {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   white-space: nowrap;
 }

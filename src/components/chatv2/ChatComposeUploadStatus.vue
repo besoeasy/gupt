@@ -180,7 +180,7 @@ const emit = defineEmits(["cancel-upload"]);
 }
 .chat-compose-bar__upload-percent {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
 }
 .chat-compose-bar__upload-retry {

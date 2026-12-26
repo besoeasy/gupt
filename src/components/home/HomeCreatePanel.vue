@@ -404,7 +404,7 @@ function fp(hex) {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   font-weight: 500;
   font-family: var(--font-sans);
@@ -429,7 +429,7 @@ function fp(hex) {
 .home-create-panel__members-count {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 400;
   color: var(--app-muted);
 }
@@ -564,7 +564,7 @@ function fp(hex) {
   border-radius: 9999px;
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 700;
 }
 .home-create-panel__text-dnssec-signed {
@@ -575,7 +575,7 @@ function fp(hex) {
   background-color: var(--app-success-soft);
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 700;
   color: var(--app-success);
 }
@@ -586,7 +586,7 @@ function fp(hex) {
   background-color: var(--app-surface-hover);
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 600;
   color: var(--app-muted);
 }
@@ -602,7 +602,7 @@ function fp(hex) {
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 .home-create-panel__button-cancel {

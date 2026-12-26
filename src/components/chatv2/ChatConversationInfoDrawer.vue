@@ -380,7 +380,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 .drawer__head-title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -446,7 +446,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 .drawer__key {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }
@@ -466,7 +466,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   max-width: 100%;
   min-height: 24px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   color: var(--app-primary);
   text-decoration: none;
 }
@@ -492,7 +492,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -530,7 +530,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -576,7 +576,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 .drawer__label {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -588,7 +588,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   align-items: flex-start;
   gap: 6px;
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted);
 }
@@ -603,13 +603,13 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 
 .drawer__note-value {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   color: var(--app-text);
 }
 
 .drawer__fineprint {
   margin: 0;
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted-2);
 }
@@ -638,7 +638,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   align-items: center;
   gap: 5px;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -650,7 +650,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 }
 
 .drawer__fact-value {
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
   text-align: right;
 }
@@ -703,7 +703,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 .drawer__member-meta {
   margin: 1px 0 0;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
   overflow: hidden;
@@ -717,7 +717,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
   border: 1px solid var(--app-border);
   border-radius: 3px;
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted-2);

@@ -302,7 +302,7 @@ function formatAgo(ts) {
   border-radius: 999px;
   background: var(--app-bg-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
@@ -435,7 +435,7 @@ function formatAgo(ts) {
 
 .budget-bar-btn__label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -471,7 +471,7 @@ function formatAgo(ts) {
 
 .budget-inspect__pct {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-primary);
   font-variant-numeric: tabular-nums;
@@ -525,7 +525,7 @@ function formatAgo(ts) {
 }
 
 .budget-fact__label {
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 

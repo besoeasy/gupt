@@ -486,7 +486,7 @@ onMounted(() => {
 
 .bookmark-label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -512,7 +512,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -657,7 +657,7 @@ onMounted(() => {
   border-radius: 3px;
   background: var(--app-surface-soft);
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
 }
@@ -708,7 +708,7 @@ onMounted(() => {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -766,7 +766,7 @@ onMounted(() => {
   align-items: center;
   gap: 7px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -796,7 +796,7 @@ onMounted(() => {
 .bookmark-meta__item dt {
   margin: 0 0 4px;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -829,7 +829,7 @@ onMounted(() => {
 .bookmark-meta__item .bookmark-meta__event-id {
   margin-top: 6px;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   overflow-wrap: anywhere;
 }

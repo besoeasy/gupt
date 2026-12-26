@@ -366,7 +366,7 @@ async function submit() {
   border: 1px solid color-mix(in oklab, var(--app-warning) 30%, var(--app-border));
   border-radius: var(--app-radius-sm);
   background: var(--app-warning-soft);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   animation: ledger-fade 320ms var(--app-ease-standard) 80ms both;
 }
@@ -423,7 +423,7 @@ async function submit() {
 .welcome__step-index {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -461,7 +461,7 @@ async function submit() {
 .welcome__summary-row dt {
   flex-shrink: 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -483,7 +483,7 @@ async function submit() {
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius-sm);
   background: var(--app-surface-soft);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted);
 }
@@ -512,7 +512,7 @@ async function submit() {
   border-radius: 4px;
   background: var(--app-surface);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
   animation: ledger-fade 360ms var(--app-ease-standard) var(--delay, 0ms) both;

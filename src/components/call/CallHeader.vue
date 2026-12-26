@@ -113,7 +113,7 @@ const emit = defineEmits(["back", "open-sas"]);
   gap: 5px;
   margin: 2px 0 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -142,7 +142,7 @@ const emit = defineEmits(["back", "open-sas"]);
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   cursor: pointer;
   transition:
@@ -159,7 +159,7 @@ const emit = defineEmits(["back", "open-sas"]);
   height: 12px;
 }
 .call__sas-emojis {
-  font-size: 11px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.06em;
 }
 .call__sas-emojis {

@@ -87,7 +87,7 @@ const replyPreview = computed(() => {
 }
 .chat-compose-bar__text-replying-to {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-text-soft);
   text-transform: uppercase;

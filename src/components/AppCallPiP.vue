@@ -164,7 +164,7 @@ function hangup() {
   align-items: center;
   justify-content: center;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: color-mix(in oklab, var(--color-white) 62%, transparent);
@@ -205,7 +205,7 @@ function hangup() {
 .call-pip__state {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;

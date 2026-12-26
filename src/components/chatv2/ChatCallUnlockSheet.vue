@@ -200,7 +200,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 .unlock__with {
   margin: 6px 0 0;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -247,7 +247,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 
 .unlock__meter-label {
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -255,7 +255,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
 
 .unlock__meter-count {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   color: var(--app-text);
 }
@@ -284,7 +284,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.55;
   color: var(--app-muted);
 }
@@ -300,7 +300,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   margin: 0;
   padding-top: var(--app-space-3);
   border-top: 1px solid var(--app-border);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1.65;
   color: var(--app-muted-2);
 }
@@ -321,7 +321,7 @@ const remaining = computed(() => Math.max(CALL_TARGET - sent.value, 0));
   border-radius: var(--app-radius-sm);
   background: var(--app-text);
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

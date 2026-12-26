@@ -85,12 +85,12 @@ const approximate = computed(() => Boolean(props.message?.approximate));
 }
 .chat-message-bubble__location-coords {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
 }
 .chat-message-bubble__location-approx {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: color-mix(in oklab,var(--app-warning) 90%,transparent);
@@ -100,7 +100,7 @@ const approximate = computed(() => Boolean(props.message?.approximate));
   align-items: center;
   gap: 0.25rem;
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
   text-decoration-line: underline;
   text-underline-offset: 2px;

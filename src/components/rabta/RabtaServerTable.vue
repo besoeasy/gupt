@@ -172,7 +172,7 @@ function isDefaultServer(url) {
   padding: 10px 18px;
   border-bottom: 1px solid var(--app-border);
   background: var(--app-bg-soft);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-muted-2);
   white-space: nowrap;
@@ -256,13 +256,13 @@ function isDefaultServer(url) {
 .node-sub {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
 .node-err {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-danger);
   overflow-wrap: anywhere;
 }
@@ -272,7 +272,7 @@ function isDefaultServer(url) {
   align-items: center;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -290,7 +290,7 @@ function isDefaultServer(url) {
   padding: 0 9px;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -331,7 +331,7 @@ function isDefaultServer(url) {
 .events-split {
   margin-left: 6px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
@@ -351,7 +351,7 @@ function isDefaultServer(url) {
   border: 1px solid var(--app-border);
   border-radius: 999px;
   background: var(--app-bg-soft);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-muted);
 }

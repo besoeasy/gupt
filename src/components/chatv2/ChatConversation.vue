@@ -777,7 +777,7 @@ onBeforeUnmount(() => {
 .chat-conversation__empty {
   padding-block: 3rem;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   letter-spacing: 0.06em;
   text-align: center;
@@ -804,7 +804,7 @@ onBeforeUnmount(() => {
 
 .chat-conversation__date-label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   white-space: nowrap;

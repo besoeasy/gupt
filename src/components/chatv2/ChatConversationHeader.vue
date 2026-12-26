@@ -251,7 +251,7 @@ function startCall(kind) {
   border-radius: 999px;
   background-color: var(--app-surface-inset);
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-text);
 }
@@ -299,7 +299,7 @@ function startCall(kind) {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }
@@ -313,7 +313,7 @@ function startCall(kind) {
   border: 1px solid var(--app-border);
   border-radius: 4px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;

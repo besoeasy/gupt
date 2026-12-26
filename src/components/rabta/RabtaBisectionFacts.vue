@@ -217,7 +217,7 @@ const facts = computed(() => {
   border: 1px solid var(--app-border);
   border-radius: 999px;
   background: var(--app-bg-soft);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-muted);
   white-space: nowrap;

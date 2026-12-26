@@ -293,7 +293,7 @@ const emit = defineEmits(["select", "toggle-pin"]);
 .chat-card__age {
   flex-shrink: 0;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   color: var(--app-muted-2);
   transition: color 150ms var(--app-ease-standard);
@@ -349,7 +349,7 @@ const emit = defineEmits(["select", "toggle-pin"]);
   background-color: var(--app-text);
   color: var(--app-bg);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
 }
 

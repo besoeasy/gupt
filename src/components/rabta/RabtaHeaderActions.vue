@@ -74,7 +74,7 @@ const rabtaSync = useRabtaSyncStore();
   border-radius: 999px;
   background: var(--app-surface);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

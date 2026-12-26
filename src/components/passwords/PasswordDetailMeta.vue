@@ -68,7 +68,7 @@ function formatDate(ts) {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -97,7 +97,7 @@ function formatDate(ts) {
   align-items: center;
   gap: 7px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -122,7 +122,7 @@ function formatDate(ts) {
 .vault-meta__item dt {
   margin: 0 0 4px;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -153,7 +153,7 @@ function formatDate(ts) {
 .vault-meta__item .vault-meta__event-id {
   margin-top: 6px;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   overflow-wrap: anywhere;
 }

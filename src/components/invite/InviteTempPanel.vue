@@ -346,7 +346,7 @@ const emit = defineEmits([
   align-items: center;
   gap: 0.375rem;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
 }
 .invite-view__expiry-option-roll-random {
@@ -389,7 +389,7 @@ const emit = defineEmits([
   border-radius: var(--app-radius-sm);
   background: var(--app-text);
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -406,7 +406,7 @@ const emit = defineEmits([
   border-style: solid;
   border-width: 1px;
   padding-inline: 0.75rem;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
   transition-timing-function: var(--app-ease-standard);
@@ -429,7 +429,7 @@ const emit = defineEmits([
   border-color: var(--app-surface-raised);
   background-color: var(--app-surface-tint);
   padding-inline: 0.625rem;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-text-soft);
   transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
@@ -494,7 +494,7 @@ const emit = defineEmits([
   border-radius: var(--app-radius-sm);
   background: var(--app-surface-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-text);
 }
 .invite-view__expiry-option {
@@ -513,7 +513,7 @@ const emit = defineEmits([
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--app-muted);
@@ -561,7 +561,7 @@ const emit = defineEmits([
   border-radius: 0;
   padding: 0.75rem 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.625;
   word-break: break-all;
   color: var(--app-success);
@@ -602,7 +602,7 @@ const emit = defineEmits([
 }
 .invite-view__text-ephemeral-peer {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: .16em;
   color: var(--app-success);
@@ -611,14 +611,14 @@ const emit = defineEmits([
 .invite-view__text-ready-to {
   font-weight: 500;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-success);
 }
 .invite-view__text-match-lobby {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-primary);
 }
 .invite-view__text-lobby-duration {
@@ -639,11 +639,11 @@ const emit = defineEmits([
   color: var(--app-muted);
 }
 .invite-view__temp-duration-hint {
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 .invite-view__temp-decoy-hint {
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 .invite-view__temp-footnote-text {
@@ -743,7 +743,7 @@ const emit = defineEmits([
   font-weight: 700;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-text);
@@ -751,7 +751,7 @@ const emit = defineEmits([
 .invite-view__qr-text {
   margin: 0;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.55;
   color: var(--app-muted);
 }
@@ -787,7 +787,7 @@ const emit = defineEmits([
 }
 .invite-view__text-lobby-duration {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -795,7 +795,7 @@ const emit = defineEmits([
 }
 .invite-view__text-decoy-gamertag {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -803,19 +803,19 @@ const emit = defineEmits([
 }
 .invite-view__temp-duration-hint {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   color: var(--app-muted-2);
 }
 .invite-view__temp-decoy-hint {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   color: var(--app-muted-2);
 }
 .invite-view__temp-create-hint {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   color: var(--app-muted-2);
 }
@@ -826,7 +826,7 @@ const emit = defineEmits([
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -838,7 +838,7 @@ const emit = defineEmits([
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -849,7 +849,7 @@ const emit = defineEmits([
   border-radius: 0;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-text);
   word-break: break-all;
@@ -864,7 +864,7 @@ const emit = defineEmits([
 .invite-view__temp-footnote-icon {
   gap: 8px;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--app-text);

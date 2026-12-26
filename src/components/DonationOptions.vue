@@ -353,7 +353,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 7px;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
   gap: 4px 12px;
   margin: 0 0 8px;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -423,7 +423,7 @@ onBeforeUnmount(() => {
 .donation-goal__hint {
   margin: 6px 0 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
 .donation-qr__sub {
   margin: 4px 0 0;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: var(--app-space-3) var(--app-space-5) 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   text-align: center;
   overflow-wrap: anywhere;
@@ -551,7 +551,7 @@ onBeforeUnmount(() => {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

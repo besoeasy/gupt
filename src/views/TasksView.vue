@@ -328,7 +328,7 @@ async function confirmDelete() {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -446,7 +446,7 @@ async function confirmDelete() {
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   white-space: nowrap;
   color: var(--app-muted);
@@ -623,7 +623,7 @@ async function confirmDelete() {
   border: 1px solid var(--app-border);
   border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--app-muted);
@@ -666,7 +666,7 @@ async function confirmDelete() {
 
 .tasks-view__tag {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }

@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-danger);
@@ -494,7 +494,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
   cursor: pointer;
@@ -688,7 +688,7 @@ onBeforeUnmount(() => {
   border-radius: 3px;
   background: var(--app-success-soft);
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   color: var(--app-success);
 }
@@ -696,7 +696,7 @@ onBeforeUnmount(() => {
 .bots-row__owner {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }
@@ -733,7 +733,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
   text-decoration: none;
@@ -759,7 +759,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding-top: 1px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   text-align: right;
   color: var(--app-muted-2);

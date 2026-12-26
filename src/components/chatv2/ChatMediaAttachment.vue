@@ -195,7 +195,7 @@ function onImageError() {
   padding-inline: 0.25rem;
   padding-block: 0.25rem;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
 }
 .chat-message-bubble__file-base {

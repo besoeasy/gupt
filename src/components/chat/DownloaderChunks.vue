@@ -170,14 +170,14 @@ onBeforeUnmount(() => {
 }
 .downloader__chunks-label {
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
 }
 .downloader__chunks-count {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
 }
 .downloader__chunks-count--ok {
@@ -242,13 +242,13 @@ onBeforeUnmount(() => {
 }
 .downloader__warn-title {
   margin: 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-warning);
 }
 .downloader__warn-note {
   margin: 2px 0 0;
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1.55;
   color: var(--app-muted);
 }
@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
 .downloader__link {
   min-height: 24px;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-primary);
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   width: 22px;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
 .downloader__part-status {
   flex-shrink: 0;
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }

@@ -243,7 +243,7 @@ const callStore = useCallStore();
 }
 .call__action-label {
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -251,7 +251,7 @@ const callStore = useCallStore();
 }
 .call__control-label {
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -259,7 +259,7 @@ const callStore = useCallStore();
 }
 .call__hangup-label {
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;

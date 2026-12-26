@@ -224,7 +224,7 @@ const integrations = [
 
 .integration-row__tagline {
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -244,7 +244,7 @@ const integrations = [
   gap: 4px;
   padding-top: 1px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);

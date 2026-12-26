@@ -86,7 +86,7 @@ const emit = defineEmits(["select"]);
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-muted);
   text-transform: uppercase;

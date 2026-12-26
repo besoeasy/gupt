@@ -180,14 +180,14 @@ defineProps({
 }
 .downloader__code {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.08em;
   color: var(--app-warning);
 }
 .downloader__label {
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--app-muted-2);

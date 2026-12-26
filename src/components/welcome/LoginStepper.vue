@@ -115,7 +115,7 @@ const progress = computed(() => {
   border-radius: 50%;
   background: var(--app-surface);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   transition:
@@ -165,7 +165,7 @@ const progress = computed(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--app-muted-2);

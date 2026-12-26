@@ -150,7 +150,7 @@ const linkifyText = computed(() => {
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-text);
   box-shadow: none;
 }
@@ -193,7 +193,7 @@ const linkifyText = computed(() => {
 
 .chat-message-bubble__reaction-count {
   margin-left: 0.125rem;
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-text-soft);
 }
 .chat-message-bubble__voice-fallback {
@@ -231,7 +231,7 @@ const linkifyText = computed(() => {
 }
 .chat-message-bubble__edited {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   -webkit-user-select: none;
   user-select: none;

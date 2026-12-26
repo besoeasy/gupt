@@ -221,7 +221,7 @@ const steps = [
   border: 1px solid var(--app-border);
   border-radius: 3px;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -230,7 +230,7 @@ const steps = [
 .bot-template-card__tagline {
   margin: 2px 0 0;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
   overflow-wrap: anywhere;
@@ -262,7 +262,7 @@ const steps = [
   border-radius: var(--app-radius-sm);
   background: var(--app-text);
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--app-bg);
@@ -295,7 +295,7 @@ const steps = [
 
 .bot-template-install__hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
@@ -326,7 +326,7 @@ const steps = [
 .bot-template-step__index {
   padding-top: 1px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.05em;
   color: var(--app-muted-2);

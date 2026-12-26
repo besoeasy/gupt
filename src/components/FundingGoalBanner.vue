@@ -424,7 +424,7 @@ onBeforeUnmount(() => {
   gap: 7px;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -716,7 +716,7 @@ onBeforeUnmount(() => {
 
 .fund-met__sub {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
@@ -805,7 +805,7 @@ onBeforeUnmount(() => {
 .fund-qr__address {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.45;
   color: var(--app-muted);
   word-break: break-all;

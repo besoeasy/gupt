@@ -89,7 +89,7 @@ const callStore = useCallStore();
 
 <style scoped>
 .call__sas-emojis {
-  font-size: 11px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.06em;
 }
 .call__dialog {
@@ -157,7 +157,7 @@ const callStore = useCallStore();
 .call__panel-caption {
   margin: 2px 0 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -222,7 +222,7 @@ const callStore = useCallStore();
 }
 .call__sas-code {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -244,7 +244,7 @@ const callStore = useCallStore();
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -271,7 +271,7 @@ const callStore = useCallStore();
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);

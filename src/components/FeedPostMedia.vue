@@ -315,7 +315,7 @@ onBeforeUnmount(cleanupMedia);
 .post-media__wait-size {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
@@ -362,7 +362,7 @@ onBeforeUnmount(cleanupMedia);
   flex-shrink: 0;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   color: var(--app-muted-2);
 }
@@ -375,7 +375,7 @@ onBeforeUnmount(cleanupMedia);
 .post-media__pending {
   padding-top: var(--app-space-2);
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted);
@@ -432,7 +432,7 @@ onBeforeUnmount(cleanupMedia);
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--app-muted);

@@ -95,7 +95,7 @@ function pick(emoji) {
   border-radius: var(--app-radius-sm);
   background-color: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -130,7 +130,7 @@ function pick(emoji) {
   line-height: 1;
 }
 .reaction-bar__count {
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   color: inherit;

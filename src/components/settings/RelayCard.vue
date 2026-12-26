@@ -260,7 +260,7 @@ const failing = computed(
   border-radius: 0;
   background-color: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -291,14 +291,14 @@ const failing = computed(
 
 .relay-card__score-max {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
 .relay-card__score-label {
   margin-left: auto;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -342,7 +342,7 @@ const failing = computed(
 
 .relay-card__stat dt {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -366,7 +366,7 @@ const failing = computed(
   border-radius: 0;
   background-color: transparent;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--app-warning);
@@ -378,7 +378,7 @@ const failing = computed(
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-danger);
 }
 
@@ -395,7 +395,7 @@ const failing = computed(
   border-radius: var(--app-radius-sm);
   background-color: transparent;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
   cursor: pointer;

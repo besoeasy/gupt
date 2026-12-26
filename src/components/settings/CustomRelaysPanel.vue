@@ -321,7 +321,7 @@ async function handleProbe() {
   border-radius: var(--app-radius-sm);
   background-color: transparent;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted);

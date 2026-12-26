@@ -163,7 +163,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
 }
 .vault-totp__label {
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -186,7 +186,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
 }
 .vault-totp__remain {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   color: var(--app-warning);
   font-variant-numeric: tabular-nums;
 }
@@ -210,7 +210,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
 .vault-field-row__label {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -253,7 +253,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -301,7 +301,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
 .vault-site__url {
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-primary);
   overflow-wrap: anywhere;
 }
@@ -311,7 +311,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   gap: 4px;
   min-height: 24px;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -343,7 +343,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   border-radius: 3px;
   background: var(--app-surface-soft);
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
 }
@@ -374,7 +374,7 @@ const emit = defineEmits(["edit", "request-delete", "copy", "update:showPassword
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

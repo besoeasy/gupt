@@ -145,13 +145,13 @@ const permanentQr = computed(() => {
   line-height: 1.5;
   margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 .invite-view__permanent-handle-hint {
   line-height: 1.5;
   margin-top: 2px;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 .invite-view__permanent-head {
@@ -196,7 +196,7 @@ const permanentQr = computed(() => {
   border: 1px solid color-mix(in srgb, var(--app-success) 24%, var(--app-border));
   border-radius: 4px;
   background: var(--app-success-soft);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   color: var(--app-success);
 }
@@ -213,7 +213,7 @@ const permanentQr = computed(() => {
   border-color: var(--app-surface-raised);
   background-color: var(--app-surface-tint);
   padding-inline: 0.75rem;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   color: var(--app-text-soft);
   transition-property: color,background-color,border-color,outline-color,text-decoration-color,fill,stroke;
@@ -285,7 +285,7 @@ const permanentQr = computed(() => {
   border-color: var(--app-border-quiet);
   padding: 0.75rem;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.625;
   word-break: break-all;
   color: var(--app-text-soft);
@@ -313,7 +313,7 @@ const permanentQr = computed(() => {
 }
 .invite-view__text-lifetime-identity {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: .16em;
   color: var(--app-text-soft);
@@ -324,7 +324,7 @@ const permanentQr = computed(() => {
   font-weight: 500;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -379,7 +379,7 @@ const permanentQr = computed(() => {
   font-weight: 700;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-text);
@@ -387,7 +387,7 @@ const permanentQr = computed(() => {
 .invite-view__qr-text {
   margin: 0;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.55;
   color: var(--app-muted);
 }
@@ -404,7 +404,7 @@ const permanentQr = computed(() => {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--app-primary);
@@ -454,7 +454,7 @@ const permanentQr = computed(() => {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -465,7 +465,7 @@ const permanentQr = computed(() => {
   border-radius: var(--app-radius-sm);
   background: var(--app-surface-soft);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-text);
   word-break: break-all;
@@ -480,7 +480,7 @@ const permanentQr = computed(() => {
 .invite-view__permanent-footnote-icon {
   gap: 8px;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--app-text);

@@ -212,7 +212,7 @@ function levelTone(level) {
 
 .logs-filter__count {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
@@ -283,7 +283,7 @@ function levelTone(level) {
 
 .logs-row__time {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
@@ -296,7 +296,7 @@ function levelTone(level) {
   width: 40px;
   padding: 1px 0;
   border-radius: 4px;
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 600;
   letter-spacing: 0.04em;
 }

@@ -168,7 +168,7 @@ function clearSearch() {
   animation: ledger-draw var(--app-dur-slow) var(--app-ease-emphasized) both;
 }
 .feed-tabs__count {
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
@@ -277,7 +277,7 @@ function clearSearch() {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

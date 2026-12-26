@@ -170,7 +170,7 @@ onUnmounted(() => {
 
 .sync-panel__status-text {
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-text);
@@ -182,7 +182,7 @@ onUnmounted(() => {
   gap: 5px;
   margin-left: auto;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-primary);
@@ -224,7 +224,7 @@ onUnmounted(() => {
   border-radius: var(--app-radius-sm);
   background-color: transparent;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-text);
@@ -253,7 +253,7 @@ onUnmounted(() => {
 
 .sync-panel__copies {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
 }
 

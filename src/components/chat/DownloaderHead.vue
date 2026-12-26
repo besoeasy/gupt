@@ -119,7 +119,7 @@ const emit = defineEmits(["save", "retry", "download"]);
   gap: 4px;
   margin-top: 3px;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -146,7 +146,7 @@ const emit = defineEmits(["save", "retry", "download"]);
 }
 .downloader__sub {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
   font-variant-numeric: tabular-nums;
 }
@@ -166,7 +166,7 @@ const emit = defineEmits(["save", "retry", "download"]);
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

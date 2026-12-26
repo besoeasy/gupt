@@ -230,7 +230,7 @@ onUnmounted(() => sectionObserver?.disconnect());
 .settings-version {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   color: var(--app-muted-2);
 }

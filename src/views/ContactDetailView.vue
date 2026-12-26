@@ -748,7 +748,7 @@ async function confirmDelete() {
   border: 1px solid var(--app-border);
   border-radius: 3px;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
@@ -797,7 +797,7 @@ async function confirmDelete() {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -849,7 +849,7 @@ async function confirmDelete() {
   border-top: 1px solid var(--app-border);
   border-bottom: 1px solid var(--app-border);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   text-decoration: none;
 }
@@ -870,7 +870,7 @@ async function confirmDelete() {
   gap: 3px;
   margin-left: auto;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -901,7 +901,7 @@ async function confirmDelete() {
 }
 
 .contact-sheet__optional {
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   color: var(--app-border-strong);
   text-transform: none;
   letter-spacing: 0.02em;
@@ -942,7 +942,7 @@ async function confirmDelete() {
 
 .sheet-row__value strong {
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -951,7 +951,7 @@ async function confirmDelete() {
 
 .sheet-row__coords {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
@@ -968,7 +968,7 @@ async function confirmDelete() {
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -1012,7 +1012,7 @@ async function confirmDelete() {
   padding-top: var(--app-space-4);
   border-top: 1px solid var(--app-border);
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.01em;
   color: var(--app-muted-2);
 }
@@ -1165,7 +1165,7 @@ async function confirmDelete() {
   align-items: center;
   gap: 4px;
   margin: 6px 0 0;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   color: var(--app-muted-2);
 }
@@ -1200,7 +1200,7 @@ async function confirmDelete() {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

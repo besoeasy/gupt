@@ -367,7 +367,7 @@ onUnmounted(() => {
 .invite-view__tab-title {
   display: none;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-success);
   text-transform: uppercase;
@@ -375,7 +375,7 @@ onUnmounted(() => {
 .invite-view__tab-title-permanent {
   display: none;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-muted);
   text-transform: uppercase;
@@ -494,7 +494,7 @@ onUnmounted(() => {
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
   margin: 0;
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   color: var(--app-muted-2);
 }
@@ -618,7 +618,7 @@ onUnmounted(() => {
   align-items: baseline;
   gap: 4px;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -629,18 +629,18 @@ onUnmounted(() => {
   align-items: baseline;
   gap: 4px;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
 }
 .invite-view__tab-title {
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   color: var(--app-muted-2);
 }
 .invite-view__tab-title-permanent {
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   color: var(--app-muted-2);
 }

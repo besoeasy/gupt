@@ -83,7 +83,7 @@ function onInput(event) {
 
 .vault-ttl__label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -97,7 +97,7 @@ function onInput(event) {
   border-radius: 3px;
   background: var(--app-surface-soft);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   color: var(--app-text);
   transition:
@@ -193,7 +193,7 @@ function onInput(event) {
   overflow: hidden;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.01em;
   color: var(--app-muted-2);
   transition: color var(--app-dur-fast) var(--app-ease-standard);
@@ -208,7 +208,7 @@ function onInput(event) {
   margin: 0;
   padding-top: var(--app-space-2);
   border-top: 1px solid var(--app-border);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--app-muted-2);
 }

@@ -152,7 +152,7 @@ function handleRemoveServer(url) {
   border-radius: 999px;
   background: var(--app-bg-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
 }

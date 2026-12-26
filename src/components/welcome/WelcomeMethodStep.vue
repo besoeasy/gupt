@@ -273,7 +273,7 @@ function clearFile() {
   border-bottom: 1px solid transparent;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -309,7 +309,7 @@ function clearFile() {
 
 .method-step__label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -432,7 +432,7 @@ function clearFile() {
   gap: 6px;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }
@@ -453,7 +453,7 @@ function clearFile() {
   border: 1px solid color-mix(in oklab, var(--app-warning) 30%, var(--app-border));
   border-radius: var(--app-radius-sm);
   background: var(--app-warning-soft);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.55;
   color: var(--app-warning);
 }
@@ -476,7 +476,7 @@ function clearFile() {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -544,7 +544,7 @@ function clearFile() {
 
 .method-step__pick-title {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -553,7 +553,7 @@ function clearFile() {
 
 .method-step__pick-hint {
   max-width: 36ch;
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   line-height: 1.55;
   color: var(--app-muted-2);
 }
@@ -604,7 +604,7 @@ function clearFile() {
 .method-step__file-meta {
   margin: 2px 0 0;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }

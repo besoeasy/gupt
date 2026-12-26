@@ -54,7 +54,7 @@ defineProps({
 }
 .chat-compose-bar__preview-label {
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   color: var(--app-muted);
   text-transform: uppercase;
@@ -72,11 +72,11 @@ defineProps({
   color: var(--app-text-soft);
 }
 .chat-compose-bar__text-no-formatting {
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 .chat-compose-bar__text-sent-as {
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 [data-theme="light"] .chat-compose-bar__preview-plain {

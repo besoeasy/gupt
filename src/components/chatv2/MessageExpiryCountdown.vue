@@ -137,7 +137,7 @@ const dashOffset = computed(() => CIRCUMFERENCE * (1 - progress.value));
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--app-muted-2);

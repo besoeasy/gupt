@@ -36,7 +36,7 @@ defineEmits(["update:modelValue"]);
 
 .vault-sort__label {
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -55,7 +55,7 @@ defineEmits(["update:modelValue"]);
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   color: var(--app-muted);
   cursor: pointer;

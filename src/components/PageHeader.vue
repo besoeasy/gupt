@@ -72,7 +72,7 @@ defineProps({
 
 .page-header__count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--app-muted-2);

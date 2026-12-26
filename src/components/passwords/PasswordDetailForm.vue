@@ -334,7 +334,7 @@ function generatePassword() {
 }
 .vault-totp__label {
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -357,7 +357,7 @@ function generatePassword() {
 }
 .vault-totp__remain {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   color: var(--app-warning);
   font-variant-numeric: tabular-nums;
 }
@@ -402,7 +402,7 @@ function generatePassword() {
   border-radius: 3px;
   background: var(--app-surface-soft);
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
 }
@@ -430,7 +430,7 @@ function generatePassword() {
 }
 .vault-label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -524,7 +524,7 @@ function generatePassword() {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -554,7 +554,7 @@ function generatePassword() {
 }
 .vault-generator__length {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
@@ -610,7 +610,7 @@ function generatePassword() {
   gap: 5px;
   min-height: 26px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted);
   cursor: pointer;
@@ -641,7 +641,7 @@ function generatePassword() {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -682,7 +682,7 @@ function generatePassword() {
   border-radius: var(--app-radius-sm);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

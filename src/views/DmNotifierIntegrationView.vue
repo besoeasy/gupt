@@ -276,7 +276,7 @@ const steps = [
   border: 1px solid var(--app-border);
   border-radius: 3px;
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -285,7 +285,7 @@ const steps = [
 .dm-notifier-card__tagline {
   margin: 2px 0 0;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   color: var(--app-muted-2);
 }
@@ -302,7 +302,7 @@ const steps = [
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -327,7 +327,7 @@ const steps = [
   padding: 14px;
   background: var(--app-surface-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   line-height: 1.65;
   color: var(--app-text-soft);
   white-space: pre-wrap;
@@ -365,7 +365,7 @@ const steps = [
 .dm-notifier-step__index {
   padding-top: 1px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.05em;
   color: var(--app-muted-2);

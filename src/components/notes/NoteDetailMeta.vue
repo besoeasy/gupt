@@ -98,7 +98,7 @@ function formatDate(ts) {
   background: transparent;
   color: var(--app-muted);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   cursor: pointer;
   transition: color 140ms var(--app-ease-standard);
@@ -115,7 +115,7 @@ function formatDate(ts) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -134,7 +134,7 @@ function formatDate(ts) {
 }
 .note-meta__key {
   margin: 0 0 4px;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 .note-meta__value {
@@ -165,7 +165,7 @@ function formatDate(ts) {
 .note-event-id {
   margin: 0;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   overflow-wrap: anywhere;
 }
@@ -205,7 +205,7 @@ function formatDate(ts) {
 .note-link-button {
   min-height: 24px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
 }
@@ -214,7 +214,7 @@ function formatDate(ts) {
 }
 .note-meta__heading {
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   color: var(--app-muted-2);
 }
@@ -232,7 +232,7 @@ function formatDate(ts) {
 }
 .note-meta__key {
   font-family: var(--font-sans);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -242,7 +242,7 @@ function formatDate(ts) {
   color: var(--app-text-soft);
 }
 .note-event-id {
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 @media (min-width: 640px) {

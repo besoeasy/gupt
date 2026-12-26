@@ -112,7 +112,7 @@ defineProps({
   border: 1px solid color-mix(in oklab, var(--app-danger) 30%, var(--app-border));
   border-radius: var(--app-radius-sm);
   background: var(--app-danger-soft);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.55;
   color: var(--app-danger);
 }
@@ -128,7 +128,7 @@ defineProps({
   gap: 7px;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);
@@ -164,7 +164,7 @@ defineProps({
 .call__contact-state {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
@@ -198,7 +198,7 @@ defineProps({
   width: 100%;
   height: 100%;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted);

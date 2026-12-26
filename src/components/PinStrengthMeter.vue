@@ -73,7 +73,7 @@ function toneFor(bits) {
 .pin-meter__readout {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.02em;
   text-transform: uppercase;

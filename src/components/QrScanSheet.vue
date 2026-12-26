@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
 .qr-scan__eyebrow {
   margin: 0 0 3px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 6px 12px 6px 8px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
 
 .qr-scan__hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.6;
   color: var(--scan-paper-soft);
   text-align: center;
@@ -477,7 +477,7 @@ onBeforeUnmount(() => {
   min-height: 34px;
   padding: 0 12px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -516,7 +516,7 @@ onBeforeUnmount(() => {
 
 .qr-scan__photo-error {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.5;
   color: var(--app-danger);
   text-align: center;
@@ -529,7 +529,7 @@ onBeforeUnmount(() => {
   background: none;
   border: 0;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

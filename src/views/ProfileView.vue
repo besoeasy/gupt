@@ -298,7 +298,7 @@ async function openDm() {
 
 .profile-view__you {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--app-muted);
@@ -309,7 +309,7 @@ async function openDm() {
   align-items: center;
   gap: 6px;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--app-muted);
@@ -360,7 +360,7 @@ async function openDm() {
 .profile-row__label {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
@@ -393,7 +393,7 @@ async function openDm() {
 .profile-row__key {
   margin: 10px 0 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--app-text-label);
   line-height: 1.75;
   letter-spacing: 0.01em;
   color: var(--app-muted);
@@ -410,7 +410,7 @@ async function openDm() {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -447,7 +447,7 @@ async function openDm() {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;

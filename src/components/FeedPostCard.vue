@@ -312,7 +312,7 @@ onMounted(() => {
   border: 1px solid color-mix(in oklab, var(--app-success) 35%, transparent);
   border-radius: 4px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -321,7 +321,7 @@ onMounted(() => {
 
 .post-card__meta {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
 
@@ -338,7 +338,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.01em;
   color: var(--app-muted-2);
 }
@@ -354,7 +354,7 @@ onMounted(() => {
 }
 
 .post-card__sep {
-  font-size: 10px;
+  font-size: var(--app-text-label);
   color: var(--app-border-strong);
 }
 
@@ -368,7 +368,7 @@ onMounted(() => {
   border: 1px solid var(--app-border);
   border-radius: 999px;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--app-muted);
@@ -421,7 +421,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--app-muted);
@@ -458,7 +458,7 @@ onMounted(() => {
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--app-muted);
@@ -484,7 +484,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   font-variant-numeric: tabular-nums;
   color: var(--app-muted-2);
 }

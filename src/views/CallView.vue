@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
   height: 100%;
   padding-inline: var(--app-space-5);
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   text-align: center;
