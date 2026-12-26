@@ -1,9 +1,8 @@
 <h1 align="center">GUPT</h1>
 
 <p align="center">
-  <strong>Your complete anonymous digital life.</strong><br />
-  Encrypted chat & calls, passwords, notes, bookmarks and ephemeral sharing —<br />
-  with no phone number, no email and no server account.
+  <strong>Own your chats, bookmarks, passwords &amp; notes — encrypted, self-hosted, right in your browser.</strong><br />
+  No phone, no email, no account.
 </p>
 
 <p align="center">
