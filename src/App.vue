@@ -50,6 +50,10 @@ const router = useRouter();
 
 const scrollContainer = ref(null);
 
+// Wait a beat before swapping the current view for the skeleton, so a route
+// whose chunk is already cached lands directly instead of flashing shimmer.
+const ROUTE_SKELETON_DELAY_MS = 120;
+
 /**
  * Each routed view arrives at its own top, and keyboard focus follows the
  * route so a view change is announced and the next Tab starts inside the new
@@ -264,7 +268,7 @@ watch(
       <main ref="scrollContainer" class="app-shell__main">
         <RouterView v-slot="{ Component, route: currentRoute }">
           <AppErrorBoundary>
-            <Suspense :timeout="0">
+            <Suspense :timeout="ROUTE_SKELETON_DELAY_MS">
               <Transition :name="routeTransitionName" :mode="routeTransitionMode">
                 <component
                   :is="Component"
