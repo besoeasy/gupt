@@ -78,9 +78,7 @@ export function useEnrichedConversation(targetId, isGroup, peerPubkey, localMess
           : Promise.resolve(null);
 
       const profilePromise =
-        !isGrp && pk
-          ? api.fetchPeerProfile(pk).catch(() => null)
-          : Promise.resolve(null);
+        !isGrp && pk ? api.fetchPeerProfile(pk).catch(() => null) : Promise.resolve(null);
 
       const healthPromise = checkRelayHealth(DEFAULT_RELAYS[0], { timeoutMs: 3000 }).catch(
         () => null,
