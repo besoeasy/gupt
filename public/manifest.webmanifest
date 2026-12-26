@@ -1,7 +1,7 @@
 {
   "name": "GUPT",
   "short_name": "GUPT",
-  "description": "End-to-end encrypted privacy suite in your browser: chat, WebRTC calls, files, passwords, notes and bookmarks. No phone number, email or account — just a keypair your device derives, on self-hostable relays that only ever see ciphertext.",
+  "description": "Own your chats, bookmarks, passwords & notes — encrypted, self-hosted, right in your browser. No phone, no email, no account.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",
