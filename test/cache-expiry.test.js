@@ -1,21 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
+import { installLocalStorage } from "./helpers/env.js";
 
-// Minimal localStorage so the cache module can be imported in Node.
-globalThis.localStorage = (() => {
-  const map = new Map();
-  return {
-    getItem: (key) => (map.has(key) ? map.get(key) : null),
-    setItem: (key, value) => map.set(String(key), String(value)),
-    removeItem: (key) => map.delete(key),
-    clear: () => map.clear(),
-    key: (index) => [...map.keys()][index] ?? null,
-    get length() {
-      return map.size;
-    },
-  };
-})();
+installLocalStorage();
 
 const {
   CACHE_DB_REGISTRY_KEY,
@@ -42,11 +30,9 @@ test("engine blobs stored without an expiry still expire instead of living forev
   const stored = await db.engineBlobs.get(hash);
   assert.ok(
     Number.isFinite(stored.expiresAt) && stored.expiresAt > Date.now(),
-    "a finite retention expiry is stored (null never enters the expiresAt index)",
+    "a finite retention expiry is stored",
   );
 
-  // Legacy row written with expiresAt=null two retention windows ago: the
-  // index purge cannot see it, the computed-expiry sweep must reclaim it.
   const legacyHash = "f".repeat(64);
   const longAgo = Date.now() - 200 * 24 * 60 * 60 * 1000;
   await db.engineBlobs.put({
@@ -63,7 +49,7 @@ test("engine blobs stored without an expiry still expire instead of living forev
   await db.engineBlobs.delete(hash);
 });
 
-test("cache summary physically deletes stale engine blobs (hash key, not key/id)", async () => {
+test("cache summary physically deletes stale engine blobs", async () => {
   const hash = "d".repeat(64);
   const past = Date.now() - 1000;
   await db.engineBlobs.put({
@@ -75,14 +61,10 @@ test("cache summary physically deletes stale engine blobs (hash key, not key/id)
     lastAccessedAt: past - 1000,
   });
   await getCacheSummary();
-  assert.equal(
-    await db.engineBlobs.get(hash),
-    null,
-    "stale blob row is deleted, not merely excluded from the report",
-  );
+  assert.equal(await db.engineBlobs.get(hash), null);
 });
 
-test("raw events expire at the signed expires_at, including vault origins", async () => {
+test("raw events expire at signed expires_at, including vault origins", async () => {
   const nowSec = Math.floor(Date.now() / 1000);
   const stampedId = "9".repeat(64);
   await putRawEvent(
@@ -106,11 +88,7 @@ test("raw events expire at the signed expires_at, including vault origins", asyn
     "notes",
   );
   const tagless = await db.rawEvents.get(taglessId);
-  assert.equal(
-    tagless.expiresAt,
-    nowSec * 1000 + 100 * 24 * 60 * 60 * 1000,
-    "tagless vault rows bound at created+retention, never MAX_SAFE_INTEGER",
-  );
+  assert.equal(tagless.expiresAt, nowSec * 1000 + 100 * 24 * 60 * 60 * 1000);
   await db.rawEvents.delete(stampedId);
   await db.rawEvents.delete(taglessId);
   await db.outbox.delete(stampedId);
@@ -142,12 +120,12 @@ test("purge heals legacy never-expire rawEvents rows once envelope expiry passes
   await db.rawEvents.put(legacyRow(deadId, nowSec - 86400));
   await db.rawEvents.put(legacyRow(liveId, nowSec + 86400));
   await purgeExpiredCache();
-  assert.equal(await db.rawEvents.get(deadId), null, "envelope-expired legacy row is deleted");
-  assert.ok(await db.rawEvents.get(liveId), "envelope-live legacy row is kept");
+  assert.equal(await db.rawEvents.get(deadId), null);
+  assert.ok(await db.rawEvents.get(liveId));
   await db.rawEvents.delete(liveId);
 });
 
-test("purge deletes dead outbox rows but keeps live and recently-failed ones", async () => {
+test("purge deletes dead outbox rows but keeps live and recently failed ones", async () => {
   await setOutboxOwner("aa");
   await clearOutboxQueue();
   const nowMs = Date.now();
@@ -183,14 +161,14 @@ test("purge deletes dead outbox rows but keeps live and recently-failed ones", a
     }),
   );
   await purgeExpiredCache();
-  assert.equal(await db.outbox.get("ghost"), null, "envelope-expired ghost row is deleted");
-  assert.equal(await db.outbox.get("terminal-old"), null, "aged terminal failure is deleted");
-  assert.ok(await db.outbox.get("live"), "live row survives");
-  assert.ok(await db.outbox.get("terminal-new"), "recent failure stays visible in Message Info");
+  assert.equal(await db.outbox.get("ghost"), null);
+  assert.equal(await db.outbox.get("terminal-old"), null);
+  assert.ok(await db.outbox.get("live"));
+  assert.ok(await db.outbox.get("terminal-new"));
   await clearOutboxQueue();
 });
 
-test("stored profiles get the intended 12h TTL instead of expiring on write", async () => {
+test("stored profiles get the intended 12h TTL", async () => {
   const pubkey = "b".repeat(64);
   await putStoredProfile(pubkey, { name: "Ada" });
   const row = await db.profiles.get(pubkey);
@@ -200,7 +178,7 @@ test("stored profiles get the intended 12h TTL instead of expiring on write", as
   await db.profiles.delete(pubkey);
 });
 
-test("purge drops idle cursor/watermark meta rows and stale syncCursors", async () => {
+test("purge drops idle meta and stale syncCursors rows", async () => {
   const old = Date.now() - 200 * 24 * 60 * 60 * 1000;
   await db.syncCursors.put({ peerPubkey: "peer-old", lastSyncMs: old, updatedAt: old });
   await db.syncCursors.put({
@@ -239,14 +217,11 @@ test("a cold-start account switch cannot inherit the previous owner's outbox", a
     nextDue: 0,
     createdAt: Date.now(),
   });
-  // Simulate a fresh page load: the in-memory owner is forgotten, only the
-  // persisted stamp knows the queue belonged to someone else.
   setDbOwnerPubkey(null);
   await ensureDbOwner(ownerB);
-  assert.equal(await db.outbox.get("leak-1"), null, "previous owner's queued event is dropped");
+  assert.equal(await db.outbox.get("leak-1"), null);
   assert.equal((await db.meta.get("db_owner"))?.pubkey, ownerB);
 
-  // Same-owner re-login keeps its unsent queue (durability).
   await db.outbox.put({
     id: "keep-1",
     event: { id: "keep-1", pubkey: ownerB, kind: 1, created_at: 1_800_000_000, content: "mine" },
@@ -257,11 +232,11 @@ test("a cold-start account switch cannot inherit the previous owner's outbox", a
   });
   setDbOwnerPubkey(null);
   await ensureDbOwner(ownerB, { wipe: true });
-  assert.ok(await db.outbox.get("keep-1"), "same owner's unsent queue survives re-login");
+  assert.ok(await db.outbox.get("keep-1"));
   await clearOutboxQueue();
 });
 
-test("raw event expiry is clamped and NaN tags fall back instead of living forever", async () => {
+test("raw event expiry is clamped and NaN tags fall back", async () => {
   const nowSec = Math.floor(Date.now() / 1000);
   const farFutureId = "5".repeat(64);
   await putRawEvent(
@@ -277,10 +252,7 @@ test("raw event expiry is clamped and NaN tags fall back instead of living forev
     "dm",
   );
   const farFuture = await db.rawEvents.get(farFutureId);
-  assert.ok(
-    farFuture.expiresAt <= Date.now() + 400 * 24 * 60 * 60 * 1000 + 5000,
-    "signer far-future expiry is clamped to the 400d ceiling",
-  );
+  assert.ok(farFuture.expiresAt <= Date.now() + 400 * 24 * 60 * 60 * 1000 + 5000);
 
   const nanTagId = "4".repeat(64);
   await putRawEvent(
@@ -295,7 +267,6 @@ test("raw event expiry is clamped and NaN tags fall back instead of living forev
     "dm",
   );
   const nanTag = await db.rawEvents.get(nanTagId);
-  assert.ok(Number.isFinite(nanTag.expiresAt), "NaN expiration tag falls back to a finite expiry");
   assert.equal(nanTag.expiresAt, nowSec * 1000 + 100 * 24 * 60 * 60 * 1000);
   await db.rawEvents.delete(farFutureId);
   await db.rawEvents.delete(nanTagId);
@@ -303,10 +274,11 @@ test("raw event expiry is clamped and NaN tags fall back instead of living forev
   await db.outbox.delete(nanTagId).catch(() => {});
 });
 
-test("sweep waits out briefly-blocked deletes and keeps failed ones registered", async () => {
+test("sweep waits out briefly blocked deletes and keeps failed names registered", async () => {
   localStorage.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify([OLD_A, CURRENT]));
 
   let behavior = "blocked-then-success";
+  const realIndexedDB = globalThis.indexedDB;
   globalThis.indexedDB = {
     async databases() {
       return [{ name: OLD_A }, { name: CURRENT }];
@@ -322,35 +294,27 @@ test("sweep waits out briefly-blocked deletes and keeps failed ones registered",
       return req;
     },
   };
-  assert.deepEqual(
-    await sweepOldCacheDbs(CURRENT),
-    [OLD_A],
-    "a briefly-blocked delete completes when the holder lets go",
-  );
-  assert.deepEqual(JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)), [CURRENT]);
+  try {
+    assert.deepEqual(await sweepOldCacheDbs(CURRENT), [OLD_A]);
+    assert.deepEqual(JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)), [CURRENT]);
 
-  localStorage.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify([OLD_A, CURRENT]));
-  behavior = "onerror";
-  assert.deepEqual(await sweepOldCacheDbs(CURRENT), [], "a failed delete never rejects");
-  assert.deepEqual(
-    JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)),
-    [OLD_A, CURRENT],
-    "the failed name stays registered instead of being forgotten",
-  );
+    localStorage.setItem(CACHE_DB_REGISTRY_KEY, JSON.stringify([OLD_A, CURRENT]));
+    behavior = "onerror";
+    assert.deepEqual(await sweepOldCacheDbs(CURRENT), []);
+    assert.deepEqual(JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)), [OLD_A, CURRENT]);
 
-  behavior = "onsuccess";
-  assert.deepEqual(
-    await sweepOldCacheDbs(CURRENT),
-    [OLD_A],
-    "the next boot retries and deletes it",
-  );
-  assert.deepEqual(JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)), [CURRENT]);
+    behavior = "onsuccess";
+    assert.deepEqual(await sweepOldCacheDbs(CURRENT), [OLD_A]);
+    assert.deepEqual(JSON.parse(localStorage.getItem(CACHE_DB_REGISTRY_KEY)), [CURRENT]);
 
-  globalThis.indexedDB = {
-    deleteDatabase() {
-      throw new Error("denied");
-    },
-    databases: async () => [{ name: "gupt_cache_9f8e7d6c" }],
-  };
-  assert.deepEqual(await sweepOldCacheDbs(CURRENT), [], "a throwing deleteDatabase never rejects");
+    globalThis.indexedDB = {
+      deleteDatabase() {
+        throw new Error("denied");
+      },
+      databases: async () => [{ name: "gupt_cache_9f8e7d6c" }],
+    };
+    assert.deepEqual(await sweepOldCacheDbs(CURRENT), []);
+  } finally {
+    globalThis.indexedDB = realIndexedDB;
+  }
 });

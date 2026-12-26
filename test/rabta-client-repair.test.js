@@ -22,13 +22,8 @@ test("inventory entries without envelope expiry are pruned past the horizon", ()
   const id = "a".repeat(64);
   repair.rememberInventory(new Map([[id, record(0)]]), [RELAY_A], NOW_SEC);
   assert.equal(repair.inventoryTelemetry(NOW_SEC).distinctEvents, 1);
-
   const later = NOW_SEC + repair.eventHorizonSec + 1;
-  assert.equal(
-    repair.inventoryTelemetry(later).distinctEvents,
-    0,
-    "expiresAt=0 entries do not live forever",
-  );
+  assert.equal(repair.inventoryTelemetry(later).distinctEvents, 0);
 });
 
 test("inventory index is capped, evicting oldest first", () => {
@@ -41,11 +36,7 @@ test("inventory index is capped, evicting oldest first", () => {
   }
   repair.rememberInventory(records, [RELAY_A], NOW_SEC);
   assert.equal(repair.inventoryIndex.size, max);
-  assert.equal(
-    repair.inventoryIndex.has((0).toString(16).padStart(64, "0")),
-    false,
-    "oldest entry evicted",
-  );
+  assert.equal(repair.inventoryIndex.has((0).toString(16).padStart(64, "0")), false);
 });
 
 test("terminal failures past the grace window are swept", async () => {
@@ -73,7 +64,7 @@ test("terminal failures past the grace window are swept", async () => {
   assert.equal(repair.terminalFailures.has(freshKey), true);
 });
 
-test("repairs retire to quarantine after max attempts instead of retrying forever", async () => {
+test("repairs retire to quarantine after max attempts", async () => {
   const repair = new RabtaClientRepair({
     fetchImpl: async () => Response.json({ code: "not_found" }, { status: 404 }),
   });
@@ -92,7 +83,7 @@ test("repairs retire to quarantine after max attempts instead of retrying foreve
   repair.repairQueue.set(key, task);
   const stats = { repairsAttempted: 0, repairsDeferred: 0, permanentFailures: 0 };
   await repair.postRepair(task, NOW_SEC * 1000, stats);
-  assert.equal(repair.repairQueue.has(key), false, "task leaves the queue at the attempt cap");
+  assert.equal(repair.repairQueue.has(key), false);
   assert.equal(repair.terminalFailures.get(key)?.code, "max_attempts");
   assert.equal(stats.permanentFailures, 1);
 });
@@ -130,19 +121,15 @@ test("repair queue evicts the furthest-due task when full", () => {
   };
   repair.completeAudit(audit, {}, NOW_SEC, nowMs);
   assert.equal(repair.repairQueue.size, max);
-  assert.ok(repair.repairQueue.has(`${newId}\u0000${RELAY_B}`), "new task admitted");
-  assert.ok(
-    repair.repairQueue.has(`${(0).toString(16).padStart(64, "0")}\u0000${RELAY_B}`),
-    "nearest-due task kept",
-  );
+  assert.ok(repair.repairQueue.has(`${newId}\u0000${RELAY_B}`));
+  assert.ok(repair.repairQueue.has(`${(0).toString(16).padStart(64, "0")}\u0000${RELAY_B}`));
   assert.equal(
     repair.repairQueue.has(`${(1).toString(16).padStart(64, "0")}\u0000${RELAY_B}`),
     false,
-    "furthest-due task evicted",
   );
 });
 
-test("sync worker bounds its pending blob repair queue", async () => {
+test("sync worker bounds its pending blob repair queue and attempts", async () => {
   const content = await readFile(
     new URL("../src/workers/rabta-sync.worker.js", import.meta.url),
     "utf8",

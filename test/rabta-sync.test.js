@@ -90,8 +90,9 @@ function createHarness({
         options.body instanceof Uint8Array
           ? options.body
           : new Uint8Array(await new Response(options.body).arrayBuffer());
-      blobs.get(relay).set(createHash("sha256").update(bytes).digest("hex"), bytes);
-      return Response.json({ hash: createHash("sha256").update(bytes).digest("hex") });
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      blobs.get(relay).set(hash, bytes);
+      return Response.json({ hash });
     }
     if (url.pathname.startsWith("/api/v1/blobs/")) {
       const hash = url.pathname.slice("/api/v1/blobs/".length);
@@ -187,13 +188,8 @@ test(
         () => worker.summaries.length >= 2 && worker.scheduled.length >= 2,
         "second round + schedule",
       );
-      assert.equal(
-        worker.summaries[1].repair.pendingRepairs,
-        10,
-        "the over-budget remainder stays queued",
-      );
-      const secondWait = worker.scheduled[1].nextWaitMs;
-      assert.ok(secondWait >= 10_000, `wait stays at or above the 10s floor, got ${secondWait}ms`);
+      assert.equal(worker.summaries[1].repair.pendingRepairs, 10);
+      assert.ok(worker.scheduled[1].nextWaitMs >= 10_000);
     } finally {
       worker.stop();
     }
@@ -201,7 +197,7 @@ test(
 );
 
 test(
-  "adding a relay audits the new mesh immediately, in a single round",
+  "adding a relay audits the new mesh immediately in a single round",
   { timeout: 15_000 },
   async () => {
     const harness = createHarness({ baseOnBoth: false });
@@ -212,12 +208,8 @@ test(
         "initial single-relay round",
       );
       worker.config({ relays: [RELAY_A, RELAY_B], autoSync: true, selfPubkey: PUBKEY });
-      // The changed relay list starts a round right away instead of waiting
-      // out the armed 60-120s cadence (the waitFor timeout is 5s).
       await worker.waitFor(() => worker.summaries.length >= 2, "round after relay change");
       worker.syncNow();
-      // Wait for the round's summary (not just the repair's log line) so
-      // the worker is fully idle before stop() restores the globals.
       await worker.waitFor(
         () => worker.summaries.length >= 3 && harness.events.get(RELAY_B).has(harness.baseEvent.id),
         "repair round completes",
@@ -234,10 +226,7 @@ test("hidden tab re-arms the long clean cadence", { timeout: 15_000 }, async () 
     await worker.waitFor(() => worker.scheduled.length >= 1, "first schedule");
     worker.visibility(true);
     await worker.waitFor(() => worker.scheduled.length >= 2, "hidden schedule");
-    assert.ok(
-      worker.scheduled[1].nextWaitMs >= 60_000,
-      `hidden wait uses the 60-120s clean cadence, got ${worker.scheduled[1].nextWaitMs}ms`,
-    );
+    assert.ok(worker.scheduled[1].nextWaitMs >= 60_000);
   } finally {
     worker.stop();
   }
@@ -254,11 +243,10 @@ test(
         worker.syncNow();
         await worker.waitFor(() => worker.summaries.length >= round, `round ${round}`);
       }
-      assert.equal(harness.blobs.get(RELAY_B).size, 0, "oversized download is never stored");
+      assert.equal(harness.blobs.get(RELAY_B).size, 0);
       assert.equal(
         harness.requests.some((r) => r.method === "PUT" && r.url === `${RELAY_B}/api/v1/blobs`),
         false,
-        "no blob PUT is attempted for the capped download",
       );
     } finally {
       worker.stop();
@@ -266,47 +254,31 @@ test(
   },
 );
 
-test(
-  "rabta worker replicates a blob whose size matches its HEAD advertisement",
-  { timeout: 20_000 },
-  async () => {
-    const harness = createHarness({ withBlob: true });
-    const worker = await startWorker(harness, { autoSync: false });
-    try {
-      for (let round = 1; round <= 6; round++) {
-        worker.syncNow();
-        await worker.waitFor(() => worker.summaries.length >= round, `round ${round}`);
-        if (harness.blobs.get(RELAY_B).size > 0) break;
-      }
-      const stored = harness.blobs.get(RELAY_B).get(BLOB_HASH);
-      assert.ok(stored, "the target relay receives the blob");
-      assert.deepEqual([...stored], [...BODY]);
-    } finally {
-      worker.stop();
+test("rabta worker replicates a blob whose size matches HEAD", { timeout: 20_000 }, async () => {
+  const harness = createHarness({ withBlob: true });
+  const worker = await startWorker(harness, { autoSync: false });
+  try {
+    for (let round = 1; round <= 6; round++) {
+      worker.syncNow();
+      await worker.waitFor(() => worker.summaries.length >= round, `round ${round}`);
+      if (harness.blobs.get(RELAY_B).size > 0) break;
     }
-  },
-);
-
-test("replication watchdog busy-kill requires a progress stall, not just a long cycle", async () => {
-  const content = await readFile(new URL("../src/lib/engine/bridge.js", import.meta.url), "utf8");
-  assert.ok(
-    content.includes("now - lastProgressAt >= WATCHDOG_BUSY_MS"),
-    "a progressing long cycle must not be terminated and restarted from scratch",
-  );
-  assert.ok(
-    content.includes('if (type !== "heartbeat") lastProgressAt = Date.now();'),
-    "any non-heartbeat worker message counts as progress",
-  );
+    const stored = harness.blobs.get(RELAY_B).get(BLOB_HASH);
+    assert.ok(stored);
+    assert.deepEqual([...stored], [...BODY]);
+  } finally {
+    worker.stop();
+  }
 });
 
-test("downloader caps chunk streams at the declared content length", async () => {
+test("replication watchdog busy-kill requires a progress stall", async () => {
+  const content = await readFile(new URL("../src/lib/engine/bridge.js", import.meta.url), "utf8");
+  assert.ok(content.includes("now - lastProgressAt >= WATCHDOG_BUSY_MS"));
+  assert.ok(content.includes('if (type !== "heartbeat") lastProgressAt = Date.now();'));
+});
+
+test("downloader caps chunk streams at declared content length", async () => {
   const content = await readFile(new URL("../src/lib/downloader.js", import.meta.url), "utf8");
-  assert.ok(
-    content.includes("Blob exceeds ${cap}-byte download cap"),
-    "fetchBlobChunk enforces its computed cap mid-stream",
-  );
-  assert.ok(
-    content.includes("totalExpected > 0"),
-    "the cap defaults to the relay-declared Content-Length",
-  );
+  assert.ok(content.includes("Blob exceeds ${cap}-byte download cap"));
+  assert.ok(content.includes("totalExpected > 0"));
 });

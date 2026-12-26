@@ -21,4 +21,5 @@ test("missing or invalid timestamps render nothing", () => {
   assert.equal(relativeTime(0, NOW), "");
   assert.equal(relativeTime(null, NOW), "");
   assert.equal(relativeTime("not-a-date", NOW), "");
+  assert.equal(relativeTime(-5, NOW), "");
 });

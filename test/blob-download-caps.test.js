@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { fetchBlobBytes } from "../src/lib/blobFetch.js";
 import { getBlobVerified } from "../src/lib/engine/blobRelay.js";
 import { fetchBlobFromPool, queryRabtaPool } from "../src/lib/rabta/pool.js";
+import { bytesMatchHash, fetchBlobResumable, sha256Hex } from "../src/lib/rabta/blobBytes.js";
 
 const HASH = "a".repeat(64);
 
@@ -38,7 +39,7 @@ test("fetchBlobBytes aborts an endless stream at the byte cap without retrying",
     async () => {
       await assert.rejects(
         fetchBlobBytes(`https://lying.test/api/v1/blobs/${HASH}`, {
-          maxRetries: 3,
+          retries: 3,
           timeoutMs: 5000,
           maxBytes: 4096,
         }),
@@ -56,7 +57,7 @@ test("fetchBlobBytes at exactly the cap returns the bytes", async () => {
     async () => new Response(body, { status: 200 }),
     async () => {
       const bytes = await fetchBlobBytes(`https://honest.test/api/v1/blobs/${HASH}`, {
-        maxRetries: 0,
+        retries: 0,
         maxBytes: body.length,
       });
       assert.deepEqual([...bytes], [...body]);
@@ -124,4 +125,35 @@ test("queryRabtaPool refuses a page whose declared length exceeds the cap", asyn
       assert.match(result.relayOutcomes[0].error, /cap/);
     },
   );
+});
+
+test("resumable blob download caps endless streams and verifies hashes", async () => {
+  const body = new TextEncoder().encode("resumable blob");
+  const hash = await sha256Hex(body);
+  assert.equal(await bytesMatchHash(body, hash), true);
+  assert.equal(await bytesMatchHash(body, "not-a-hash"), false);
+
+  await withMockFetch(
+    async () => new Response(body, { status: 200 }),
+    async () => {
+      const result = await fetchBlobResumable("https://honest.test/api/v1/blobs/x", {
+        maxBytes: body.length,
+      });
+      assert.equal(result.ok, true);
+      assert.deepEqual([...result.bytes], [...body]);
+    },
+  );
+
+  const counter = { pulls: 0 };
+  await withMockFetch(
+    async () => new Response(endlessStream(counter), { status: 200 }),
+    async () => {
+      const result = await fetchBlobResumable("https://lying.test/api/v1/blobs/x", {
+        maxRetries: 0,
+        maxBytes: 4096,
+      });
+      assert.equal(result.tooLarge, true);
+    },
+  );
+  assert.ok(counter.pulls <= 8, `stream cancelled promptly (pulls=${counter.pulls})`);
 });

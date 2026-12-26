@@ -55,7 +55,7 @@ test("stays normal early in the month even when progress is low", () => {
   assert.equal(state.remainingSat, 490_000);
 });
 
-test("escalates to needs-help on/after the 10th when below 50%", () => {
+test("escalates to needs-help on or after the 10th when below 50%", () => {
   const state = computeFundingState({
     stats: { receivedSat: 100_000, goalSat: 500_000, verified: true },
     nowMs: DEC_15,
@@ -65,7 +65,7 @@ test("escalates to needs-help on/after the 10th when below 50%", () => {
   assert.equal(state.remainingSat, 400_000);
 });
 
-test("stays normal when between 50% and 99%", () => {
+test("stays normal between 50% and 99%", () => {
   const state = computeFundingState({
     stats: { receivedSat: 250_000, goalSat: 500_000, verified: true },
     nowMs: DEC_15,
