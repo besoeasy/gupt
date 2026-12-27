@@ -403,7 +403,7 @@ function navigateToDetail(item) {
                 {{ item.title || bookmarkHostname(item.url) || "Bookmark" }}
               </span>
               <span class="bookmarks-row__host">
-                {{ bookmarkHostname(item.url) }}
+                {{ item.url }}
               </span>
             </div>
           </div>
