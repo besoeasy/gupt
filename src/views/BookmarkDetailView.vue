@@ -6,8 +6,10 @@ import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
 import BookmarkPreviewCard from "@/components/BookmarkPreviewCard.vue";
+import TagSuggestions from "@/components/TagSuggestions.vue";
 import { useIdentityStore } from "@/stores/identity";
 import { useDirtyGuard } from "@/composables/useDirtyGuard";
+import { useTagSuggestions } from "@/composables/useTagSuggestions";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getBookmarksCached,
@@ -39,10 +41,11 @@ const form = ref({
   tags: [],
 });
 const tagDraft = ref("");
-const availableTags = ref([]);
-const suggestedTags = computed(() =>
-  availableTags.value.filter((tag) => !form.value.tags.includes(tag)),
-);
+const { suggestedTags, loadTagSuggestions } = useTagSuggestions({
+  getCached: () => getBookmarksCached(identity.privkeyHex, identity.pubkeyHex),
+  fetchLive: () => fetchBookmarks(identity.privkeyHex, identity.pubkeyHex),
+  selected: computed(() => form.value.tags),
+});
 const copiedUrl = ref(false);
 let copyUrlTimer = null;
 const copiedEventId = ref(false);
@@ -80,25 +83,6 @@ function removeTag(tag) {
 
 function addSuggestedTag(tag) {
   form.value.tags = normalizeBookmarkTags([...form.value.tags, tag]);
-}
-
-async function loadAvailableTags() {
-  try {
-    const cached = await getBookmarksCached(identity.privkeyHex, identity.pubkeyHex);
-    let items = cached?.items || [];
-    if (!items.length) {
-      items = (await fetchBookmarks(identity.privkeyHex, identity.pubkeyHex)) || [];
-    }
-    const counts = {};
-    for (const item of items) {
-      for (const tag of item.tags || []) counts[tag] = (counts[tag] || 0) + 1;
-    }
-    availableTags.value = Object.entries(counts)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([tag]) => tag);
-  } catch {
-    // Tag suggestions are a convenience; ignore load failures.
-  }
 }
 
 async function copyUrl() {
@@ -201,7 +185,7 @@ async function confirmDelete() {
 
 onMounted(() => {
   loadBookmark();
-  loadAvailableTags();
+  loadTagSuggestions();
 });
 </script>
 
@@ -320,21 +304,7 @@ onMounted(() => {
               </span>
             </div>
 
-            <div v-if="suggestedTags.length" class="bookmark-tag-suggest">
-              <span class="bookmark-tag-suggest__label">Existing tags</span>
-              <div class="bookmark-tag-suggest__list">
-                <button
-                  v-for="tag in suggestedTags"
-                  :key="tag"
-                  type="button"
-                  class="bookmark-tag-suggest__chip"
-                  :aria-label="`Add tag ${tag}`"
-                  @click="addSuggestedTag(tag)"
-                >
-                  <span aria-hidden="true">+</span>#{{ tag }}
-                </button>
-              </div>
-            </div>
+            <TagSuggestions :tags="suggestedTags" @add="addSuggestedTag" />
           </div>
 
           <div class="bookmark-actions">
@@ -672,50 +642,7 @@ onMounted(() => {
   height: 9px;
 }
 
-.bookmark-tag-suggest {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 2px;
-}
 
-.bookmark-tag-suggest__label {
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.bookmark-tag-suggest__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.bookmark-tag-suggest__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px 7px;
-  border: 1px dashed var(--app-border);
-  border-radius: 4px;
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: 0.02em;
-  color: var(--app-muted);
-  cursor: pointer;
-  transition:
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.bookmark-tag-suggest__chip span {
-  color: var(--app-primary);
-}
 
 .bookmark-actions {
   display: flex;
@@ -834,17 +761,6 @@ onMounted(() => {
     border-color: var(--app-border-strong);
     color: var(--app-text);
   }
-
-  .bookmark-tag-suggest__chip:hover {
-    border-color: var(--app-primary);
-    background: var(--app-primary-soft);
-    color: var(--app-text);
-  }
-}
-
-.bookmark-tag-suggest__chip:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 1px;
 }
 
 @media (pointer: coarse) {
@@ -855,10 +771,6 @@ onMounted(() => {
 
   .bookmark-tag__remove {
     min-width: var(--app-touch-h);
-  }
-
-  .bookmark-tag-suggest__chip {
-    min-height: 34px;
   }
 }
 

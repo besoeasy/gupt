@@ -30,8 +30,10 @@ import ContactAvatar from "@/components/ContactAvatar.vue";
 import ChatCallGateSheet from "@/components/chatv2/ChatCallGateSheet.vue";
 import QrScanSheet from "@/components/QrScanSheet.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
+import TagSuggestions from "@/components/TagSuggestions.vue";
 import { useCallNavigation } from "@/composables/useCallNavigation";
 import { useDirtyGuard } from "@/composables/useDirtyGuard";
+import { useTagSuggestions } from "@/composables/useTagSuggestions";
 import { useOpenConversation } from "@/composables/useOpenConversation";
 import { copyToClipboard } from "@/lib/clipboard";
 import { normalizePubkey, shortId } from "@/lib/crypto";
@@ -93,6 +95,11 @@ const form = ref({
   tags: [],
 });
 const tagDraft = ref("");
+const { suggestedTags, loadTagSuggestions } = useTagSuggestions({
+  getCached: () => getContactsCached(identity.privkeyHex, identity.pubkeyHex),
+  fetchLive: () => fetchContacts(identity.privkeyHex, identity.pubkeyHex),
+  selected: computed(() => form.value.tags),
+});
 const fieldKeyDraft = ref("");
 const fieldValueDraft = ref("");
 
@@ -196,6 +203,7 @@ watch(linkedKey, (key) => {
 });
 
 onMounted(async () => {
+  loadTagSuggestions();
   if (isNew.value) {
     isEditing.value = true;
     isLoading.value = false;
@@ -242,6 +250,10 @@ function addTagFromDraft() {
   if (!parsed.length) return;
   form.value.tags = normalizeContactTags([...form.value.tags, ...parsed]);
   tagDraft.value = "";
+}
+
+function addSuggestedTag(tag) {
+  form.value.tags = normalizeContactTags([...form.value.tags, tag]);
 }
 
 function addFieldFromDraft() {
@@ -674,6 +686,7 @@ async function confirmDelete() {
                 <button type="button" :aria-label="`Remove ${t}`" @click="form.tags = form.tags.filter((x) => x !== t)"><X /></button>
               </span>
             </div>
+            <TagSuggestions :tags="suggestedTags" @add="addSuggestedTag" />
           </section>
 
           <div class="contact-sheet__actions contact-sheet__actions--form">

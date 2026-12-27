@@ -1,5 +1,6 @@
 <script setup>
 import { Check, LoaderCircle, Tag, Trash2, X } from "@/icons";
+import TagSuggestions from "@/components/TagSuggestions.vue";
 
 const form = defineModel("form", { type: Object, default: () => ({}) });
 const tagDraft = defineModel("tagDraft", { type: String, default: "" });
@@ -7,9 +8,17 @@ const tagDraft = defineModel("tagDraft", { type: String, default: "" });
 defineProps({
   isNew: { type: Boolean, default: false },
   isSaving: { type: Boolean, default: false },
+  suggestedTags: { type: Array, default: () => [] },
 });
 
-const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remove-tag"]);
+const emit = defineEmits([
+  "submit",
+  "cancel",
+  "request-delete",
+  "add-tag",
+  "add-suggested-tag",
+  "remove-tag",
+]);
 </script>
 
 <template>
@@ -79,6 +88,8 @@ const emit = defineEmits(["submit", "cancel", "request-delete", "add-tag", "remo
           </button>
         </span>
       </div>
+
+      <TagSuggestions :tags="suggestedTags" @add="emit('add-suggested-tag', $event)" />
     </div>
 
     <div class="note-actions">

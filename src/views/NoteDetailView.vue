@@ -10,6 +10,7 @@ import NoteDetailMeta from "@/components/notes/NoteDetailMeta.vue";
 import NoteDetailRead from "@/components/notes/NoteDetailRead.vue";
 import { useIdentityStore } from "@/stores/identity";
 import { useDirtyGuard } from "@/composables/useDirtyGuard";
+import { useTagSuggestions } from "@/composables/useTagSuggestions";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getNotesCached,
@@ -42,6 +43,11 @@ const form = ref({
   tags: [],
 });
 const tagDraft = ref("");
+const { suggestedTags, loadTagSuggestions } = useTagSuggestions({
+  getCached: () => getNotesCached(identity.privkeyHex, identity.pubkeyHex),
+  fetchLive: () => fetchNotes(identity.privkeyHex, identity.pubkeyHex),
+  selected: computed(() => form.value.tags),
+});
 const copiedBody = ref(false);
 let copyBodyTimer = null;
 const copiedEventId = ref(false);
@@ -69,6 +75,10 @@ function addTagFromDraft() {
 
 function removeTag(tag) {
   form.value.tags = form.value.tags.filter((t) => t !== tag);
+}
+
+function addSuggestedTag(tag) {
+  form.value.tags = normalizeNoteTags([...form.value.tags, tag]);
 }
 
 async function copyBody() {
@@ -180,6 +190,7 @@ function cancelEdit() {
 
 onMounted(() => {
   loadNote();
+  loadTagSuggestions();
 });
 </script>
 
@@ -218,10 +229,12 @@ onMounted(() => {
             v-model:tag-draft="tagDraft"
             :is-new="isNew"
             :is-saving="isSaving"
+            :suggested-tags="suggestedTags"
             @submit="handleSave"
             @cancel="cancelEdit"
             @request-delete="showDeleteConfirm = true"
             @add-tag="addTagFromDraft"
+            @add-suggested-tag="addSuggestedTag"
             @remove-tag="removeTag"
           />
         </div>

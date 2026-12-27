@@ -10,6 +10,7 @@ import PasswordDetailMeta from "@/components/passwords/PasswordDetailMeta.vue";
 import PasswordDetailRead from "@/components/passwords/PasswordDetailRead.vue";
 import { useIdentityStore } from "@/stores/identity";
 import { useDirtyGuard } from "@/composables/useDirtyGuard";
+import { useTagSuggestions } from "@/composables/useTagSuggestions";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getPasswordsCached,
@@ -51,6 +52,11 @@ const form = ref({
   tags: [],
 });
 const tagDraft = ref("");
+const { suggestedTags, loadTagSuggestions } = useTagSuggestions({
+  getCached: () => getPasswordsCached(identity.privkeyHex, identity.pubkeyHex),
+  fetchLive: () => fetchPasswords(identity.privkeyHex, identity.pubkeyHex),
+  selected: computed(() => form.value.tags),
+});
 const uriDraft = ref("");
 
 const dirtySnapshot = computed(() => ({
@@ -129,6 +135,10 @@ function addTagFromDraft() {
 
 function removeTag(tag) {
   form.value.tags = form.value.tags.filter((t) => t !== tag);
+}
+
+function addSuggestedTag(tag) {
+  form.value.tags = normalizePasswordTags([...form.value.tags, tag]);
 }
 
 function addUriFromDraft() {
@@ -254,6 +264,7 @@ function cancelEdit() {
 
 onMounted(() => {
   loadPassword();
+  loadTagSuggestions();
 });
 </script>
 
@@ -294,11 +305,13 @@ onMounted(() => {
           :show-password="showPassword"
           :is-new="isNew"
           :is-saving="isSaving"
+          :suggested-tags="suggestedTags"
           @update:show-password="showPassword = $event"
           @submit="handleSave"
           @cancel="cancelEdit"
           @request-delete="showDeleteConfirm = true"
           @add-tag="addTagFromDraft"
+          @add-suggested-tag="addSuggestedTag"
           @remove-tag="removeTag"
           @remove-uri="removeUri"
         />

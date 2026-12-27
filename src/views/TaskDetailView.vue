@@ -6,8 +6,10 @@ import PageHeader from "@/components/PageHeader.vue";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
+import TagSuggestions from "@/components/TagSuggestions.vue";
 import { useIdentityStore } from "@/stores/identity";
 import { useDirtyGuard } from "@/composables/useDirtyGuard";
+import { useTagSuggestions } from "@/composables/useTagSuggestions";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   getTasksCached,
@@ -46,6 +48,11 @@ const form = ref({
   tags: [],
 });
 const tagDraft = ref("");
+const { suggestedTags, loadTagSuggestions } = useTagSuggestions({
+  getCached: () => getTasksCached(identity.privkeyHex, identity.pubkeyHex),
+  fetchLive: () => fetchTasks(identity.privkeyHex, identity.pubkeyHex),
+  selected: computed(() => form.value.tags),
+});
 
 const dirtySnapshot = computed(() => ({
   form: form.value,
@@ -65,6 +72,7 @@ function fillForm(item) {
 }
 
 onMounted(async () => {
+  loadTagSuggestions();
   if (isNew.value) {
     isEditing.value = true;
     return;
@@ -100,6 +108,10 @@ function addTagFromDraft() {
 
 function removeTag(tag) {
   form.value.tags = form.value.tags.filter((t) => t !== tag);
+}
+
+function addSuggestedTag(tag) {
+  form.value.tags = normalizeTaskTags([...form.value.tags, tag]);
 }
 
 async function copyValue(val, name) {
@@ -311,6 +323,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
               </button>
             </span>
           </div>
+          <TagSuggestions :tags="suggestedTags" @add="addSuggestedTag" />
 
           <label class="task-detail__check-row">
             <input v-model="form.done" type="checkbox" class="task-detail__checkbox" />

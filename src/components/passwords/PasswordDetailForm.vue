@@ -16,6 +16,7 @@ import {
   User,
   X,
 } from "@/icons";
+import TagSuggestions from "@/components/TagSuggestions.vue";
 
 const form = defineModel("form", { type: Object, default: () => ({}) });
 const tagDraft = defineModel("tagDraft", { type: String, default: "" });
@@ -24,6 +25,7 @@ defineProps({
   showPassword: { type: Boolean, default: false },
   isNew: { type: Boolean, default: false },
   isSaving: { type: Boolean, default: false },
+  suggestedTags: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits([
@@ -31,6 +33,7 @@ const emit = defineEmits([
   "cancel",
   "request-delete",
   "add-tag",
+  "add-suggested-tag",
   "remove-tag",
   "remove-uri",
   "update:showPassword",
@@ -286,6 +289,8 @@ function generatePassword() {
           </button>
         </span>
       </div>
+
+      <TagSuggestions :tags="suggestedTags" @add="emit('add-suggested-tag', $event)" />
     </div>
 
     <div class="vault-actions">
