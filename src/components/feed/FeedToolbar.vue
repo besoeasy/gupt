@@ -6,16 +6,16 @@ const searchQuery = defineModel("searchQuery", { type: String, default: "" });
 const filter = defineModel("filter", { type: String, default: "all" });
 
 defineProps({
-  tab: { type: String, default: "global" },
-  globalCount: { type: Number, default: 0 },
-  trustedCount: { type: Number, default: 0 },
+  tab: { type: String, default: "all" },
+  allCount: { type: Number, default: 0 },
+  contactsCount: { type: Number, default: 0 },
   mineCount: { type: Number, default: 0 },
 });
 
 const emit = defineEmits(["switch-tab"]);
 
 const FILTERS = [
-  { id: "all", label: "All" },
+  { id: "all", label: "All types" },
   { id: "media", label: "Media only" },
   { id: "expiring", label: "Expiring ≤ 7d" },
 ];
@@ -33,22 +33,22 @@ function clearSearch() {
         <button
           type="button"
           class="feed-tabs__tab"
-          :class="{ 'is-active': tab === 'global' }"
-          :aria-current="tab === 'global' ? 'page' : undefined"
-          @click="emit('switch-tab', 'global')"
+          :class="{ 'is-active': tab === 'all' }"
+          :aria-current="tab === 'all' ? 'page' : undefined"
+          @click="emit('switch-tab', 'all')"
         >
-          Global
-          <span class="feed-tabs__count">{{ globalCount }}</span>
+          All
+          <span class="feed-tabs__count">{{ allCount }}</span>
         </button>
         <button
           type="button"
           class="feed-tabs__tab"
-          :class="{ 'is-active': tab === 'trusted' }"
-          :aria-current="tab === 'trusted' ? 'page' : undefined"
-          @click="emit('switch-tab', 'trusted')"
+          :class="{ 'is-active': tab === 'contacts' }"
+          :aria-current="tab === 'contacts' ? 'page' : undefined"
+          @click="emit('switch-tab', 'contacts')"
         >
-          Trusted
-          <span class="feed-tabs__count">{{ trustedCount }}</span>
+          Contacts
+          <span class="feed-tabs__count">{{ contactsCount }}</span>
         </button>
         <button
           type="button"

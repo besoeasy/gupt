@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useRouter, RouterLink } from "vue-router";
 import { RefreshCw, Plus } from "@/icons";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
@@ -7,12 +7,14 @@ import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import FeedPostCard from "@/components/FeedPostCard.vue";
 import FeedToolbar from "@/components/feed/FeedToolbar.vue";
 import { groupPostsByDay } from "@/lib/feedDays";
+import { normalizeFeedAuthors } from "@/lib/feedAuthors";
 import FeedPaginationSentinel from "@/components/FeedPaginationSentinel.vue";
 import { useIdentityStore } from "@/stores/identity";
+import { useContactsStore } from "@/stores/contacts";
 import {
   getFeedCached,
   fetchGlobalFeed,
-  fetchTrustedFeed,
+  fetchContactsFeed,
   deleteFeedPost,
   fetchFeedInteractionSummaries,
   publishFeedReaction,
@@ -22,27 +24,43 @@ import {
 
 const router = useRouter();
 const identity = useIdentityStore();
+const contactsStore = useContactsStore();
 
-const tab = ref("global");
+const PAGE_SIZE = 30;
+const tab = ref("all");
 const isLoading = ref(true);
 const isRefreshing = ref(false);
 const isLoadingMore = ref(false);
-const hasMore = ref(true);
+const hasMoreAll = ref(true);
+const hasMoreContacts = ref(false);
+const contactsLoading = ref(false);
+const contactsLoaded = ref(false);
 const error = ref("");
 const posts = ref([]);
-const trustedPosts = ref([]);
+const contactsPosts = ref([]);
 const searchQuery = ref("");
 const filter = ref("all");
 const syncedAt = ref(0);
 const pendingDelete = ref(null);
+
+let contactsFetchSeq = 0;
+let contactsFetchedKey = "";
 
 const EXPIRING_SOON_MS = 7 * 24 * 60 * 60 * 1000;
 const summaries = ref({});
 
 const myPubkey = computed(() => identity.pubkeyHex || "");
 
+const contactAuthors = computed(() =>
+  normalizeFeedAuthors(
+    (contactsStore.items || []).map((item) => item?.pubkey),
+    identity.pubkeyHex,
+  ),
+);
+const contactAuthorsKey = computed(() => contactAuthors.value.join(","));
+
 const visiblePosts = computed(() => {
-  let list = tab.value === "trusted" ? (trustedPosts.value || []) : (posts.value || []);
+  let list = tab.value === "contacts" ? contactsPosts.value || [] : posts.value || [];
   if (tab.value === "mine") list = (posts.value || []).filter((p) => p && p.pubkey === myPubkey.value);
   const q = searchQuery.value.trim().toLowerCase();
   if (q) {
@@ -64,14 +82,54 @@ const visiblePosts = computed(() => {
   return list || [];
 });
 
-const globalCount = computed(() => posts.value?.length || 0);
-const trustedCount = computed(() => trustedPosts.value?.length || 0);
+const allCount = computed(() => posts.value?.length || 0);
+const contactsCount = computed(() => contactsPosts.value?.length || 0);
 const mineCount = computed(
   () => (posts.value || []).filter((p) => p && p.pubkey === myPubkey.value).length,
 );
 const hasActiveFilters = computed(
   () => filter.value !== "all" || Boolean(searchQuery.value.trim()),
 );
+const hasMore = computed(() =>
+  tab.value === "contacts" ? hasMoreContacts.value : hasMoreAll.value,
+);
+const loadingList = computed(
+  () =>
+    isLoading.value ||
+    (tab.value === "contacts" && contactsLoading.value && !contactsPosts.value.length),
+);
+const emptyState = computed(() => {
+  if (tab.value === "contacts") {
+    if (!contactAuthors.value.length) {
+      return {
+        eyebrow: "Contacts",
+        title: "No contacts yet",
+        lede: "Add people to your contacts to see their posts here.",
+        action: "contacts",
+      };
+    }
+    return {
+      eyebrow: "Contacts",
+      title: "No posts from your contacts yet",
+      lede: "Posts from people in your contacts will appear here.",
+      action: "contacts",
+    };
+  }
+  if (tab.value === "mine") {
+    return {
+      eyebrow: "Your posts",
+      title: "No posts yet",
+      lede: "Publish the first post to your relays.",
+      action: "create",
+    };
+  }
+  return {
+    eyebrow: "Nothing here yet",
+    title: "No posts yet",
+    lede: "Publish the first post to your relays.",
+    action: "create",
+  };
+});
 
 const syncedLabel = computed(() => {
   if (!syncedAt.value) return "";
@@ -101,7 +159,7 @@ function commentCountFor(post) {
 
 async function refreshInteractions() {
   const mine = myPubkey.value || identity.pubkeyHex || "";
-  const combined = [...posts.value.slice(0, 30), ...trustedPosts.value.slice(0, 30)];
+  const combined = [...posts.value.slice(0, 30), ...contactsPosts.value.slice(0, 30)];
   const seen = new Map();
   for (const p of combined) {
     if (p?.id && !seen.has(p.id)) seen.set(p.id, p);
@@ -180,7 +238,7 @@ async function confirmDelete() {
   try {
     await deleteFeedPost(identity.privkeyHex, identity.pubkeyHex, post);
     posts.value = posts.value.filter((p) => p.id !== post.id && p.eventId !== post.eventId);
-    trustedPosts.value = trustedPosts.value.filter(
+    contactsPosts.value = contactsPosts.value.filter(
       (p) => p.id !== post.id && p.eventId !== post.eventId,
     );
   } catch (err) {
@@ -221,68 +279,90 @@ async function loadFeed() {
 async function refreshFeed() {
   isRefreshing.value = true;
   error.value = "";
-  hasMore.value = true;
+  hasMoreAll.value = true;
   try {
     const fetched = await fetchGlobalFeed();
     posts.value = Array.isArray(fetched) ? fetched : [];
     syncedAt.value = Date.now();
-    if (identity.pubkeyHex) {
-      const trusted = await fetchTrustedFeed(identity.pubkeyHex).catch(() => []);
-      trustedPosts.value = Array.isArray(trusted) ? trusted : [];
-    }
     void refreshInteractions();
   } catch (err) {
     error.value = err?.message || "Failed to load feed.";
   } finally {
     isLoading.value = false;
+  }
+
+  try {
+    await contactsStore.ensureLoaded(identity);
+    await refreshContactsFeed({ force: true });
+  } finally {
     isRefreshing.value = false;
   }
 }
 
+async function refreshContactsFeed({ force = false } = {}) {
+  const key = contactAuthorsKey.value;
+  if (!force && contactsLoaded.value && key === contactsFetchedKey && !contactsLoading.value) {
+    return;
+  }
+  const seq = ++contactsFetchSeq;
+  contactsLoading.value = true;
+  try {
+    const list = await fetchContactsFeed(contactAuthors.value);
+    if (seq !== contactsFetchSeq) return;
+    contactsPosts.value = Array.isArray(list) ? list : [];
+    contactsFetchedKey = key;
+    contactsLoaded.value = true;
+    hasMoreContacts.value = contactsPosts.value.length >= PAGE_SIZE;
+    void refreshInteractions();
+  } catch (err) {
+    if (seq === contactsFetchSeq) {
+      error.value = err?.message || "Failed to load contacts feed.";
+    }
+  } finally {
+    if (seq === contactsFetchSeq) contactsLoading.value = false;
+  }
+}
+
 async function loadOlderPosts() {
-  if (isLoadingMore.value || isRefreshing.value || isLoading.value || !hasMore.value) return;
+  if (isLoadingMore.value || isRefreshing.value || isLoading.value) return;
+  const isContacts = tab.value === "contacts";
+  if (isContacts && contactsLoading.value) return;
 
-  const currentList = tab.value === "trusted" ? trustedPosts.value : posts.value;
-  if (!currentList?.length) return;
+  const list = isContacts ? contactsPosts.value : posts.value;
+  const more = isContacts ? hasMoreContacts.value : hasMoreAll.value;
+  if (!more || !list?.length) return;
 
-  const oldest = currentList[currentList.length - 1];
+  const oldest = list[list.length - 1];
   const oldestSec = Math.floor((Number(oldest.createdAt) || Date.now()) / 1000);
   const until = oldestSec > 0 ? oldestSec - 1 : null;
+  const setHasMore = (value) => {
+    if (isContacts) hasMoreContacts.value = value;
+    else hasMoreAll.value = value;
+  };
   if (!until) {
-    hasMore.value = false;
+    setHasMore(false);
     return;
   }
 
   isLoadingMore.value = true;
   try {
-    let older = [];
-    if (tab.value === "trusted" && identity.pubkeyHex) {
-      older = await fetchTrustedFeed(identity.pubkeyHex, { limit: 30, until });
-    } else {
-      older = await fetchGlobalFeed({ limit: 30, until });
-    }
+    const older = isContacts
+      ? await fetchContactsFeed(contactAuthors.value, { limit: PAGE_SIZE, until })
+      : await fetchGlobalFeed({ limit: PAGE_SIZE, until });
 
     if (!older || !older.length) {
-      hasMore.value = false;
+      setHasMore(false);
       return;
     }
 
-    if (tab.value === "trusted") {
-      const existingIds = new Set(trustedPosts.value.map((p) => p.id || p.eventId));
-      const fresh = older.filter((p) => p && !existingIds.has(p.id) && !existingIds.has(p.eventId));
-      if (!fresh.length) {
-        hasMore.value = false;
-      } else {
-        trustedPosts.value = [...trustedPosts.value, ...fresh];
-      }
+    const target = isContacts ? contactsPosts : posts;
+    const existingIds = new Set(target.value.map((p) => p.id || p.eventId));
+    const fresh = older.filter((p) => p && !existingIds.has(p.id) && !existingIds.has(p.eventId));
+    if (!fresh.length) {
+      setHasMore(false);
     } else {
-      const existingIds = new Set(posts.value.map((p) => p.id || p.eventId));
-      const fresh = older.filter((p) => p && !existingIds.has(p.id) && !existingIds.has(p.eventId));
-      if (!fresh.length) {
-        hasMore.value = false;
-      } else {
-        posts.value = [...posts.value, ...fresh];
-      }
+      target.value = [...target.value, ...fresh];
+      setHasMore(older.length >= PAGE_SIZE);
     }
 
     void refreshInteractions();
@@ -294,21 +374,19 @@ async function loadOlderPosts() {
 }
 
 async function switchTab(next) {
+  if (next === tab.value) return;
   tab.value = next;
-  hasMore.value = true;
-  if (next === "trusted" && !trustedPosts.value?.length && identity.pubkeyHex) {
-    isRefreshing.value = true;
-    try {
-      const trusted = await fetchTrustedFeed(identity.pubkeyHex);
-      trustedPosts.value = Array.isArray(trusted) ? trusted : [];
-      void refreshInteractions();
-    } catch (err) {
-      error.value = err?.message || "Failed to load trusted feed.";
-    } finally {
-      isRefreshing.value = false;
-    }
-  }
+  if (next !== "contacts") return;
+  await contactsStore.ensureLoaded(identity);
+  if (tab.value !== "contacts") return;
+  void refreshContactsFeed();
 }
+
+watch(contactAuthorsKey, (key) => {
+  if (!contactsLoaded.value && tab.value !== "contacts") return;
+  if (key === contactsFetchedKey) return;
+  void refreshContactsFeed();
+});
 </script>
 
 <template>
@@ -348,13 +426,13 @@ async function switchTab(next) {
         v-model:search-query="searchQuery"
         v-model:filter="filter"
         :tab="tab"
-        :global-count="globalCount"
-        :trusted-count="trustedCount"
+        :all-count="allCount"
+        :contacts-count="contactsCount"
         :mine-count="mineCount"
         @switch-tab="switchTab"
       />
 
-      <div v-if="isLoading" class="feed-view__status" role="status">
+      <div v-if="loadingList" class="feed-view__status" role="status">
         <span class="feed-loading__label">Loading posts…</span>
         <div
           v-for="n in 3"
@@ -409,26 +487,23 @@ async function switchTab(next) {
           </div>
         </template>
         <template v-else>
-          <p class="feed-empty__eyebrow">
-            {{ tab === "trusted" ? "People you trust" : tab === "mine" ? "Your posts" : "Nothing here yet" }}
-          </p>
-          <h2 class="feed-empty__title">
-            {{ tab === "trusted" ? "No trusted posts yet" : "No posts yet" }}
-          </h2>
-          <p class="feed-empty__lede">
-            {{
-              tab === "trusted"
-                ? "Posts from contacts you have messaged will appear here."
-                : "Publish the first post to your relays."
-            }}
-          </p>
+          <p class="feed-empty__eyebrow">{{ emptyState.eyebrow }}</p>
+          <h2 class="feed-empty__title">{{ emptyState.title }}</h2>
+          <p class="feed-empty__lede">{{ emptyState.lede }}</p>
           <RouterLink
-            v-if="tab !== 'trusted'"
+            v-if="emptyState.action === 'create'"
             to="/feed/new"
             class="feed-action feed-action--ink feed-empty__action"
           >
             <Plus class="feed-action__icon" :stroke-width="2.2" />
             <span>Create post</span>
+          </RouterLink>
+          <RouterLink
+            v-else
+            to="/contacts"
+            class="feed-action feed-action--ink feed-empty__action"
+          >
+            <span>Manage contacts</span>
           </RouterLink>
         </template>
       </div>

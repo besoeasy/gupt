@@ -18,6 +18,7 @@ import { publishLocal } from "./engine/index.js";
 import { api } from "./api.js";
 import { asyncPool } from "./asyncPool.js";
 import { bytesToBase64 } from "./chatUtils.js";
+import { normalizeFeedAuthors } from "./feedAuthors.js";
 
 export const FEED_KIND = 1;
 export const FEED_TAG = "gupt_feed";
@@ -830,7 +831,15 @@ export async function getFeedCached() {
   };
 }
 
-export async function fetchGlobalFeed({ limit = 30, timeout = 5000, until = null } = {}) {
+async function fetchFeedPosts(filter, timeout) {
+  const events = (await query([filter], timeout).catch(() => [])) || [];
+  const parsed = events.map(parseFeedEvent).filter(Boolean);
+  const { posts } = splitParsed(parsed);
+  for (const e of events) void putRawEvent(e, "feed").catch(() => {});
+  return sortFeedDesc(reduceFeedPosts(posts));
+}
+
+function scopedFeedFilter({ limit, until }) {
   const filter = {
     kinds: [FEED_KIND],
     "#t": [FEED_TAG],
@@ -840,45 +849,21 @@ export async function fetchGlobalFeed({ limit = 30, timeout = 5000, until = null
   if (until != null && Number.isFinite(Number(until))) {
     filter.until = Number(until);
   }
-  const events = (await query([filter], timeout).catch(() => [])) || [];
-  const parsed = events.map(parseFeedEvent).filter(Boolean);
-  const { posts } = splitParsed(parsed);
-  for (const e of events) void putRawEvent(e, "feed").catch(() => {});
-  return sortFeedDesc(reduceFeedPosts(posts));
+  return filter;
 }
 
-export async function getTrustedFeedAuthors(myPubkeyHex) {
-  const self = normalizePubkey(myPubkeyHex);
-  if (!self) return [];
-  try {
-    const { sentToPeers } = await api.listDirectPeers(self);
-    return [...new Set(Array.from(sentToPeers || []))];
-  } catch {
-    return [];
-  }
+export async function fetchGlobalFeed({ limit = 30, timeout = 5000, until = null } = {}) {
+  return fetchFeedPosts(scopedFeedFilter({ limit, until }), timeout);
 }
 
-export async function fetchTrustedFeed(
-  myPubkeyHex,
+/** Posts from a set of contact pubkeys. No authors means no relay query. */
+export async function fetchContactsFeed(
+  authors,
   { limit = 30, timeout = 5000, until = null } = {},
 ) {
-  const authors = await getTrustedFeedAuthors(myPubkeyHex);
-  if (!authors?.length) return [];
-  const filter = {
-    kinds: [FEED_KIND],
-    authors,
-    "#t": [FEED_TAG],
-    since: getRetentionCutoffSec(),
-    limit,
-  };
-  if (until != null && Number.isFinite(Number(until))) {
-    filter.until = Number(until);
-  }
-  const events = (await query([filter], timeout).catch(() => [])) || [];
-  const parsed = events.map(parseFeedEvent).filter(Boolean);
-  const { posts } = splitParsed(parsed);
-  for (const e of events) void putRawEvent(e, "feed").catch(() => {});
-  return sortFeedDesc(reduceFeedPosts(posts));
+  const list = normalizeFeedAuthors(authors);
+  if (!list.length) return [];
+  return fetchFeedPosts({ ...scopedFeedFilter({ limit, until }), authors: list }, timeout);
 }
 
 /** Fetch comments + reactions for one post: relay sweep plus cached rows. */
