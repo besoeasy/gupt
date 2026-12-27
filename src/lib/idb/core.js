@@ -594,6 +594,48 @@ class NativeTable {
     });
   }
 
+  /**
+   * Atomic read-modify-write in one readwrite transaction. Concurrent callers
+   * on the same store serialize on IndexedDB's transaction lock, so each
+   * updater sees the previous caller's write. The updater runs synchronously
+   * and returns `{ put, result }` to replace the row, or `{ result }` to leave
+   * it untouched; the promise resolves with `result` once the transaction
+   * commits.
+   */
+  async mutate(key, updater) {
+    const db = await this.db.getDb();
+    if (!db) return undefined;
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(this.name, "readwrite");
+        const store = tx.objectStore(this.name);
+        let outcome;
+        let failure = null;
+        const req = store.get(key);
+        req.onsuccess = () => {
+          try {
+            const decision = updater(req.result ?? null);
+            if (!decision) return;
+            outcome = decision.result;
+            if (decision.put !== undefined) store.put(decision.put);
+          } catch (err) {
+            failure = err;
+            try {
+              tx.abort();
+            } catch {
+              reject(err);
+            }
+          }
+        };
+        tx.oncomplete = () => resolve(outcome);
+        tx.onerror = () => reject(failure || tx.error || req.error);
+        tx.onabort = () => reject(failure || tx.error || new Error("transaction aborted"));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
   async bulkUpdate(updates) {
     if (!Array.isArray(updates) || !updates.length) return;
     // One transaction for the whole batch. The old per-key loop opened a

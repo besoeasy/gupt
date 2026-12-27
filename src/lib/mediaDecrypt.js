@@ -12,11 +12,12 @@ import { fetchBlobBytes, sleepWithAbort } from "./blobFetch.js";
 import { engineGetBlob, putVerifiedBlob } from "./engine/index.js";
 import {
   clearEncCached,
+  deleteEngineBlob,
   getDecCached,
-  putDecCached,
   getEncCached,
+  getEngineBlob,
+  putDecCached,
   putEncCached,
-  touchEncCached,
 } from "./idb.js";
 
 const SOURCE_PREF_KEY = "gupt_media_source_prefs";
@@ -352,7 +353,8 @@ async function fetchAndDecryptFromSources({
         resolve({ plain, source });
       } catch (decryptErr) {
         const encId = source.hash;
-        await clearEncCached(encId ? `blob:${encId}` : source.url).catch(() => {});
+        if (encId) await deleteEngineBlob(encId).catch(() => {});
+        else if (source.url) await clearEncCached(source.url).catch(() => {});
         markSource(progress, source.id, {
           status: SOURCE_STATUS.FAILED,
           error: decryptErr instanceof MediaDecryptError ? decryptErr.message : "Decrypt failed",
@@ -417,7 +419,7 @@ async function fetchAndDecryptFromSources({
         resolve({ plain, chunks, source });
       } catch (decryptErr) {
         for (const partHash of source.parts) {
-          await clearEncCached(`blob:${partHash}`).catch(() => {});
+          await deleteEngineBlob(partHash).catch(() => {});
         }
         markSource(progress, source.id, {
           status: SOURCE_STATUS.FAILED,
@@ -430,7 +432,7 @@ async function fetchAndDecryptFromSources({
       }
     };
 
-    /** Fetch every part of a split attachment: cache first, then the engine. Streams decryption per part. */
+    /** Fetch every part of a split attachment through the engine blob cache. Streams decryption per part. */
     const fetchSourceParts = async (source, controller) => {
       const rawParts = new Array(source.parts.length);
       const decryptedChunks = new Array(source.parts.length);
@@ -443,33 +445,27 @@ async function fetchAndDecryptFromSources({
         while (cursor < source.parts.length && !controller.signal.aborted && !settled) {
           const index = cursor++;
           const partHash = source.parts[index];
-          const encKey = `blob:${partHash}`;
-          const cachedRow = await getEncCached(encKey).catch(() => null);
-          let bytes = cachedRow?.buf ?? cachedRow ?? null;
-          if (bytes) {
-            void touchEncCached(encKey).catch(() => {});
-          } else {
-            const configured = readConfiguredRelays();
-            bytes = await engineGetBlob(partHash, {
-              relays: configured.length ? configured : DEFAULT_RELAYS,
-              signal: controller.signal,
-              onProgress: ({ receivedBytes }) => {
-                const approxTotal = totalDecryptedBytes + receivedBytes;
-                progress.loadedBytes = approxTotal;
-                if (expectedSize > 0) {
-                  progress.totalBytes = expectedSize;
-                  progress.percent = Math.min(99, Math.round((approxTotal / expectedSize) * 100));
-                }
-                emitProgress(onProgress, progress);
-              },
-            }).catch(() => null);
-            if (!bytes) {
-              throw new MediaDecryptError(
-                `Attachment part ${index + 1}/${source.parts.length} is not available yet.`,
-                "fetch",
-              );
-            }
-            await putEncCached(encKey, bytes).catch(() => {});
+          // Hash-addressed encrypted blobs live only in engineBlobs; the
+          // engine layer verifies them and refreshes their LRU stamp.
+          const configured = readConfiguredRelays();
+          const bytes = await engineGetBlob(partHash, {
+            relays: configured.length ? configured : DEFAULT_RELAYS,
+            signal: controller.signal,
+            onProgress: ({ receivedBytes }) => {
+              const approxTotal = totalDecryptedBytes + receivedBytes;
+              progress.loadedBytes = approxTotal;
+              if (expectedSize > 0) {
+                progress.totalBytes = expectedSize;
+                progress.percent = Math.min(99, Math.round((approxTotal / expectedSize) * 100));
+              }
+              emitProgress(onProgress, progress);
+            },
+          }).catch(() => null);
+          if (!bytes) {
+            throw new MediaDecryptError(
+              `Attachment part ${index + 1}/${source.parts.length} is not available yet.`,
+              "fetch",
+            );
           }
 
           const decrypted = openSinglePart(bytes, mediaKey, mediaNonce);
@@ -504,7 +500,6 @@ async function fetchAndDecryptFromSources({
       controllers.set(source.id, controller);
 
       const encId = source.hash;
-      const encKey = encId ? `blob:${encId}` : source.url;
 
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         if (settled || controller.signal.aborted) return;
@@ -526,12 +521,11 @@ async function fetchAndDecryptFromSources({
             return;
           }
 
-          const cachedRow = await getEncCached(encKey).catch(() => null);
-          let encrypted = cachedRow?.buf ?? cachedRow ?? null;
           const expectedSize = Number(mediaOrMessage?.media?.size || mediaOrMessage?.size || 0);
-
-          if (!encrypted && encId) {
-            // Engine cache first; a relay miss is fetched and hash-verified here.
+          let encrypted = null;
+          if (encId) {
+            // Hash-addressed encrypted blobs live only in engineBlobs; the
+            // engine layer verifies them and refreshes their LRU stamp.
             const configured = readConfiguredRelays();
             encrypted = await engineGetBlob(encId, {
               relays: configured.length ? configured : DEFAULT_RELAYS,
@@ -545,6 +539,10 @@ async function fetchAndDecryptFromSources({
                 emitProgress(onProgress, progress);
               },
             }).catch(() => null);
+          } else if (source.url) {
+            // A raw URL has no content hash, so it is the only case that stays
+            // in the media cache.
+            encrypted = (await getEncCached(source.url).catch(() => null)) ?? null;
           }
           if (!encrypted && source.url) {
             encrypted = await fetchBlobBytes(source.url, {
@@ -560,12 +558,13 @@ async function fetchAndDecryptFromSources({
                 emitProgress(onProgress, progress);
               },
             });
-            if (encId) {
-              await putVerifiedBlob(encId, encrypted, { expiresAt: null }).catch(() => {});
+            if (encrypted) {
+              if (encId) {
+                await putVerifiedBlob(encId, encrypted, { expiresAt: null }).catch(() => {});
+              } else {
+                await putEncCached(source.url, encrypted).catch(() => {});
+              }
             }
-            await putEncCached(encKey, encrypted).catch(() => {});
-          } else if (encrypted) {
-            void touchEncCached(encKey).catch(() => {});
           }
           if (!encrypted) {
             throw new MediaDecryptError("Encrypted media is not available yet.", "fetch");
@@ -717,12 +716,12 @@ export async function decryptMediaAttachment({
   const mediaKey = base64ToBytes(mediaKeyB64);
   const mediaNonce = mediaNonceB64 ? base64ToBytes(mediaNonceB64) : null;
 
-  const encCacheKey = `blob:${blobHash}`;
-  const encCached =
-    partHashes.length > 1 ? null : await getEncCached(encCacheKey).catch(() => null);
-  if (encCached?.buf) {
-    const encrypted = new Uint8Array(encCached.buf);
-    void touchEncCached(encCacheKey).catch(() => {});
+  // Hash-addressed encrypted blobs live only in engineBlobs. Reading the bytes
+  // (not a `{ buf }` row) also lets this cache shortcut hit instead of falling
+  // through to the fetch pipeline every time.
+  const encCached = partHashes.length > 1 ? null : await getEngineBlob(blobHash).catch(() => null);
+  if (encCached?.byteLength) {
+    const encrypted = encCached instanceof Uint8Array ? encCached : new Uint8Array(encCached);
     progress.phase = MEDIA_PHASE.DECRYPT;
     emitProgress(onProgress, progress);
 
@@ -741,7 +740,7 @@ export async function decryptMediaAttachment({
       emitProgress(onProgress, progress);
       return { plain, mime, progress, fromCache: false, source: winningSource };
     } catch (err) {
-      await clearEncCached(encCacheKey).catch(() => {});
+      await deleteEngineBlob(blobHash).catch(() => {});
       finalizeFailure(
         progress,
         new MediaDecryptError(err?.message || "Unable to decrypt media.", "decrypt"),

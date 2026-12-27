@@ -259,9 +259,31 @@ export function startCacheMaintenance() {
   }, PURGE_INTERVAL_MS);
 }
 
+async function touchMediaCacheRow(key) {
+  const touchedAt = now();
+  const ttl = getMaxCacheAgeMs();
+  return db.mediaCache
+    .mutate(key, (row) => {
+      if (!row || row.type === "staged") return { result: false };
+      const storedExpiry = toNumber(row.expiresAt, 0);
+      if (storedExpiry > 0 && storedExpiry <= touchedAt) return { result: false };
+      return {
+        put: {
+          ...row,
+          lastAccessedAt: touchedAt,
+          expiresAt: Math.max(storedExpiry, touchedAt + ttl),
+        },
+        result: true,
+      };
+    })
+    .catch(() => false);
+}
+
 export async function getEncCached(key) {
-  const row = await getFresh(db.mediaCache, String(key));
+  const cacheKey = String(key);
+  const row = await getFresh(db.mediaCache, cacheKey);
   if (!row?.buf) return null;
+  await touchMediaCacheRow(cacheKey);
   return row.buf instanceof Uint8Array ? row.buf : new Uint8Array(row.buf);
 }
 
@@ -282,19 +304,11 @@ export async function putEncCached(key, buf) {
 }
 
 export async function touchEncCached(url) {
-  const key = String(url);
-  const row = await db.mediaCache.get(key);
-  if (row) {
-    await db.mediaCache.update(key, { lastAccessedAt: now() });
-  }
+  return touchMediaCacheRow(String(url));
 }
 
 export async function touchDecCached(msgId) {
-  const key = decCachedKey(msgId);
-  const row = await db.mediaCache.get(key);
-  if (row) {
-    await db.mediaCache.update(key, { lastAccessedAt: now() });
-  }
+  return touchMediaCacheRow(decCachedKey(msgId));
 }
 
 export async function getDecCached(msgId) {
@@ -304,6 +318,10 @@ export async function getDecCached(msgId) {
   // broken picture instead of falling back to a fresh download.
   const usable = usableDecCachedRow(row);
   if (row && !usable) void db.mediaCache.delete(key).catch(() => {});
+  if (!usable) return null;
+  // Reading is a cache hit: refresh the LRU stamp and rolling expiry in one
+  // transaction so eviction and freshness agree with the purge sweep.
+  await touchMediaCacheRow(key);
   return usable;
 }
 

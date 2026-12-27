@@ -39,10 +39,10 @@ export async function deleteRawEvent(id) {
 export async function putRoomMeta(roomId, patch) {
   const id = String(roomId || "");
   if (!id) return;
-  const existing = (await db.roomMeta.get(id)) || null;
-  const normalized = normalizeRoomMeta(id, patch, existing);
-  if (!normalized) return;
-  await db.roomMeta.put(normalized);
+  await db.roomMeta.mutate(id, (existing) => {
+    const normalized = normalizeRoomMeta(id, patch, existing);
+    return normalized ? { put: normalized, result: normalized } : { result: null };
+  });
 }
 
 export async function getRoomMeta(roomId) {
@@ -65,10 +65,10 @@ export async function getStoredGroup(groupId) {
 export async function putStoredGroup(group) {
   if (!group?.groupId) return;
   const id = String(group.groupId);
-  const existing = (await db.groups.get(id)) || null;
-  const normalized = normalizeStoredGroup(group, existing);
-  if (!normalized) return;
-  await db.groups.put(normalized);
+  await db.groups.mutate(id, (existing) => {
+    const normalized = normalizeStoredGroup(group, existing);
+    return normalized ? { put: normalized, result: normalized } : { result: null };
+  });
 }
 
 export async function listStoredGroups() {

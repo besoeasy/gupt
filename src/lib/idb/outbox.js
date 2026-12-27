@@ -224,18 +224,20 @@ export async function recordOutboxRelayState(eventId, relay, patch = {}) {
   const url = normalizeRelay(relay);
   if (!key || !url) return null;
   const ts = now();
-  const row = await db.outbox.get(key).catch(() => null);
-  if (!row) return null;
-  const states = { ...(row.relayStates || {}) };
-  const next = relayStateEntry(states[url], { ...patch, relay: url }, ts);
-  states[url] = next;
-  const changes = { relayStates: states, updatedAt: ts };
-  if (next.state === "ok" && !row.firstAckAt) {
-    changes.firstAckAt = ts;
-    changes.lastAckRelay = url;
-  }
-  await db.outbox.update(key, changes).catch(() => {});
-  return next;
+  return db.outbox
+    .mutate(key, (row) => {
+      if (!row) return { result: null };
+      const states = { ...(row.relayStates || {}) };
+      const next = relayStateEntry(states[url], { ...patch, relay: url }, ts);
+      states[url] = next;
+      const changes = { relayStates: states, updatedAt: ts };
+      if (next.state === "ok" && !row.firstAckAt) {
+        changes.firstAckAt = ts;
+        changes.lastAckRelay = url;
+      }
+      return { put: { ...row, ...changes }, result: next };
+    })
+    .catch(() => null);
 }
 
 /**
