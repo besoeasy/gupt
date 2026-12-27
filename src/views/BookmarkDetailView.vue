@@ -1,23 +1,11 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {
-  Bookmark,
-  ExternalLink,
-  Copy,
-  Check,
-  Trash2,
-  LoaderCircle,
-  Globe,
-  Tag,
-  ShieldCheck,
-  X,
-} from "@/icons";
-import PageHeader from "@/components/PageHeader.vue";
+import { ArrowLeft, Check, Globe, LoaderCircle, Tag, Trash2, X } from "@/icons";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
-import RelayEventLink from "@/components/RelayEventLink.vue";
+import BookmarkPreviewCard from "@/components/BookmarkPreviewCard.vue";
 import { useIdentityStore } from "@/stores/identity";
 import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -74,17 +62,6 @@ const currentFaviconUrl = computed(() => {
   if (!currentHostname.value) return null;
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(currentHostname.value)}&sz=64`;
 });
-
-function formatDate(ts) {
-  if (!ts) return "—";
-  return new Date(ts).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 function addTagFromDraft() {
   const parsed = parseBookmarkTagsInput(tagDraft.value);
@@ -203,9 +180,10 @@ onMounted(() => {
 <template>
   <main class="bookmark-page">
     <div class="bookmark-page__inner">
-      <PageHeader
-        :title="isNew ? 'Add bookmark' : form.title || currentHostname || 'Bookmark details'"
-      />
+      <RouterLink to="/bookmarks" class="bookmark-back">
+        <ArrowLeft class="bookmark-back__icon" :stroke-width="2" aria-hidden="true" />
+        <span>Bookmarks</span>
+      </RouterLink>
 
       <AppAlertBanner v-if="error" :message="error" />
 
@@ -216,27 +194,34 @@ onMounted(() => {
         <AppSkeleton class="bookmark-loading__block" />
       </div>
 
-      <template v-else>
-        <form class="bookmark-sheet" @submit.prevent="handleSave">
-          <div class="bookmark-field">
-            <div class="bookmark-field__head">
-              <label class="bookmark-label" for="bookmark-url">
-                URL <span class="bookmark-label__required">*</span>
-              </label>
-              <div v-if="form.url" class="bookmark-field__tools">
-                <button type="button" class="bookmark-linkbtn" @click="openExternalUrl">
-                  <ExternalLink class="bookmark-linkbtn__icon" :stroke-width="1.9" aria-hidden="true" />
-                  <span>Open link</span>
-                </button>
-                <span class="bookmark-field__dot" aria-hidden="true">·</span>
-                <button type="button" class="bookmark-linkbtn" @click="copyUrl">
-                  <Check v-if="copiedUrl" class="bookmark-linkbtn__icon bookmark-linkbtn__icon--success" aria-hidden="true" />
-                  <Copy v-else class="bookmark-linkbtn__icon" :stroke-width="1.9" aria-hidden="true" />
-                  <span>{{ copiedUrl ? "Copied" : "Copy" }}</span>
-                </button>
-              </div>
-            </div>
+      <div v-else class="bookmark-split">
+        <BookmarkPreviewCard
+          :title="form.title"
+          :url="form.url"
+          :hostname="currentHostname"
+          :tags="form.tags"
+          :favicon-url="currentFaviconUrl || ''"
+          :is-new="isNew"
+          :created-at="bookmarkItem?.createdAt || 0"
+          :updated-at="bookmarkItem?.updatedAt || 0"
+          :event-id="bookmarkItem?.eventId || ''"
+          :copied-url="copiedUrl"
+          :copied-event-id="copiedEventId"
+          @open="openExternalUrl"
+          @copy-url="copyUrl"
+          @copy-event="copyEventId(bookmarkItem?.eventId)"
+        />
 
+        <form class="bookmark-edit" @submit.prevent="handleSave">
+          <div class="bookmark-edit__head">
+            <h2 class="bookmark-edit__title">{{ isNew ? "Add bookmark" : "Edit bookmark" }}</h2>
+            <span class="bookmark-edit__badge">{{ isNew ? "New" : "Editing" }}</span>
+          </div>
+
+          <div class="bookmark-field">
+            <label class="bookmark-label" for="bookmark-url">
+              URL <span class="bookmark-label__required">*</span>
+            </label>
             <div class="bookmark-input-group">
               <span class="bookmark-favicon" aria-hidden="true">
                 <img
@@ -276,23 +261,21 @@ onMounted(() => {
 
           <div class="bookmark-field">
             <label class="bookmark-label" for="bookmark-tag">Tags</label>
-            <div class="bookmark-tag-row">
-              <div class="bookmark-input-group bookmark-input-group--tag">
-                <Tag class="bookmark-tag-icon" :stroke-width="1.8" aria-hidden="true" />
-                <input
-                  id="bookmark-tag"
-                  v-model="tagDraft"
-                  type="text"
-                  placeholder="Add tag (e.g. dev, reading, tools) and press Enter…"
-                  class="bookmark-input bookmark-input--tag"
-                  @keydown.enter.prevent="addTagFromDraft"
-                  @keydown.comma.prevent="addTagFromDraft"
-                />
-              </div>
+            <div class="bookmark-input-group bookmark-input-group--tag">
+              <Tag class="bookmark-tag-icon" :stroke-width="1.8" aria-hidden="true" />
+              <input
+                id="bookmark-tag"
+                v-model="tagDraft"
+                type="text"
+                placeholder="Add tag and press Enter…"
+                class="bookmark-input bookmark-input--tag"
+                @keydown.enter.prevent="addTagFromDraft"
+                @keydown.comma.prevent="addTagFromDraft"
+              />
               <button
                 type="button"
                 :disabled="!tagDraft.trim()"
-                class="bookmark-btn"
+                class="bookmark-tag-add"
                 @click="addTagFromDraft"
               >
                 Add
@@ -331,53 +314,18 @@ onMounted(() => {
                 Cancel
               </button>
               <button type="submit" :disabled="isSaving" class="bookmark-btn bookmark-btn--ink">
-                <LoaderCircle v-if="isSaving" class="bookmark-btn__icon bookmark-btn__icon--spin" aria-hidden="true" />
+                <LoaderCircle
+                  v-if="isSaving"
+                  class="bookmark-btn__icon bookmark-btn__icon--spin"
+                  aria-hidden="true"
+                />
                 <Check v-else class="bookmark-btn__icon" :stroke-width="2.2" aria-hidden="true" />
                 <span>{{ isNew ? "Save bookmark" : "Save changes" }}</span>
               </button>
             </div>
           </div>
         </form>
-
-        <section v-if="!isNew && bookmarkItem" class="bookmark-meta">
-          <div class="bookmark-meta__head">
-            <ShieldCheck class="bookmark-meta__icon" :stroke-width="1.8" aria-hidden="true" />
-            <span>Encrypted storage details</span>
-          </div>
-
-          <dl class="bookmark-meta__grid">
-            <div class="bookmark-meta__item">
-              <dt>Created</dt>
-              <dd>{{ formatDate(bookmarkItem.createdAt) }}</dd>
-            </div>
-
-            <div class="bookmark-meta__item">
-              <dt>Last updated</dt>
-              <dd>{{ formatDate(bookmarkItem.updatedAt) }}</dd>
-            </div>
-
-            <div v-if="bookmarkItem.eventId" class="bookmark-meta__item bookmark-meta__item--wide">
-              <div class="bookmark-meta__event-head">
-                <dt>Event ID</dt>
-                <div class="bookmark-meta__tools">
-                  <button type="button" class="bookmark-linkbtn" @click="copyEventId(bookmarkItem.eventId)">
-                    <Check
-                      v-if="copiedEventId"
-                      class="bookmark-linkbtn__icon bookmark-linkbtn__icon--success"
-                      aria-hidden="true"
-                    />
-                    <Copy v-else class="bookmark-linkbtn__icon" :stroke-width="1.9" aria-hidden="true" />
-                    <span>{{ copiedEventId ? "Copied" : "Copy ID" }}</span>
-                  </button>
-                  <span class="bookmark-field__dot" aria-hidden="true">·</span>
-                  <RelayEventLink :event-id="bookmarkItem.eventId" />
-                </div>
-              </div>
-              <dd class="bookmark-meta__event-id">{{ bookmarkItem.eventId }}</dd>
-            </div>
-          </dl>
-        </section>
-      </template>
+      </div>
     </div>
 
     <AppConfirmDialog
@@ -392,7 +340,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Ledger pass: one bookmark sheet with a favicon register and mono controls. */
+/* Ledger pass: preview card + edit sheet side by side on desktop. */
 
 .bookmark-page {
   padding-bottom: var(--app-space-8);
@@ -404,11 +352,37 @@ onMounted(() => {
 .bookmark-page__inner {
   display: flex;
   flex-direction: column;
-  gap: var(--app-space-5);
+  gap: var(--app-space-4);
   width: 100%;
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
+}
+
+.bookmark-back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+  text-decoration: none;
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.bookmark-back__icon {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.bookmark-back:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
+  outline-offset: 2px;
 }
 
 .bookmark-loading {
@@ -416,9 +390,6 @@ onMounted(() => {
   flex-direction: column;
   gap: 12px;
   padding: var(--app-space-5) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }
 
 .bookmark-loading__label {
@@ -449,39 +420,55 @@ onMounted(() => {
   border-radius: var(--app-radius-sm);
 }
 
-.bookmark-sheet {
+.bookmark-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-4);
+  align-items: start;
+}
+
+.bookmark-edit {
   display: flex;
   flex-direction: column;
-  gap: var(--app-space-5);
-  padding: var(--app-space-5) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  animation: ledger-rise 420ms var(--app-ease-emphasized) both;
+  gap: var(--app-space-3);
+  padding: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+  animation: ledger-rise 420ms var(--app-ease-emphasized) 60ms both;
+}
+
+.bookmark-edit__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+}
+
+.bookmark-edit__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--app-text);
+}
+
+.bookmark-edit__badge {
+  padding: 1px 5px;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  background: var(--app-surface-soft);
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--app-muted-2);
 }
 
 .bookmark-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.bookmark-field__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-2);
-}
-
-.bookmark-field__tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bookmark-field__dot {
-  color: var(--app-border-strong);
 }
 
 .bookmark-label {
@@ -503,32 +490,6 @@ onMounted(() => {
   letter-spacing: 0.02em;
 }
 
-.bookmark-linkbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-  cursor: pointer;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.bookmark-linkbtn__icon {
-  width: 11px;
-  height: 11px;
-}
-
-.bookmark-linkbtn__icon--success {
-  color: var(--app-success);
-}
-
 .bookmark-input-group {
   display: flex;
   align-items: center;
@@ -548,9 +509,9 @@ onMounted(() => {
 }
 
 .bookmark-input-group--tag {
-  flex: 1;
-  padding-left: 34px;
   position: relative;
+  padding-left: 34px;
+  padding-right: 6px;
 }
 
 .bookmark-favicon {
@@ -599,20 +560,19 @@ onMounted(() => {
   font-size: 11.5px;
 }
 
-.bookmark-input--url:focus-visible {
-  outline: 2px solid transparent;
-  box-shadow: var(--app-focus-ring);
-}
-
 .bookmark-input--tag {
+  flex: 1;
+  min-width: 0;
   padding-left: 0;
+  padding-right: 0;
   border: 0;
   background: transparent;
 }
 
+.bookmark-input--url:focus-visible,
 .bookmark-input--tag:focus-visible {
   outline: 2px solid transparent;
-  box-shadow: var(--app-focus-ring);
+  box-shadow: none;
 }
 
 .bookmark-input::placeholder {
@@ -636,16 +596,35 @@ onMounted(() => {
   pointer-events: none;
 }
 
-.bookmark-tag-row {
-  display: flex;
-  gap: 8px;
+.bookmark-tag-add {
+  flex-shrink: 0;
+  height: 26px;
+  padding-inline: 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  font-weight: 500;
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--app-dur-fast) var(--app-ease-standard),
+    color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.bookmark-tag-add:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .bookmark-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .bookmark-tag {
@@ -654,7 +633,7 @@ onMounted(() => {
   gap: 4px;
   padding: 2px 6px;
   border: 1px solid var(--app-border);
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--app-surface-soft);
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
@@ -685,8 +664,8 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--app-space-3);
-  padding-top: var(--app-space-4);
+  gap: var(--app-space-2);
+  padding-top: var(--app-space-3);
   border-top: 1px solid var(--app-border);
 }
 
@@ -750,129 +729,36 @@ onMounted(() => {
   color: var(--app-danger);
 }
 
-.bookmark-meta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-3);
-  padding: var(--app-space-5) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  animation: ledger-rise 420ms var(--app-ease-emphasized) 60ms both;
-}
-
-.bookmark-meta__head {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.bookmark-meta__icon {
-  width: 12px;
-  height: 12px;
-  color: var(--app-success);
-}
-
-.bookmark-meta__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  margin: 0;
-}
-
-.bookmark-meta__item {
-  padding: 11px 12px;
-}
-
-.bookmark-meta__item + .bookmark-meta__item {
-  border-top: 1px solid var(--app-border);
-}
-
-.bookmark-meta__item dt {
-  margin: 0 0 4px;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-
-.bookmark-meta__item dd {
-  margin: 0;
-  font-size: 12px;
-  color: var(--app-text-soft);
-}
-
-.bookmark-meta__event-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.bookmark-meta__event-head dt {
-  margin: 0;
-}
-
-.bookmark-meta__tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bookmark-meta__item .bookmark-meta__event-id {
-  margin-top: 6px;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
-}
-
 @media (min-width: 40rem) {
-  .bookmark-sheet,
-  .bookmark-meta {
-    padding: var(--app-space-6) 0;
+  .bookmark-split {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+    gap: var(--app-space-5);
   }
 
-  .bookmark-meta__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .bookmark-meta__item + .bookmark-meta__item {
-    border-top: 0;
-  }
-
-  .bookmark-meta__item:nth-child(even) {
-    border-left: 1px solid var(--app-border);
-  }
-
-  .bookmark-meta__item:nth-child(n + 3) {
-    border-top: 1px solid var(--app-border);
-  }
-
-  .bookmark-meta__item--wide {
-    grid-column: 1 / -1;
-    border-left: 0;
+  .bookmark-edit {
+    padding: 16px;
   }
 }
 
 @media (max-width: 26rem) {
-  .bookmark-tag-row {
-    flex-wrap: wrap;
+  .bookmark-actions__end {
+    width: 100%;
   }
 
-  .bookmark-tag-row .bookmark-btn {
-    width: 100%;
+  .bookmark-actions__end .bookmark-btn {
+    flex: 1;
   }
 }
 
 @media (hover: hover) {
+  .bookmark-back:hover {
+    color: var(--app-text);
+  }
+
+  .bookmark-back:hover .bookmark-back__icon {
+    transform: translateX(-2px);
+  }
+
   .bookmark-btn:hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
@@ -890,18 +776,18 @@ onMounted(() => {
     color: var(--app-danger);
   }
 
-  .bookmark-linkbtn:hover {
-    color: var(--app-text);
-  }
-
   .bookmark-tag__remove:hover {
     color: var(--app-danger);
+  }
+
+  .bookmark-tag-add:hover:not(:disabled) {
+    border-color: var(--app-border-strong);
+    color: var(--app-text);
   }
 }
 
 @media (pointer: coarse) {
   .bookmark-btn,
-  .bookmark-linkbtn,
   .bookmark-tag__remove {
     min-height: var(--app-touch-h);
   }
@@ -913,16 +799,21 @@ onMounted(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .bookmark-page,
-  .bookmark-sheet,
-  .bookmark-meta {
+  .bookmark-edit {
     animation: none;
   }
 
   .bookmark-btn,
   .bookmark-input,
   .bookmark-input-group,
-  .bookmark-linkbtn {
+  .bookmark-back,
+  .bookmark-back__icon,
+  .bookmark-tag-add {
     transition: none;
+  }
+
+  .bookmark-btn__icon--spin {
+    animation: none;
   }
 }
 </style>
