@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink } from "vue-router";
-import { Bot, Bookmark, ChevronRight, FileUp, MessageCircle } from "@/icons";
+import { ChevronRight } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
 
@@ -14,7 +14,6 @@ const integrations = [
     description:
       "Save the page you're on straight from your browser's bookmarks bar. Works signed out too — queued links are encrypted on your next visit.",
     to: "/integrations/gupt-mark",
-    icon: Bookmark,
     accent: "var(--app-warning)",
     cta: "Install",
   },
@@ -25,7 +24,6 @@ const integrations = [
     description:
       "Import bookmarks from a Chrome-exported bookmarks.html file. Links are parsed locally and saved into your encrypted bookmark stream.",
     to: "/integrations/bookmark-import",
-    icon: FileUp,
     accent: "var(--app-warning)",
     cta: "Import",
   },
@@ -36,7 +34,6 @@ const integrations = [
     description:
       "Hand your agent a prompt and it builds a notifier that sends you an encrypted DM — task finished, build failed, server down, anything.",
     to: "/integrations/dm-notifier",
-    icon: MessageCircle,
     accent: "var(--app-warning)",
     cta: "Get prompt",
   },
@@ -47,7 +44,6 @@ const integrations = [
     description:
       "Start from working bots — media downloads, prices, music, torrents — that already work with gupt. Copy it, point your helper program at it, and add your own commands.",
     to: "/integrations/bots",
-    icon: Bot,
     accent: "var(--app-primary)",
     cta: "View template",
   },
@@ -77,14 +73,6 @@ const integrations = [
             }"
             class="integration-card"
           >
-            <span class="integration-row__mark" aria-hidden="true">
-              <component
-                :is="integration.icon"
-                class="integration-row__mark-icon"
-                :stroke-width="1.8"
-              />
-            </span>
-
             <div class="integration-row__body">
               <div class="integration-row__titleline">
                 <h3 class="integration-row__name">{{ integration.name }}</h3>
@@ -181,10 +169,6 @@ const integrations = [
     background-color var(--app-dur-fast) var(--app-ease-standard),
     border-color var(--app-dur-fast) var(--app-ease-standard),
     transform var(--app-dur-fast) var(--app-ease-swift);
-}
-
-.integration-card .integration-row__mark {
-  align-self: flex-start;
 }
 
 .integration-card .integration-row__cta {
