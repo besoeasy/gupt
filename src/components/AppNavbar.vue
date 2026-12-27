@@ -51,7 +51,7 @@ function goHome() {
    Minimal bar — Back + Home sit side by side at the start of the
    column. Back is one step (falls through to /home on a direct
    load); Home jumps straight to /home however deep the stack is.
-   28px tall (36px on touch), one hairline under it.
+   44px tall (48px on touch), one hairline under it.
    --------------------------------------------------------------- */
 
 .app-navbar {
@@ -109,7 +109,7 @@ function goHome() {
 .app-navbar__divider {
   width: 1px;
   align-self: stretch;
-  margin-block: 7px;
+  margin-block: 11px;
   background: var(--app-border);
 }
 

@@ -450,8 +450,9 @@
   --app-leading-body: 1.55;
   --app-row-h: 56px;
   /* Navbar inner height (excl. its 1px bottom border); sticky offsets
-     below the bar measure from this + 1px. */
-  --app-navbar-h: 28px;
+     below the bar measure from this + 1px. Matches the touch target so
+     Back/Home sit in a comfortably tall strip. */
+  --app-navbar-h: 44px;
   --app-control-h: 34px;
   --app-touch-h: 44px;
   /* Every routed view caps its column here, aligned with the navbar. */
@@ -470,7 +471,7 @@
 
 @media (pointer: coarse) {
   :root, :host {
-    --app-navbar-h: 36px;
+    --app-navbar-h: 48px;
   }
 }
 
