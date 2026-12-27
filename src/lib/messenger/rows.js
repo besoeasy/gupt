@@ -19,6 +19,8 @@ export function snapshotIdentity(identity) {
 // Helpers
 // ---------------------------------------------------------------------------
 
+import { CONTACT_ACCEPT_TYPE, CONTACT_REQUEST_TYPE } from "../contactLink.js";
+
 export const CHAT_TYPES = new Set([
   "text",
   "voice",
@@ -30,16 +32,9 @@ export const CHAT_TYPES = new Set([
   "call-event",
   "call-request",
   "read",
+  CONTACT_REQUEST_TYPE,
+  CONTACT_ACCEPT_TYPE,
 ]);
-export const TRUST_ADVANCING_TYPES = new Set([
-  "text",
-  "voice",
-  "media",
-  "location",
-  "call-event",
-  "call-request",
-]);
-export const CALL_TRUST_THRESHOLD = 7;
 
 export function isChatRow(row) {
   if (!row?.type) return false;

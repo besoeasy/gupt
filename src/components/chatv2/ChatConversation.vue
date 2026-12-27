@@ -7,10 +7,14 @@ import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
 import CallEventLine from "@/components/chat/CallEventLine.vue";
 import CallRequestCard from "@/components/chat/CallRequestCard.vue";
+import ContactAcceptLine from "@/components/chat/ContactAcceptLine.vue";
+import ContactRequestCard from "@/components/chat/ContactRequestCard.vue";
 import NewMessagesPill from "@/components/chat/NewMessagesPill.vue";
 import LoadOlderButton from "@/components/LoadOlderButton.vue";
 import RoboAvatar from "@/components/RoboAvatar.vue";
 
+import ChatCallGateSheet from "@/components/chatv2/ChatCallGateSheet.vue";
+import ChatContactNudge from "@/components/chatv2/ChatContactNudge.vue";
 import ChatConversationHeader from "@/components/chatv2/ChatConversationHeader.vue";
 import ChatConversationInfoDrawer from "@/components/chatv2/ChatConversationInfoDrawer.vue";
 import ChatMessageList from "@/components/chatv2/ChatMessageList.vue";
@@ -34,6 +38,11 @@ import { useIdentityStore } from "@/stores/identity";
 import { collectMemberSeenAt } from "@/lib/chatListUtils";
 import { buildReplyMeta } from "@/lib/chatUtils";
 import { CHAT_TIMER_DEFAULT_SEC, chatTimerLabel as formatChatTimer } from "@/lib/chatTimer";
+import {
+  contactNudgeMode,
+  dismissContactNudge,
+  isContactNudgeDismissed,
+} from "@/lib/contactLink";
 import { formatTimeAgo } from "@/lib/lastSeen";
 import { normalizePubkey } from "@/lib/crypto";
 import { avatarUrl, groupAvatarUrl } from "@/lib/avatar";
@@ -196,20 +205,6 @@ watch(
   { immediate: true },
 );
 
-const { contactSaving, contactSaved, isPeerContact, handleAddContact, openPeerProfile } =
-  usePeerContact({
-    identity,
-    peerPubkey,
-    isGroup,
-    displayName,
-    initPromise,
-    drawerOpen,
-    router,
-    onError: (msg) => {
-      error.value = msg;
-    },
-  });
-
 watch(
   () => group.value?.members,
   (members) => {
@@ -249,7 +244,6 @@ const {
   messagesLoading,
   oldestTs,
   sentCount,
-  isTrusted,
   loadOlderMessages,
 } = useConversationMessages({
   isGroup,
@@ -268,6 +262,77 @@ const {
   captureScrollHeight,
   restoreScrollAfterPrepend,
 });
+
+const {
+  link,
+  contactState,
+  pendingIncomingRequest,
+  contactSaving,
+  contactSaved,
+  requestSending,
+  handlingRequest,
+  isPeerContact,
+  isIncomingRequestHandled,
+  handleAddContact,
+  handleSendContactRequest,
+  handleAcceptContactRequest,
+  handleIgnoreContactRequest,
+  openPeerProfile,
+} = usePeerContact({
+  identity,
+  peerPubkey,
+  isGroup,
+  messages,
+  displayName,
+  initPromise,
+  drawerOpen,
+  router,
+  onError: (msg) => {
+    error.value = msg;
+  },
+});
+
+const callGateOpen = ref(false);
+const callGateKind = ref("audio");
+const nudgeDismissed = ref(false);
+
+watch(
+  [() => identity.pubkeyHex, peerPubkey],
+  ([account, peer]) => {
+    nudgeDismissed.value = Boolean(
+      account && peer && isContactNudgeDismissed(account, peer),
+    );
+  },
+  { immediate: true },
+);
+
+const nudgeMode = computed(() =>
+  contactNudgeMode({
+    isGroup: isGroup.value,
+    isContact: isPeerContact.value,
+    link: link.value,
+    hasIncomingRequest: Boolean(pendingIncomingRequest.value),
+    dismissed: nudgeDismissed.value,
+    sentCount: sentCount.value,
+  }),
+);
+
+function shouldShowContactRequest(item) {
+  if (!item) return false;
+  if (isIncomingRequestHandled(item.id)) return false;
+  if (item.mine && contactState.value === "connected") return false;
+  return true;
+}
+
+async function handleNudgeAction() {
+  await handleSendContactRequest();
+}
+
+function handleNudgeDismiss() {
+  if (!identity.pubkeyHex || !peerPubkey.value) return;
+  dismissContactNudge(identity.pubkeyHex, peerPubkey.value);
+  nudgeDismissed.value = true;
+}
 
 const {
   uploadLoading,
@@ -356,7 +421,6 @@ const callState = computed(() => callStore.callState);
 const canStartCall = computed(
   () =>
     Boolean(peerPubkey.value) &&
-    isTrusted.value &&
     callState.value === "idle" &&
     !sending.value &&
     !uploadLoading.value &&
@@ -388,6 +452,31 @@ const {
     error.value = msg;
   },
 });
+
+function requestStartCall(kind) {
+  if (!canStartCall.value) return;
+  if (contactState.value === "connected") {
+    void (kind === "video" ? startVideoCall() : startAudioCall());
+    return;
+  }
+  callGateKind.value = kind;
+  callGateOpen.value = true;
+}
+
+async function handleGateSendRequest() {
+  await handleSendContactRequest();
+}
+
+async function handleGateAcceptRequest() {
+  const ok = await handleAcceptContactRequest();
+  if (ok) callGateOpen.value = false;
+}
+
+function handleGateCallAnyway() {
+  const kind = callGateKind.value;
+  callGateOpen.value = false;
+  void (kind === "video" ? startVideoCall() : startAudioCall());
+}
 
 const { sending, handleReply, handleEdit, cancelReply, handleReact, sendMessage } =
   useConversationSend({
@@ -446,14 +535,13 @@ onBeforeUnmount(() => {
       :group-id="group?.groupId || targetId"
       :last-seen-label="lastSeenLabel"
       :last-seen-loading="lastSeenLoading"
-      :sent-count="sentCount"
-      :is-trusted="isTrusted"
+      :is-contact="isPeerContact"
       :member-count="groupMemberCount"
       :can-start-call="canStartCall"
       :timer-label="!isGroup && chatTimerSec !== CHAT_TIMER_DEFAULT_SEC ? chatTimerText : ''"
       @back="emit('back')"
-      @start-audio-call="startAudioCall"
-      @start-video-call="startVideoCall"
+      @start-audio-call="requestStartCall('audio')"
+      @start-video-call="requestStartCall('video')"
       @toggle-drawer="drawerOpen = !drawerOpen"
     />
 
@@ -535,6 +623,23 @@ onBeforeUnmount(() => {
               @accept="handleAcceptCallRequest"
               @decline="handleDeclineCallRequest"
             />
+            <template v-else-if="item.type === 'contact-request'">
+              <ContactRequestCard
+                v-if="shouldShowContactRequest(item)"
+                :message="item"
+                :name="item.mine ? roomTitle : displayName(item.sender)"
+                :is-contact="isPeerContact"
+                :link="link"
+                :busy="handlingRequest"
+                @accept="handleAcceptContactRequest(item)"
+                @ignore="handleIgnoreContactRequest(item)"
+              />
+            </template>
+            <ContactAcceptLine
+              v-else-if="item.type === 'contact-accept'"
+              :message="item"
+              :name="item.mine ? roomTitle : displayName(item.sender)"
+            />
             <div v-else :id="'msg-' + item.id">
               <ChatMessageBubble
                 :message="item"
@@ -568,6 +673,15 @@ onBeforeUnmount(() => {
         </ChatMessageList>
 
         <NewMessagesPill :count="unseenCount" @click="scrollToBottomAfterLayout('smooth')" />
+
+        <ChatContactNudge
+          v-if="nudgeMode"
+          :mode="nudgeMode"
+          :name="roomTitle"
+          :busy="requestSending"
+          @add="handleNudgeAction"
+          @dismiss="handleNudgeDismiss"
+        />
 
         <ChatComposeBar
           ref="composeRef"
@@ -620,13 +734,28 @@ onBeforeUnmount(() => {
         :self-pubkey="selfPubkey"
         :timer-sec="chatTimerSec"
         :is-contact="isPeerContact"
+        :contact-state="contactState"
         :contact-saving="contactSaving"
         :contact-saved="contactSaved"
+        :request-saving="requestSending"
         @close="drawerOpen = false"
         @refresh="refreshEnrichedData"
         @update:timer="updateChatTimer"
         @add-contact="handleAddContact"
+        @send-contact-request="handleSendContactRequest"
         @view-profile="openPeerProfile"
+      />
+
+      <ChatCallGateSheet
+        :open="callGateOpen"
+        :kind="callGateKind"
+        :state="contactState"
+        :peer-name="roomTitle"
+        :busy="requestSending || handlingRequest"
+        @close="callGateOpen = false"
+        @send-request="handleGateSendRequest"
+        @accept-request="handleGateAcceptRequest"
+        @call-anyway="handleGateCallAnyway"
       />
 
       <AppConfirmDialog

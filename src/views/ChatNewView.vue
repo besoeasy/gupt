@@ -17,14 +17,14 @@ import { useIdentityStore } from "@/stores/identity";
 import { messenger } from "@/stores/messenger";
 import { useOpenConversation } from "@/composables/useOpenConversation";
 import { useProfileStore } from "@/stores/profiles";
+import { useContactsStore } from "@/stores/contacts";
 
 const route = useRoute();
 const router = useRouter();
 const identity = useIdentityStore();
+const contactsStore = useContactsStore();
 const { openDmWith } = useOpenConversation();
 const { displayName, profilePicture, prefetch } = useProfileStore();
-
-const TRUSTED_SENT = 7;
 
 const mode = ref("dm");
 const dmPubkey = ref("");
@@ -37,8 +37,9 @@ const resolution = ref(null);
 const resolving = ref(false);
 const scannerOpen = ref(false);
 
-const initPromise = identity.init().then(() => {
+const initPromise = identity.init().then(async () => {
   void startAppSync(identity);
+  await contactsStore.ensureLoaded(identity).catch(() => {});
 });
 
 const modes = [
@@ -137,7 +138,7 @@ function removeMember(pubkey) {
   members.value = members.value.filter((m) => m.pubkey !== pubkey);
 }
 
-function toggleTrustedMember(contact) {
+function toggleContactMember(contact) {
   error.value = "";
   if (!contact?.pubkey) return;
   if (contact.pubkey === identity.pubkeyHex) {
@@ -158,40 +159,27 @@ function toggleTrustedMember(contact) {
   });
 }
 
-const trustedContacts = computed(() => {
+const contacts = computed(() => {
   const self = identity.pubkeyHex;
   const seen = new Set();
   const out = [];
-  for (const room of Object.values(messenger.roomMeta)) {
-    const pk = room?.peerPubkey;
+  for (const item of contactsStore.items || []) {
+    const pk = normalizePubkey(item?.pubkey);
     if (!pk || pk === self || seen.has(pk)) continue;
-    const msgs = messenger.roomMessages[room.roomId] || [];
-    let sent = 0;
-    for (const m of msgs) {
-      if (m.mine) sent++;
-      if (sent >= TRUSTED_SENT) break;
-    }
-    if (sent < TRUSTED_SENT) continue;
     seen.add(pk);
     out.push({
       pubkey: pk,
-      label: displayName(pk) || shortId(pk),
+      label: item.name || displayName(pk) || shortId(pk),
     });
   }
   return out.sort((a, b) => a.label.localeCompare(b.label));
 });
 
 watch(
-  [() => messenger.hydratedInbox.value, mode],
-  ([ready, currentMode]) => {
-    if (!ready || currentMode !== "group") return;
-    const pubkeys = [];
-    for (const room of Object.values(messenger.roomMeta)) {
-      if (room?.roomId && room.peerPubkey) {
-        void messenger.hydrateRoom(room.roomId);
-        pubkeys.push(room.peerPubkey);
-      }
-    }
+  [() => contactsStore.items, mode],
+  ([items, currentMode]) => {
+    if (currentMode !== "group") return;
+    const pubkeys = (items || []).map((item) => normalizePubkey(item?.pubkey)).filter(Boolean);
     if (pubkeys.length) void prefetch(pubkeys);
   },
   { immediate: true },
@@ -365,7 +353,7 @@ async function preResolve(domain) {
           :dm-pubkey="dmPubkey"
           :member-input="memberInput"
           :members="members"
-          :trusted-contacts="trustedContacts"
+          :contacts="contacts"
           :opening-dm="openingDm"
           :saving="saving"
           :resolution="resolution"
@@ -374,7 +362,7 @@ async function preResolve(domain) {
           @update:member-input="memberInput = $event"
           @add-member="addMember"
           @remove-member="removeMember"
-          @toggle-trusted-member="toggleTrustedMember"
+          @toggle-contact="toggleContactMember"
           @create-dm="createDM"
           @create-group="createGroup"
           @open-resolution="openResolution"

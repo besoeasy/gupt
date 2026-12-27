@@ -11,7 +11,7 @@ const props = defineProps({
   dmPubkey: { type: String, default: "" },
   memberInput: { type: String, default: "" },
   members: { type: Array, default: () => [] },
-  trustedContacts: { type: Array, default: () => [] },
+  contacts: { type: Array, default: () => [] },
   openingDm: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
   resolution: { type: Object, default: null },
@@ -23,7 +23,7 @@ const emit = defineEmits([
   "update:memberInput",
   "add-member",
   "remove-member",
-  "toggle-trusted-member",
+  "toggle-contact",
   "create-dm",
   "create-group",
   "open-resolution",
@@ -37,8 +37,8 @@ function isSelected(pubkey) {
 }
 
 const extraMembers = computed(() => {
-  const trusted = new Set(props.trustedContacts.map((c) => c.pubkey));
-  return props.members.filter((m) => !trusted.has(m.pubkey));
+  const known = new Set(props.contacts.map((c) => c.pubkey));
+  return props.members.filter((m) => !known.has(m.pubkey));
 });
 
 const groupFull = computed(() => props.members.length >= GROUP_MAX_MEMBERS - 1);
@@ -248,9 +248,9 @@ function fp(hex) {
           {{ members.length + 1 }}/{{ GROUP_MAX_MEMBERS }} with you
         </span>
       </label>
-      <div v-if="trustedContacts.length" class="home-create-panel__contacts">
+      <div v-if="contacts.length" class="home-create-panel__contacts">
         <button
-          v-for="c in trustedContacts"
+          v-for="c in contacts"
           :key="c.pubkey"
           type="button"
           class="home-create-panel__contact"
@@ -261,11 +261,10 @@ function fp(hex) {
           "
           :title="c.label"
           :aria-pressed="isSelected(c.pubkey)"
-          @click="emit('toggle-trusted-member', c)"
+          @click="emit('toggle-contact', c)"
         >
           <RoboAvatar :pubkey="c.pubkey" size="sm" rounded="xl" />
           <span class="home-create-panel__contact-label">{{ c.label }}</span>
-          <ShieldCheck class="home-create-panel__shield-check-3" aria-hidden="true" />
           <Check
             v-if="isSelected(c.pubkey)"
             class="home-create-panel__check"
@@ -313,7 +312,7 @@ function fp(hex) {
         </li>
       </ul>
       <p class="home-create-panel__group-hint">
-        Tap a trusted contact, or paste a public key, domain, or match lobby code. Membership is fixed —
+        Tap a contact, or paste a public key, domain, or match lobby code. Membership is fixed —
         to change members, create a new group. They will see the group when you send the first
         message.
       </p>

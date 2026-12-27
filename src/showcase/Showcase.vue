@@ -63,7 +63,7 @@ const conversations = [
     ageLabel: "2m",
     unreadCount: 3,
     pinned: true,
-    isTrusted: true,
+    isContact: true,
     lastMessageMine: false,
   },
   {
@@ -324,7 +324,7 @@ const relays = [
       <header class="shot__head">
         <p class="shot__eyebrow">GUPT · dummy data</p>
         <h1>Feed from keys you chose, not accounts you rent</h1>
-        <p class="shot__sub">Global, Trusted and Mine tabs. Expiring posts, comments and one reaction per person.</p>
+        <p class="shot__sub">All, Contacts and Mine tabs. Expiring posts, comments and one reaction per person.</p>
       </header>
       <FeedPostCard
         v-for="row in feedPosts"

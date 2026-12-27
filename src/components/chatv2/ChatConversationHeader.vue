@@ -1,8 +1,7 @@
 <script setup>
-import { computed, ref } from "vue";
-import { Phone, Video, ShieldCheck, Timer, Lock } from "@/icons";
+import { computed } from "vue";
+import { Phone, Video, UserCheck, Timer } from "@/icons";
 import { avatarUrl, groupAvatarUrl } from "@/lib/avatar";
-import ChatCallUnlockSheet from "@/components/chatv2/ChatCallUnlockSheet.vue";
 
 const props = defineProps({
   isGroup: { type: Boolean, default: false },
@@ -13,8 +12,7 @@ const props = defineProps({
   groupId: { type: String, default: "" },
   lastSeenLabel: { type: String, default: "" },
   lastSeenLoading: { type: Boolean, default: false },
-  sentCount: { type: Number, default: 0 },
-  isTrusted: { type: Boolean, default: false },
+  isContact: { type: Boolean, default: false },
   memberCount: { type: Number, default: 0 },
   canStartCall: { type: Boolean, default: false },
   timerLabel: { type: String, default: "" },
@@ -43,24 +41,11 @@ const peerIsFresh = computed(() => {
   const minutes = /^(\d+) min ago$/.exec(label);
   return Boolean(minutes && Number(minutes[1]) <= 10);
 });
-const trustSent = computed(() => Math.min(Math.max(props.sentCount, 0), 7));
-const trustRemaining = computed(() => Math.max(7 - trustSent.value, 0));
-const unlockOpen = ref(false);
 
-function openUnlockSheet() {
-  unlockOpen.value = true;
-}
-
-/** While locked, a call button explains the rule instead of dialling. */
 function startCall(kind) {
-  if (!props.isTrusted) {
-    openUnlockSheet();
-    return;
-  }
   if (!props.canStartCall) return;
   emit(kind === "video" ? "start-video-call" : "start-audio-call");
 }
-
 </script>
 
 <template>
@@ -93,12 +78,12 @@ function startCall(kind) {
       <span class="chat-head__text">
         <span class="chat-head__title-row">
           <span class="chat-head__title">{{ displayTitle }}</span>
-          <ShieldCheck
-            v-if="!isGroup && isTrusted"
-            class="chat-head__shield"
-            :stroke-width="1.8"
-            title="Trusted contact"
-            aria-label="Trusted contact"
+          <UserCheck
+            v-if="!isGroup && isContact"
+            class="chat-head__contact"
+            :stroke-width="1.9"
+            title="Contact"
+            aria-label="Contact"
           />
         </span>
 
@@ -121,48 +106,25 @@ function startCall(kind) {
       <button
         type="button"
         class="chat-head__action"
-        :disabled="isTrusted && !canStartCall"
-        :aria-disabled="!isTrusted || !canStartCall"
-        :title="
-          isTrusted
-            ? 'Start audio call'
-            : `Calls locked — ${trustRemaining} more message${trustRemaining === 1 ? '' : 's'} to unlock`
-        "
-        :aria-label="
-          isTrusted ? 'Start audio call' : `Audio call locked, ${trustSent} of 7 messages sent`
-        "
+        :disabled="!canStartCall"
+        :title="canStartCall ? 'Start audio call' : 'Audio call unavailable right now'"
+        aria-label="Start audio call"
         @click="startCall('audio')"
       >
         <Phone class="chat-head__icon" :stroke-width="1.8" aria-hidden="true" />
-        <Lock v-if="!isTrusted" class="chat-head__lock" :stroke-width="2.2" aria-hidden="true" />
       </button>
 
       <button
         type="button"
         class="chat-head__action"
-        :disabled="isTrusted && !canStartCall"
-        :aria-disabled="!isTrusted || !canStartCall"
-        :title="
-          isTrusted
-            ? 'Start video call'
-            : `Calls locked — ${trustRemaining} more message${trustRemaining === 1 ? '' : 's'} to unlock`
-        "
-        :aria-label="
-          isTrusted ? 'Start video call' : `Video call locked, ${trustSent} of 7 messages sent`
-        "
+        :disabled="!canStartCall"
+        :title="canStartCall ? 'Start video call' : 'Video call unavailable right now'"
+        aria-label="Start video call"
         @click="startCall('video')"
       >
         <Video class="chat-head__icon" :stroke-width="1.8" aria-hidden="true" />
-        <Lock v-if="!isTrusted" class="chat-head__lock" :stroke-width="2.2" aria-hidden="true" />
       </button>
     </div>
-
-    <ChatCallUnlockSheet
-      :open="unlockOpen"
-      :sent-count="trustSent"
-      :title="displayTitle"
-      @close="unlockOpen = false"
-    />
   </header>
 </template>
 
@@ -280,9 +242,9 @@ function startCall(kind) {
   color: var(--app-text);
 }
 
-.chat-head__shield {
-  width: 12px;
-  height: 12px;
+.chat-head__contact {
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
   color: var(--app-success);
 }
@@ -368,15 +330,6 @@ function startCall(kind) {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-}
-
-.chat-head__lock {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 8px;
-  height: 8px;
-  color: var(--app-warning);
 }
 
 @media (hover: hover) {

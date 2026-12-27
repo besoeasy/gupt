@@ -21,11 +21,14 @@ import {
   ScanLine,
   Tag,
   Trash2,
+  UserCheck,
+  UserPlus,
   X,
 } from "@/icons";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import ContactAvatar from "@/components/ContactAvatar.vue";
+import ChatCallGateSheet from "@/components/chatv2/ChatCallGateSheet.vue";
 import QrScanSheet from "@/components/QrScanSheet.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 import { useCallNavigation } from "@/composables/useCallNavigation";
@@ -33,6 +36,8 @@ import { useDirtyGuard } from "@/composables/useDirtyGuard";
 import { useOpenConversation } from "@/composables/useOpenConversation";
 import { copyToClipboard } from "@/lib/clipboard";
 import { normalizePubkey, shortId } from "@/lib/crypto";
+import { contactLinkState, normalizeContactLink } from "@/lib/contactLink";
+import { sendContactRequest } from "@/lib/contactRequests";
 import { formatCoords, osmMapUrl } from "@/lib/location";
 import { parseQrPayload } from "@/lib/qr/payload";
 import { relativeTime } from "@/lib/relativeTime";
@@ -70,6 +75,8 @@ const existingItems = ref([]);
 const isEditing = ref(false);
 const openingChat = ref(false);
 const startingCall = ref(false);
+const requestSaving = ref(false);
+const callGateOpen = ref(false);
 const copiedField = ref("");
 const profile = ref({ name: "", about: "", status: "", picture: "" });
 let copyTimer = null;
@@ -114,6 +121,10 @@ const duplicateContact = computed(() => {
 const canSave = computed(() => !pubkeyInvalid.value && !duplicateContact.value);
 
 const readKey = computed(() => normalizePubkey(contactItem.value?.pubkey));
+const contactLink = computed(() => normalizeContactLink(contactItem.value?.link));
+const contactState = computed(() =>
+  contactLinkState({ isContact: Boolean(contactItem.value), link: contactLink.value }),
+);
 const readShortKey = computed(() => (readKey.value ? shortId(readKey.value, 10, 8) : ""));
 const profileLink = computed(() => (readKey.value ? `/profile/${readKey.value}` : ""));
 const readSubtitle = computed(() => {
@@ -279,7 +290,7 @@ async function openChat() {
   }
 }
 
-async function startCall() {
+async function runStartCall() {
   const key = readKey.value;
   if (!key || startingCall.value) return;
   startingCall.value = true;
@@ -293,6 +304,40 @@ async function startCall() {
   } finally {
     startingCall.value = false;
   }
+}
+
+function startCall() {
+  if (!readKey.value || startingCall.value) return;
+  if (contactState.value !== "connected") {
+    callGateOpen.value = true;
+    return;
+  }
+  void runStartCall();
+}
+
+async function sendRequest() {
+  if (requestSaving.value || !contactItem.value?.pubkey) return;
+  requestSaving.value = true;
+  error.value = "";
+  try {
+    const saved = await sendContactRequest(identity, contactItem.value.pubkey, {
+      name: contactItem.value.name,
+    });
+    if (saved) {
+      contactItem.value = saved;
+      existingItems.value = upsertLocal(existingItems.value, saved);
+      contactsStore.upsert(saved);
+    }
+  } catch (err) {
+    error.value = err?.message || "Could not send contact request.";
+  } finally {
+    requestSaving.value = false;
+  }
+}
+
+function callAnyway() {
+  callGateOpen.value = false;
+  void runStartCall();
 }
 
 async function copyVCard() {
@@ -413,6 +458,15 @@ async function confirmDelete() {
             <button v-if="readKey" type="button" class="sheet-btn" :disabled="startingCall" @click="startCall">
               <LoaderCircle v-if="startingCall" class="spin" /><PhoneCall v-else /> Call
             </button>
+            <button
+              v-if="readKey && contactState === 'unconfirmed'"
+              type="button"
+              class="sheet-btn"
+              :disabled="requestSaving"
+              @click="sendRequest"
+            >
+              <LoaderCircle v-if="requestSaving" class="spin" /><UserPlus v-else /> Send request
+            </button>
             <button v-if="readKey" type="button" class="sheet-btn" @click="copyValue(readKey, 'key')">
               <Check v-if="copiedField === 'key'" /><KeyRound v-else />
               {{ copiedField === "key" ? "Copied" : "Copy key" }}
@@ -420,6 +474,24 @@ async function confirmDelete() {
             <button type="button" class="sheet-btn" @click="isEditing = true"><Pencil /> Edit</button>
             <button type="button" class="sheet-btn sheet-btn--danger" @click="showDeleteConfirm = true"><Trash2 /> Delete</button>
           </div>
+
+          <p
+            v-if="readKey"
+            class="contact-sheet__call-state"
+            :class="{ 'contact-sheet__call-state--ok': contactState === 'connected' }"
+          >
+            <UserCheck v-if="contactState === 'connected'" :stroke-width="1.9" aria-hidden="true" />
+            <UserPlus v-else :stroke-width="1.9" aria-hidden="true" />
+            <span v-if="contactState === 'connected'">
+              You're now contacts — calls can ring both ways.
+            </span>
+            <span v-else-if="contactState === 'pending'">
+              Contact request sent — waiting for them to add you.
+            </span>
+            <span v-else>
+              They may not have added you yet. Send a contact request before calling.
+            </span>
+          </p>
 
           <RouterLink v-if="readKey" :to="profileLink" class="contact-sheet__key">
             <KeyRound />
@@ -629,6 +701,16 @@ async function confirmDelete() {
     </div>
 
     <QrScanSheet :open="showScanner" @close="showScanner = false" @detected="onScanned" />
+    <ChatCallGateSheet
+      :open="callGateOpen"
+      kind="audio"
+      :state="contactState"
+      :peer-name="contactItem?.name || 'this contact'"
+      :busy="requestSaving"
+      @close="callGateOpen = false"
+      @send-request="sendRequest"
+      @call-anyway="callAnyway"
+    />
     <AppConfirmDialog
       :open="showDeleteConfirm"
       title="Delete Contact?"
@@ -774,6 +856,26 @@ async function confirmDelete() {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.contact-sheet__call-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--app-muted-2);
+}
+
+.contact-sheet__call-state svg {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+}
+
+.contact-sheet__call-state--ok {
+  color: var(--app-success);
 }
 
 .contact-sheet__actions--form {

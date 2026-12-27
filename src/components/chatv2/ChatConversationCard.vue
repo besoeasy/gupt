@@ -1,5 +1,5 @@
 <script setup>
-import { Pin, ShieldCheck, Users } from "@/icons";
+import { Pin, UserCheck, Users } from "@/icons";
 import RoboAvatar from "@/components/RoboAvatar.vue";
 
 const props = defineProps({
@@ -65,10 +65,12 @@ const emit = defineEmits(["select", "toggle-pin"]);
       <div class="chat-card__top">
         <div class="chat-card__name-row">
           <h2 class="chat-card__name">{{ conv.displayName }}</h2>
-          <ShieldCheck
-            v-if="!conv.isGroup && conv.isTrusted"
-            class="chat-card__trusted"
-            title="Trusted Contact"
+          <UserCheck
+            v-if="!conv.isGroup && conv.isContact"
+            class="chat-card__contact"
+            :stroke-width="1.9"
+            title="Contact"
+            aria-label="Contact"
           />
         </div>
 
@@ -283,7 +285,7 @@ const emit = defineEmits(["select", "toggle-pin"]);
   color: var(--app-text);
 }
 
-.chat-card__trusted {
+.chat-card__contact {
   width: 14px;
   height: 14px;
   flex-shrink: 0;

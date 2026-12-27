@@ -119,6 +119,7 @@ export { default as Trash2 } from "./Trash2.vue";
 export { default as TriangleAlert } from "./TriangleAlert.vue";
 export { default as Type } from "./Type.vue";
 export { default as User } from "./User.vue";
+export { default as UserCheck } from "./UserCheck.vue";
 export { default as UserPlus } from "./UserPlus.vue";
 export { default as UserRound } from "./UserRound.vue";
 export { default as Users } from "./Users.vue";

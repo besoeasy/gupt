@@ -2,6 +2,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useIdentityStore } from "@/stores/identity";
 import { useProfileStore } from "@/stores/profiles";
+import { useContactsStore } from "@/stores/contacts";
 import { groupDisplayNames } from "@/lib/groupIdentity";
 import { logStartupOnce } from "@/lib/startupMetrics";
 import { messenger } from "@/stores/messenger";
@@ -24,6 +25,7 @@ export function useConversations() {
   const route = useRoute();
   const router = useRouter();
   const identity = useIdentityStore();
+  const contactsStore = useContactsStore();
   const { displayName, profilePicture, prefetch } = useProfileStore();
 
   const searchActive = ref(false);
@@ -97,6 +99,7 @@ export function useConversations() {
 
   const initPromise = identity.init().then(async () => {
     void startAppSync(identity);
+    void contactsStore.ensureLoaded(identity).catch(() => {});
     await loadSyncedPins();
     // Relays follow the account: apply the newest encrypted backup, or
     // save the current list when there is none / it is over 30 days old.
@@ -237,16 +240,11 @@ export function useConversations() {
 
   const conversations = computed(() => {
     const dms = rooms.value.map((room) => {
-      const msgs = messenger.roomMessages[room.roomId] || [];
-      let sentCount = 0;
-      for (const m of msgs) {
-        if (m.mine) sentCount++;
-        if (sentCount >= 7) break;
-      }
+      const peerPubkey = peerPubkeyForRoom(room) || room.peerPubkey || "";
       return {
         id: room.roomId,
         roomId: room.roomId,
-        peerPubkey: peerPubkeyForRoom(room) || room.peerPubkey || "",
+        peerPubkey,
         displayName: roomDisplayName(room),
         secondaryLabel: roomSecondaryLabel(room),
         ageLabel: roomAgeLabel(room),
@@ -257,7 +255,7 @@ export function useConversations() {
         unreadCount: roomUnreadCount(room),
         lastMessageMine: room.lastMessageMine ?? Boolean(latestPreviewForRoom(room)?.mine),
         lastMessageTs: lastMessageTsForRoom(room),
-        isTrusted: sentCount >= 7,
+        isContact: Boolean(peerPubkey && contactsStore.contactFor(peerPubkey)),
         isGroup: false,
       };
     });
@@ -278,7 +276,6 @@ export function useConversations() {
       pinned: pinnedIds.value.has(group.groupId),
       unreadCount: groupUnreadCount(group),
       lastMessageTs: Number(group.lastMessageTs || 0),
-      isTrusted: true,
       ageLabel: roomAgeLabel({ lastMessageTs: Number(group.lastMessageTs || 0) }),
     }));
 

@@ -1,4 +1,5 @@
 import { messenger } from "@/stores/messenger";
+import { CONTACT_LINK_ROW_TYPES } from "@/lib/contactLink";
 
 // Bubble and header actions for a conversation: media visibility/error
 // plumbing into the compose hook, expiry and retry handling, consecutive
@@ -38,6 +39,7 @@ export function useConversationActions({
     if (item.__dateSeparator || prev.__dateSeparator) return false;
     if (item.type === "call-event" || item.type === "call-request") return false;
     if (prev.type === "call-event" || prev.type === "call-request") return false;
+    if (CONTACT_LINK_ROW_TYPES.has(item.type) || CONTACT_LINK_ROW_TYPES.has(prev.type)) return false;
     if (
       (item.mine || item.sender === selfPubkey.value) !==
       (prev.mine || prev.sender === selfPubkey.value)

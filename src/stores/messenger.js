@@ -2,7 +2,9 @@ import { api } from "@/lib/api";
 import { createLiveSubscription } from "@/lib/relay/liveSubscription";
 import { broadcastCacheEvent, initCacheBroadcast } from "@/lib/cacheBroadcast";
 import { isCallSignalType } from "@/lib/webrtc";
-import { dmRoomId, normalizePubkey, shortId } from "@/lib/crypto";
+import { normalizePubkey, shortId } from "@/lib/crypto";
+import { findContactByPubkey, getContactsCached } from "@/lib/contacts";
+import { useContactsStore } from "@/stores/contacts";
 import { debugLog } from "@/lib/debugLog";
 import { groupsApi } from "@/lib/groups";
 import {
@@ -40,7 +42,6 @@ import {
   setGroupsRebuiltFor,
   setLastBackfillAt,
 } from "@/lib/messenger/state.js";
-import { CALL_TRUST_THRESHOLD, TRUST_ADVANCING_TYPES } from "@/lib/messenger/rows.js";
 import { outboxStatusById, refreshOutboxStatusById } from "@/lib/messenger/outboxStatus.js";
 import { markMessageSynced, retryMessage } from "@/lib/messenger/sendStatus.js";
 import {
@@ -200,34 +201,35 @@ function startCallSignalSubscription(identity) {
   async function handleSignal(row) {
     if (isCallSignalType(row?.type) && row?.type !== "call-request") {
       if (row.type === "call-offer") {
-        const self = normalizePubkey(identity.pubkeyHex);
         const sender = normalizePubkey(row?.sender);
-        const roomId = self && sender ? await dmRoomId(self, sender) : null;
-        if (!roomId || !sender) return;
+        if (!sender) return;
 
-        await hydrateRoom(roomId).catch(() => {});
-        const msgs = roomMessages[roomId] || [];
-        let trustedMessages = 0;
-        for (let i = 0; i < msgs.length; i++) {
-          if (
-            !msgs[i].mine &&
-            normalizePubkey(msgs[i].sender) === sender &&
-            TRUST_ADVANCING_TYPES.has(msgs[i].type)
-          ) {
-            trustedMessages++;
-          }
-          if (trustedMessages >= CALL_TRUST_THRESHOLD) break;
-        }
-        if (trustedMessages < CALL_TRUST_THRESHOLD) {
-          debugLog(
-            `call-offer blocked: sender ${shortId(sender)} has ${trustedMessages}/${CALL_TRUST_THRESHOLD} trust messages`,
+        // Incoming calls ring only when the caller is in our address book.
+        // The caller's device knows our key from the DM; the receiver decides.
+        const contactsStore = useContactsStore();
+        let isContact = Boolean(contactsStore.contactFor(sender));
+        if (!isContact && contactsStore.loadedFor !== identity.pubkeyHex) {
+          const cached = await getContactsCached(identity.privkeyHex, identity.pubkeyHex).catch(
+            () => null,
           );
+          isContact = Boolean(findContactByPubkey(cached?.items || [], sender));
+        }
+        if (!isContact) {
+          debugLog(`call-offer blocked: sender ${shortId(sender)} is not a contact`);
+          void api
+            .postDirectMessage(identity.privkeyHex, sender, {
+              type: "call-reject",
+              callId: row.callId,
+              reason: "not-contact",
+              ts: Date.now(),
+            })
+            .catch(() => {});
           return;
         }
       }
 
       // Answers, ICE and hang-ups belong to a call that already rang, so they
-      // must not be re-gated by message history.
+      // must not be re-gated by contact state.
       _callSignalHandler?.(row);
       return;
     }

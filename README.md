@@ -164,7 +164,8 @@ Releases are dated: `2026.11.20` is the release of 20 November 2026 — one rele
 ### 📞 Calls
 
 - Peer-to-peer WebRTC voice, video and screen sharing; media flows directly between devices and relays carry only signaling.
-- Calls are DM-only and unlock after you send 7 messages to that contact; an unlock sheet shows the remaining count.
+- Calls are DM-only and gated by contacts: the caller must be in the receiver's address book for the call to ring. Tapping call while not yet connected offers a contact request first.
+- Contact requests are encrypted DM rows: sending one adds the peer to your address book, accepting replies so both sides can call. After 7 sent messages a gentle nudge offers to add a non-contact peer.
 - Incoming calls answer/decline; outgoing calls ring for 45 seconds; call requests expire after 60 seconds.
 - Mute, camera on/off, front/back camera switch, screen share with automatic camera restore, and a floating call window when you leave the call route.
 - Live call timer plus quality stats: RTT, packet loss, jitter and candidate pair.
@@ -175,7 +176,7 @@ Releases are dated: `2026.11.20` is the release of 20 November 2026 — one rele
 
 ### 📰 Feed
 
-- **Global, Trusted and Mine** tabs; Trusted shows posts from contacts you have messaged.
+- **All, Contacts and Mine** tabs; Contacts shows posts from the pubkeys saved in your address book.
 - Text posts up to 2,000 characters with up to 4 attachments (images, video, audio): 100 MB per file, 250 MB total, uploaded 3 at a time.
 - Comments up to 500 characters with edit and delete; emoji reactions with one per person per post.
 - Post search, 30-post pagination, and long posts collapsing after 420 characters.
@@ -241,7 +242,7 @@ Signed in:  Bookmarks view ──▶ queue drains ──▶ encrypted, published
 - **Permanent profile ID** — your public key works forever, needs no stored invite record, and can be shared in bios or on websites.
 - **Domain contact** — publish a `gupt.<domain>` TXT record (bare key, or `v=gupt1 k=… r=…` with a relay hint) and people can reach you by domain name.
 - Domain lookup uses Cloudflare, Google and Quad9 DoH, honours the record TTL with a stale fallback during outages, reports DNSSEC validation, and pins the first key it sees so a later change is flagged.
-- Create groups from trusted contacts, with a fixed membership cap of 8 including you.
+- Create groups from your contacts, with a fixed membership cap of 8 including you.
 
 ### 🪪 Identity & sign-in
 

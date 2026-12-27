@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { isSettingEventRow, readChatTtlSec } from "@/lib/chatTimer";
+import { CONTACT_LINK_ROW_TYPES } from "../contactLink.js";
 import { dmRoomId, normalizePubkey, shortId } from "@/lib/crypto";
 import { debugLog } from "@/lib/debugLog";
 import { logSendStage, startSendTrace } from "@/lib/sendTrace";
@@ -55,9 +56,11 @@ export async function sendDirectMessage(identity, peerPubkey, payload, opts = {}
   const roomId = await dmRoomId(self, peer);
   const type = String(payload?.type || "text");
   const ephemeral = type.startsWith("call-");
-  // Every DM in a room follows that room's timer; control events keep the
-  // default so a 1-minute chat can still remember its own setting.
-  const ttlSec = isSettingEventRow(payload) ? 0 : readChatTtlSec(roomId);
+  // Every DM in a room follows that room's timer; control events and contact
+  // handshake rows keep the default retention so a short timer cannot erase a
+  // pending request before it is seen.
+  const ttlSec =
+    isSettingEventRow(payload) || CONTACT_LINK_ROW_TYPES.has(type) ? 0 : readChatTtlSec(roomId);
 
   const { id, event, publish } = await api.prepareDirectMessage(sender.privkeyHex, peer, payload, {
     ttlSec,
