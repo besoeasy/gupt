@@ -139,6 +139,7 @@ function removeTag(tag) {
 
 function addSuggestedTag(tag) {
   form.value.tags = normalizePasswordTags([...form.value.tags, tag]);
+  tagDraft.value = "";
 }
 
 function addUriFromDraft() {

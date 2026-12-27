@@ -83,6 +83,7 @@ function removeTag(tag) {
 
 function addSuggestedTag(tag) {
   form.value.tags = normalizeBookmarkTags([...form.value.tags, tag]);
+  tagDraft.value = "";
 }
 
 async function copyUrl() {
@@ -304,7 +305,7 @@ onMounted(() => {
               </span>
             </div>
 
-            <TagSuggestions :tags="suggestedTags" @add="addSuggestedTag" />
+            <TagSuggestions :tags="suggestedTags" :query="tagDraft" @add="addSuggestedTag" />
           </div>
 
           <div class="bookmark-actions">

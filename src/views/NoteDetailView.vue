@@ -79,6 +79,7 @@ function removeTag(tag) {
 
 function addSuggestedTag(tag) {
   form.value.tags = normalizeNoteTags([...form.value.tags, tag]);
+  tagDraft.value = "";
 }
 
 async function copyBody() {

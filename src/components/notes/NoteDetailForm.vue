@@ -89,7 +89,7 @@ const emit = defineEmits([
         </span>
       </div>
 
-      <TagSuggestions :tags="suggestedTags" @add="emit('add-suggested-tag', $event)" />
+      <TagSuggestions :tags="suggestedTags" :query="tagDraft" @add="emit('add-suggested-tag', $event)" />
     </div>
 
     <div class="note-actions">

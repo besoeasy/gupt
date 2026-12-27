@@ -112,6 +112,7 @@ function removeTag(tag) {
 
 function addSuggestedTag(tag) {
   form.value.tags = normalizeTaskTags([...form.value.tags, tag]);
+  tagDraft.value = "";
 }
 
 async function copyValue(val, name) {
@@ -323,7 +324,7 @@ const dueLabel = computed(() => formatTaskDue({ dueAt: normalizeTaskDueAt(form.v
               </button>
             </span>
           </div>
-          <TagSuggestions :tags="suggestedTags" @add="addSuggestedTag" />
+          <TagSuggestions :tags="suggestedTags" :query="tagDraft" @add="addSuggestedTag" />
 
           <label class="task-detail__check-row">
             <input v-model="form.done" type="checkbox" class="task-detail__checkbox" />

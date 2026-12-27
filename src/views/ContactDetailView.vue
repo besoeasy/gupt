@@ -254,6 +254,7 @@ function addTagFromDraft() {
 
 function addSuggestedTag(tag) {
   form.value.tags = normalizeContactTags([...form.value.tags, tag]);
+  tagDraft.value = "";
 }
 
 function addFieldFromDraft() {
@@ -686,7 +687,7 @@ async function confirmDelete() {
                 <button type="button" :aria-label="`Remove ${t}`" @click="form.tags = form.tags.filter((x) => x !== t)"><X /></button>
               </span>
             </div>
-            <TagSuggestions :tags="suggestedTags" @add="addSuggestedTag" />
+            <TagSuggestions :tags="suggestedTags" :query="tagDraft" @add="addSuggestedTag" />
           </section>
 
           <div class="contact-sheet__actions contact-sheet__actions--form">

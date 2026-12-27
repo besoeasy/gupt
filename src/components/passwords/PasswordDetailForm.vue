@@ -290,7 +290,7 @@ function generatePassword() {
         </span>
       </div>
 
-      <TagSuggestions :tags="suggestedTags" @add="emit('add-suggested-tag', $event)" />
+      <TagSuggestions :tags="suggestedTags" :query="tagDraft" @add="emit('add-suggested-tag', $event)" />
     </div>
 
     <div class="vault-actions">

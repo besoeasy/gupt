@@ -1,17 +1,30 @@
 <script setup>
-defineProps({
+import { computed } from "vue";
+
+const props = defineProps({
   tags: { type: Array, default: () => [] },
+  query: { type: String, default: "" },
 });
 
 const emit = defineEmits(["add"]);
+
+const filteredTags = computed(() => {
+  const q = props.query.trim().toLowerCase();
+  if (!q) return props.tags;
+  return props.tags
+    .filter((tag) => tag.toLowerCase().includes(q))
+    .map((tag, index) => ({ tag, index, prefix: tag.toLowerCase().startsWith(q) }))
+    .sort((a, b) => Number(b.prefix) - Number(a.prefix) || a.index - b.index)
+    .map((entry) => entry.tag);
+});
 </script>
 
 <template>
-  <div v-if="tags.length" class="tag-suggest">
+  <div v-if="filteredTags.length" class="tag-suggest">
     <span class="tag-suggest__label">Existing tags</span>
     <div class="tag-suggest__list">
       <button
-        v-for="tag in tags"
+        v-for="tag in filteredTags"
         :key="tag"
         type="button"
         class="tag-suggest__chip"
