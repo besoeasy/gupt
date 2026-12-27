@@ -301,6 +301,7 @@ async function confirmDelete() {
 /* Ledger pass: tasks are a ruled list with a check column. */
 
 .tasks-view {
+  --vault-accent: var(--app-success);
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -532,10 +533,13 @@ async function confirmDelete() {
 .tasks-view__row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 2px;
+  gap: 13px;
+  padding: 12px;
+  border-left: 2px solid transparent;
   cursor: pointer;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition:
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-left-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .tasks-view__row + .tasks-view__row {
@@ -619,9 +623,9 @@ async function confirmDelete() {
 
 .tasks-view__due,
 .tasks-view__prio {
-  padding: 1px 5px;
+  padding: 1px 6px;
   border: 1px solid var(--app-border);
-  border-radius: 3px;
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: var(--app-text-label);
   letter-spacing: 0.02em;
@@ -665,10 +669,13 @@ async function confirmDelete() {
 }
 
 .tasks-view__tag {
+  padding: 1px 6px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 999px;
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: 0.02em;
-  color: var(--app-muted-2);
+  color: var(--app-muted);
 }
 
 .tasks-view__row-actions {
@@ -744,6 +751,7 @@ async function confirmDelete() {
 
   .tasks-view__row:hover {
     background: var(--app-surface-soft);
+    border-left-color: var(--vault-accent);
   }
 
   .tasks-view__check:hover::before {

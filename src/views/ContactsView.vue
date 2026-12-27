@@ -249,6 +249,7 @@ async function confirmDelete() {
 /* Ledger pass: contacts are a ruled address sheet. */
 
 .contacts {
+  --vault-accent: var(--app-accent-share);
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -460,10 +461,13 @@ async function confirmDelete() {
 .contacts__card {
   display: flex;
   align-items: flex-start;
-  gap: var(--app-space-3);
-  padding: 14px 2px;
+  gap: 13px;
+  padding: 12px;
+  border-left: 2px solid transparent;
   cursor: pointer;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition:
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-left-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .contacts__card + .contacts__card {
@@ -521,7 +525,9 @@ async function confirmDelete() {
   gap: 4px;
   overflow: hidden;
   margin-top: 3px;
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: var(--app-text-label);
+  letter-spacing: 0.02em;
   line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -534,7 +540,7 @@ async function confirmDelete() {
 }
 
 .contacts__meta--dim {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: var(--app-text-label);
   color: var(--app-muted-2);
 }
@@ -599,6 +605,7 @@ async function confirmDelete() {
 
   .contacts__card:hover {
     background: var(--app-surface-soft);
+    border-left-color: var(--vault-accent);
   }
 
   .contacts__chip:hover {

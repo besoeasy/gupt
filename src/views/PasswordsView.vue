@@ -427,6 +427,7 @@ async function confirmDelete() {
 /* Ledger pass: credentials are ruled rows under one vault sheet. */
 
 .passwords-view__block {
+  --vault-accent: var(--app-warning-strong);
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -620,10 +621,13 @@ async function confirmDelete() {
 .passwords-row {
   display: flex;
   align-items: flex-start;
-  gap: var(--app-space-3);
-  padding: 14px 2px;
+  gap: 13px;
+  padding: 12px;
+  border-left: 2px solid transparent;
   cursor: pointer;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition:
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-left-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .passwords-row + .passwords-row {
@@ -635,16 +639,16 @@ async function confirmDelete() {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--app-radius-sm);
-  background: var(--app-success-soft);
-  color: var(--app-success);
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--vault-accent) 14%, transparent);
+  color: var(--vault-accent);
 }
 
 .passwords-row__mark-icon {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 
 .passwords-row__body {
@@ -751,10 +755,10 @@ async function confirmDelete() {
 }
 
 .passwords-row__tag {
-  padding: 1px 5px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--app-surface-soft);
+  padding: 1px 6px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 999px;
+  background: transparent;
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: 0.02em;
@@ -873,6 +877,7 @@ async function confirmDelete() {
 
   .passwords-row:hover {
     background: var(--app-surface-soft);
+    border-left-color: var(--vault-accent);
   }
 
   .passwords-row__action:hover {
@@ -897,12 +902,6 @@ async function confirmDelete() {
   .passwords-search__clear:hover {
     background: var(--app-surface-soft);
     color: var(--app-text);
-  }
-}
-
-@media (max-width: 30rem) {
-  .passwords-row__mark {
-    display: none;
   }
 }
 

@@ -410,6 +410,7 @@ function navigateToDetail(item) {
 /* Ledger pass: bookmarks are one ruled register with a favicon column. */
 
 .bookmarks-view__block {
+  --vault-accent: var(--app-accent-heart);
   padding-bottom: var(--app-space-8);
   background: var(--app-bg);
   color: var(--app-text);
@@ -630,10 +631,13 @@ function navigateToDetail(item) {
 .bookmarks-row {
   display: flex;
   align-items: center;
-  gap: var(--app-space-3);
-  padding: 12px 2px;
+  gap: 13px;
+  padding: 12px;
+  border-left: 2px solid transparent;
   cursor: pointer;
-  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
+  transition:
+    background-color var(--app-dur-fast) var(--app-ease-standard),
+    border-left-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .bookmarks-row + .bookmarks-row {
@@ -653,12 +657,12 @@ function navigateToDetail(item) {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-surface-soft);
-  color: var(--app-muted-2);
+  width: 26px;
+  height: 26px;
+  border: 1px solid color-mix(in oklab, var(--vault-accent) 25%, transparent);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--vault-accent) 12%, transparent);
+  color: var(--vault-accent);
   overflow: hidden;
 }
 
@@ -709,10 +713,10 @@ function navigateToDetail(item) {
 }
 
 .bookmarks-row__tag {
-  padding: 1px 5px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--app-surface-soft);
+  padding: 1px 6px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 999px;
+  background: transparent;
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: 0.02em;
@@ -827,6 +831,7 @@ function navigateToDetail(item) {
 
   .bookmarks-row:hover {
     background: var(--app-surface-soft);
+    border-left-color: var(--vault-accent);
   }
 
   .bookmarks-row__action:hover {
