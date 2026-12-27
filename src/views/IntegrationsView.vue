@@ -4,7 +4,7 @@ import { ChevronRight } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
 
-// Every integration gets its own page; this index is the grid that links to
+// Every integration gets its own page; this index is the ledger that links to
 // them. Add new ones here and give them a route + view under /integrations/*.
 const integrations = [
   {
@@ -15,6 +15,7 @@ const integrations = [
       "Save the page you're on straight from your browser's bookmarks bar. Works signed out too — queued links are encrypted on your next visit.",
     to: "/integrations/gupt-mark",
     accent: "var(--app-warning)",
+    meta: ["Works signed out", "One-click"],
     cta: "Install",
   },
   {
@@ -25,6 +26,7 @@ const integrations = [
       "Import bookmarks from a Chrome-exported bookmarks.html file. Links are parsed locally and saved into your encrypted bookmark stream.",
     to: "/integrations/bookmark-import",
     accent: "var(--app-warning)",
+    meta: ["Local parsing", "Deduplicated"],
     cta: "Import",
   },
   {
@@ -34,7 +36,8 @@ const integrations = [
     description:
       "Hand your agent a prompt and it builds a notifier that sends you an encrypted DM — task finished, build failed, server down, anything.",
     to: "/integrations/dm-notifier",
-    accent: "var(--app-warning)",
+    accent: "var(--app-primary)",
+    meta: ["Your key prefilled"],
     cta: "Get prompt",
   },
   {
@@ -45,6 +48,7 @@ const integrations = [
       "Start from working bots — media downloads, prices, music, torrents — that already work with gupt. Copy it, point your helper program at it, and add your own commands.",
     to: "/integrations/bots",
     accent: "var(--app-primary)",
+    meta: ["Open source"],
     cta: "View template",
   },
 ];
@@ -62,39 +66,49 @@ const integrations = [
 
       <section class="integrations-section">
         <h2 class="integrations-section__label">All integrations</h2>
-        <div class="integrations-grid">
-          <RouterLink
-            v-for="(integration, index) in integrations"
-            :key="integration.id"
-            :to="integration.to"
-            :style="{
-              '--accent': integration.accent,
-              '--app-item-delay': `${80 + index * 40}ms`,
-            }"
-            class="integration-card"
-          >
-            <div class="integration-row__body">
-              <div class="integration-row__titleline">
-                <h3 class="integration-row__name">{{ integration.name }}</h3>
-                <span class="integration-row__tagline">{{ integration.tagline }}</span>
+        <ul class="integrations-ledger">
+          <li v-for="(integration, index) in integrations" :key="integration.id">
+            <RouterLink
+              :to="integration.to"
+              :style="{
+                '--accent': integration.accent,
+                '--app-item-delay': `${80 + index * 40}ms`,
+              }"
+              class="integration-row"
+            >
+              <span class="integration-row__num" aria-hidden="true">
+                {{ String(index + 1).padStart(2, "0") }}
+              </span>
+
+              <div class="integration-row__body">
+                <div class="integration-row__titleline">
+                  <h3 class="integration-row__name">{{ integration.name }}</h3>
+                  <span class="integration-row__tagline">{{ integration.tagline }}</span>
+                </div>
+                <p class="integration-row__description">{{ integration.description }}</p>
+                <div v-if="integration.meta?.length" class="integration-row__meta">
+                  <span v-for="m in integration.meta" :key="m">{{ m }}</span>
+                </div>
               </div>
-              <p class="integration-row__description">{{ integration.description }}</p>
-            </div>
 
-            <span class="integration-row__cta">
-              {{ integration.cta }}
-              <ChevronRight class="integration-row__chevron" :stroke-width="2" aria-hidden="true" />
-            </span>
-          </RouterLink>
-        </div>
+              <span class="integration-row__cta">
+                <span class="integration-row__cta-text">{{ integration.cta }}</span>
+                <ChevronRight
+                  class="integration-row__chevron"
+                  :stroke-width="2"
+                  aria-hidden="true"
+                />
+              </span>
+            </RouterLink>
+          </li>
+        </ul>
       </section>
-
     </div>
   </main>
 </template>
 
 <style scoped>
-/* Ledger pass: integrations are cards in a grid. */
+/* Ledger pass: integrations are numbered rows in a single ledger. */
 
 .integrations-view {
   padding-bottom: var(--app-space-8);
@@ -145,60 +159,56 @@ const integrations = [
   color: var(--app-muted-2);
 }
 
-.integrations-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--app-space-3);
+.integrations-ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--app-border);
 }
 
-.integration-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+.integration-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
   gap: var(--app-space-3);
-  padding: 16px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  align-items: start;
+  padding: 14px var(--app-space-2) 14px var(--app-space-3);
+  border-bottom: 1px solid var(--app-border);
   color: var(--app-text);
   text-decoration: none;
   cursor: pointer;
   animation: ledger-rise 480ms var(--app-ease-emphasized) backwards;
   animation-delay: var(--app-item-delay, 0ms);
-  transition:
-    background-color var(--app-dur-fast) var(--app-ease-standard),
-    border-color var(--app-dur-fast) var(--app-ease-standard),
-    transform var(--app-dur-fast) var(--app-ease-swift);
+  transition: background-color var(--app-dur-fast) var(--app-ease-standard);
 }
 
-.integration-card .integration-row__cta {
-  align-self: flex-start;
+.integration-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--app-dur-base) var(--app-ease-emphasized);
 }
 
-.integration-card:focus-visible {
+.integration-row:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
   outline-offset: 2px;
 }
 
-.integration-row__mark {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--app-radius-sm);
-  background: color-mix(in oklab, var(--accent) 12%, var(--app-surface));
-  color: var(--accent);
-}
-
-.integration-row__mark-icon {
-  width: 14px;
-  height: 14px;
+.integration-row__num {
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--app-text-label);
+  letter-spacing: 0.04em;
+  color: var(--app-muted-2);
 }
 
 .integration-row__body {
-  flex: 1;
   min-width: 0;
 }
 
@@ -215,21 +225,47 @@ const integrations = [
   font-weight: 500;
   letter-spacing: -0.005em;
   color: var(--app-text);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .integration-row__tagline {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  background: var(--app-surface-soft);
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--app-muted-2);
+  color: var(--app-muted);
 }
 
 .integration-row__description {
   margin: 6px 0 0;
+  max-width: 62ch;
   font-size: 11.5px;
   line-height: 1.65;
   color: var(--app-muted);
+}
+
+.integration-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.integration-row__meta span {
+  padding: 1px 5px;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted-2);
 }
 
 .integration-row__cta {
@@ -237,12 +273,13 @@ const integrations = [
   flex-shrink: 0;
   align-items: center;
   gap: 4px;
-  padding-top: 1px;
+  padding-top: 2px;
   font-family: var(--font-sans);
   font-size: var(--app-text-label);
   letter-spacing: var(--app-tracking-label);
   text-transform: uppercase;
   color: var(--app-muted-2);
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
 }
 
 .integration-row__chevron {
@@ -251,57 +288,44 @@ const integrations = [
   transition: transform var(--app-dur-fast) var(--app-ease-standard);
 }
 
-@media (min-width: 40rem) {
-  .integrations-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .integration-card {
-    padding: 20px 0;
-  }
-}
-
-@media (min-width: 64rem) {
-  .integrations-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 30rem) {
-  .integration-row__cta {
-    align-self: center;
-  }
-
-  .integration-row__cta span {
+  .integration-row__cta-text {
     display: none;
   }
-
 }
 
 @media (hover: hover) {
-  .integration-card:hover {
-    background: var(--app-surface-soft);
-    border-color: var(--app-border-strong);
-    transform: translateY(-2px);
+  .integration-row:hover {
+    background: var(--app-surface);
   }
 
-  .integration-card:hover .integration-row__chevron {
+  .integration-row:hover::before {
+    transform: scaleY(1);
+  }
+
+  .integration-row:hover .integration-row__name {
+    color: var(--accent);
+  }
+
+  .integration-row:hover .integration-row__cta {
+    color: var(--app-text);
+  }
+
+  .integration-row:hover .integration-row__chevron {
     transform: translateX(2px);
   }
-
-  .integration-card:hover .integration-row__name {
-    color: var(--app-primary);
-  }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
   .integrations-view,
-  .integration-card {
+  .integration-row {
     animation: none;
   }
 
-  .integration-card,
+  .integration-row,
+  .integration-row::before,
+  .integration-row__name,
+  .integration-row__cta,
   .integration-row__chevron {
     transition: none;
   }
