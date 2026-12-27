@@ -1,13 +1,13 @@
 <script setup>
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ArrowLeft } from "@/icons";
+import { ArrowLeft, House } from "@/icons";
 
 const route = useRoute();
 const router = useRouter();
 
 // Vue Router stores the previous in-app location in history state (`back`).
-// Direct loads have no previous entry, so the same control falls back home.
+// Direct loads have no previous entry, so Back falls through to home.
 const canGoBack = computed(() => {
   // Touch the route so a navigation re-reads history.state.
   route.fullPath;
@@ -15,7 +15,7 @@ const canGoBack = computed(() => {
   return Boolean(window.history.state?.back);
 });
 
-const label = computed(() => (canGoBack.value ? "Back" : "Back to home"));
+const backLabel = computed(() => (canGoBack.value ? "Back" : "Back to home"));
 
 function goBack() {
   if (canGoBack.value) {
@@ -24,24 +24,34 @@ function goBack() {
   }
   void router.push("/home");
 }
+
+function goHome() {
+  void router.push("/home");
+}
 </script>
 
 <template>
   <header class="app-navbar">
-    <button type="button" class="app-navbar__link" :aria-label="label" @click="goBack">
-      <span class="app-navbar__inner">
+    <div class="app-navbar__inner">
+      <button type="button" class="app-navbar__link app-navbar__back" :aria-label="backLabel" @click="goBack">
         <ArrowLeft class="app-navbar__icon" :stroke-width="1.8" aria-hidden="true" />
-        <span class="app-navbar__label">{{ label }}</span>
-      </span>
-    </button>
+        <span class="app-navbar__label">{{ backLabel }}</span>
+      </button>
+      <span class="app-navbar__divider" aria-hidden="true"></span>
+      <button type="button" class="app-navbar__link app-navbar__home" aria-label="Home" @click="goHome">
+        <House class="app-navbar__icon" :stroke-width="1.8" aria-hidden="true" />
+        <span class="app-navbar__label">Home</span>
+      </button>
+    </div>
   </header>
 </template>
 
 <style scoped>
 /* ---------------------------------------------------------------
-   Minimal bar — the whole strip is the one way back: goes to the
-   previous route when there is one, otherwise /home. 28px tall
-   (36px on touch), one hairline under it.
+   Minimal bar — Back + Home sit side by side at the start of the
+   column. Back is one step (falls through to /home on a direct
+   load); Home jumps straight to /home however deep the stack is.
+   28px tall (36px on touch), one hairline under it.
    --------------------------------------------------------------- */
 
 .app-navbar {
@@ -54,10 +64,22 @@ function goBack() {
   background: var(--app-bg);
 }
 
-.app-navbar__link {
-  display: block;
+.app-navbar__inner {
+  display: flex;
+  align-items: stretch;
   width: 100%;
-  padding: 0;
+  height: var(--app-navbar-h);
+  max-width: var(--app-content-max);
+  margin-inline: auto;
+  padding-inline: var(--app-gutter);
+  animation: ledger-fade var(--app-dur-slow) var(--app-ease-standard) both;
+}
+
+.app-navbar__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
   border: 0;
   appearance: none;
   background: transparent;
@@ -69,8 +91,12 @@ function goBack() {
     color var(--app-dur-base) var(--app-ease-swift);
 }
 
-/* The global press-down scale is for buttons; scaling the whole
-   bar on tap would look broken. */
+.app-navbar__back {
+  padding-left: 0;
+}
+
+/* The global press-down scale is for buttons; scaling the bar
+   controls on tap would look broken. */
 .app-navbar__link:active {
   scale: 1;
 }
@@ -80,17 +106,11 @@ function goBack() {
   outline-offset: -2px;
 }
 
-.app-navbar__inner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  height: var(--app-navbar-h);
-  max-width: var(--app-content-max);
-  margin-inline: auto;
-  padding-inline: var(--app-gutter);
-  animation: ledger-fade var(--app-dur-slow) var(--app-ease-standard) both;
+.app-navbar__divider {
+  width: 1px;
+  align-self: stretch;
+  margin-block: 7px;
+  background: var(--app-border);
 }
 
 .app-navbar__icon {
@@ -109,6 +129,7 @@ function goBack() {
   letter-spacing: 0.14em;
   line-height: 1;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
@@ -119,7 +140,14 @@ function goBack() {
 
   .app-navbar__link:hover .app-navbar__icon {
     color: var(--app-primary);
+  }
+
+  .app-navbar__back:hover .app-navbar__icon {
     transform: translateX(-2px);
+  }
+
+  .app-navbar__home:hover .app-navbar__icon {
+    transform: translateY(-1px);
   }
 }
 
