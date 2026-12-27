@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ArrowLeft, Check, Globe, LoaderCircle, Tag, Trash2, X } from "@/icons";
+import { Check, Globe, LoaderCircle, Tag, Trash2, X } from "@/icons";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
@@ -180,11 +180,6 @@ onMounted(() => {
 <template>
   <main class="bookmark-page">
     <div class="bookmark-page__inner">
-      <RouterLink to="/bookmarks" class="bookmark-back">
-        <ArrowLeft class="bookmark-back__icon" :stroke-width="2" aria-hidden="true" />
-        <span>Bookmarks</span>
-      </RouterLink>
-
       <AppAlertBanner v-if="error" :message="error" />
 
       <div v-if="isLoading" class="bookmark-loading" role="status">
@@ -357,32 +352,6 @@ onMounted(() => {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.bookmark-back {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-  text-decoration: none;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.bookmark-back__icon {
-  width: 12px;
-  height: 12px;
-  transition: transform var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.bookmark-back:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
-  outline-offset: 2px;
 }
 
 .bookmark-loading {
@@ -751,14 +720,6 @@ onMounted(() => {
 }
 
 @media (hover: hover) {
-  .bookmark-back:hover {
-    color: var(--app-text);
-  }
-
-  .bookmark-back:hover .bookmark-back__icon {
-    transform: translateX(-2px);
-  }
-
   .bookmark-btn:hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
@@ -806,8 +767,6 @@ onMounted(() => {
   .bookmark-btn,
   .bookmark-input,
   .bookmark-input-group,
-  .bookmark-back,
-  .bookmark-back__icon,
   .bookmark-tag-add {
     transition: none;
   }

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ArrowLeft, Check, Copy, Pencil, Trash2 } from "@/icons";
+import { Check, Copy, Pencil, Trash2 } from "@/icons";
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import AppSkeleton from "@/components/AppSkeleton.vue";
@@ -186,11 +186,6 @@ onMounted(() => {
 <template>
   <main class="note-page">
     <div class="note-page__inner">
-      <RouterLink to="/notes" class="note-back">
-        <ArrowLeft class="note-back__icon" :stroke-width="2" aria-hidden="true" />
-        <span>Notes</span>
-      </RouterLink>
-
       <AppAlertBanner v-if="error" :message="error" />
 
       <div v-if="isLoading" class="note-loading" role="status">
@@ -307,32 +302,6 @@ onMounted(() => {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.note-back {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-  text-decoration: none;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.note-back__icon {
-  width: 12px;
-  height: 12px;
-  transition: transform var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.note-back:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--app-primary) 70%, transparent);
-  outline-offset: 2px;
 }
 
 .note-visually-hidden {
@@ -512,14 +481,6 @@ onMounted(() => {
 }
 
 @media (hover: hover) {
-  .note-back:hover {
-    color: var(--app-text);
-  }
-
-  .note-back:hover .note-back__icon {
-    transform: translateX(-2px);
-  }
-
   .note-rail__btn:hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
@@ -550,8 +511,6 @@ onMounted(() => {
     animation: none;
   }
 
-  .note-back,
-  .note-back__icon,
   .note-rail__btn {
     transition: none;
   }

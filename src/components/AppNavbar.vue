@@ -1,24 +1,47 @@
 <script setup>
-import { RouterLink } from "vue-router";
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { ArrowLeft } from "@/icons";
+
+const route = useRoute();
+const router = useRouter();
+
+// Vue Router stores the previous in-app location in history state (`back`).
+// Direct loads have no previous entry, so the same control falls back home.
+const canGoBack = computed(() => {
+  // Touch the route so a navigation re-reads history.state.
+  route.fullPath;
+  if (typeof window === "undefined") return false;
+  return Boolean(window.history.state?.back);
+});
+
+const label = computed(() => (canGoBack.value ? "Back" : "Back to home"));
+
+function goBack() {
+  if (canGoBack.value) {
+    router.back();
+    return;
+  }
+  void router.push("/home");
+}
 </script>
 
 <template>
   <header class="app-navbar">
-    <RouterLink to="/home" class="app-navbar__link" aria-label="Back to home">
+    <button type="button" class="app-navbar__link" :aria-label="label" @click="goBack">
       <span class="app-navbar__inner">
         <ArrowLeft class="app-navbar__icon" :stroke-width="1.8" aria-hidden="true" />
-        <span class="app-navbar__label">Back to home</span>
+        <span class="app-navbar__label">{{ label }}</span>
       </span>
-    </RouterLink>
+    </button>
   </header>
 </template>
 
 <style scoped>
 /* ---------------------------------------------------------------
-   Minimal bar — the whole strip is the one way back: a single
-   full-width link to /home, 28px tall (36px on touch), one hairline under it.
-   Navigation lives on /home itself; nothing else lives here.
+   Minimal bar — the whole strip is the one way back: goes to the
+   previous route when there is one, otherwise /home. 28px tall
+   (36px on touch), one hairline under it.
    --------------------------------------------------------------- */
 
 .app-navbar {
@@ -34,8 +57,13 @@ import { ArrowLeft } from "@/icons";
 .app-navbar__link {
   display: block;
   width: 100%;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  font: inherit;
   color: var(--app-muted);
-  text-decoration: none;
+  cursor: pointer;
   transition:
     background-color var(--app-dur-base) var(--app-ease-swift),
     color var(--app-dur-base) var(--app-ease-swift);

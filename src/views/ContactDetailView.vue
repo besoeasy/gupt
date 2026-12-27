@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Calendar,
   Check,
@@ -427,10 +426,6 @@ async function confirmDelete() {
 <template>
   <main class="contact-detail">
     <div class="contact-detail__wrap">
-      <RouterLink to="/contacts" class="contact-detail__back">
-        <ArrowLeft /> All contacts
-      </RouterLink>
-
       <AppAlertBanner v-if="error" :message="error" />
 
       <div v-if="isLoading" class="contact-detail__loading" role="status">
@@ -740,26 +735,6 @@ async function confirmDelete() {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding: var(--app-space-6) var(--app-gutter);
-}
-
-.contact-detail__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-  text-decoration: none;
-  transition: color var(--app-dur-fast) var(--app-ease-standard);
-}
-
-.contact-detail__back svg {
-  width: 13px;
-  height: 13px;
 }
 
 .contact-detail__loading {
@@ -1344,10 +1319,6 @@ async function confirmDelete() {
 }
 
 @media (hover: hover) {
-  .contact-detail__back:hover {
-    color: var(--app-text);
-  }
-
   .sheet-btn:hover {
     border-color: var(--app-border-strong);
     color: var(--app-text);
