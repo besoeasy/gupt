@@ -99,6 +99,11 @@ const router = createRouter({
       meta: { title: "gupt-mark", skeleton: "detail" },
     },
     {
+      path: "/integrations/bookmark-import",
+      component: () => import("@/views/BookmarkImportIntegrationView.vue"),
+      meta: { title: "Import bookmarks", skeleton: "detail" },
+    },
+    {
       path: "/integrations/dm-notifier",
       component: () => import("@/views/DmNotifierIntegrationView.vue"),
       meta: { title: "DM notifier", skeleton: "detail" },

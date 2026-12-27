@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink } from "vue-router";
-import { Bot, Bookmark, ChevronRight, MessageCircle } from "@/icons";
+import { Bot, Bookmark, ChevronRight, FileUp, MessageCircle } from "@/icons";
 
 import PageHeader from "@/components/PageHeader.vue";
 
@@ -17,6 +17,17 @@ const integrations = [
     icon: Bookmark,
     accent: "var(--app-warning)",
     cta: "Install",
+  },
+  {
+    id: "bookmark-import",
+    name: "Bookmark import",
+    tagline: "Chrome HTML export",
+    description:
+      "Import bookmarks from a Chrome-exported bookmarks.html file. Links are parsed locally and saved into your encrypted bookmark stream.",
+    to: "/integrations/bookmark-import",
+    icon: FileUp,
+    accent: "var(--app-warning)",
+    cta: "Import",
   },
   {
     id: "dm-notifier",

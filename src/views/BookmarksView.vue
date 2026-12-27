@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Search,
   ExternalLink,
+  FileUp,
   Plus,
   X,
   Globe,
@@ -177,6 +178,15 @@ function navigateToDetail(item) {
             aria-label="Get the gupt-mark bookmarklet"
           >
             <Bookmark class="bookmarks-action__icon" />
+          </RouterLink>
+
+          <RouterLink
+            to="/integrations/bookmark-import"
+            class="bookmarks-action bookmarks-action--icon"
+            title="Import bookmarks from Chrome"
+            aria-label="Import bookmarks from Chrome"
+          >
+            <FileUp class="bookmarks-action__icon" />
           </RouterLink>
 
           <button
