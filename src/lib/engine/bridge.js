@@ -274,12 +274,20 @@ export function onEngineSummary(listener) {
   return () => summaryListeners.delete(listener);
 }
 
-/** Wake the worker and resolve after the next completed sync cycle. */
-export function requestEngineSync({ timeoutMs = 20000, reconcile = false } = {}) {
+/** Wake the worker and resolve after the next completed sync cycle. With
+ * `waitForSweep`, keep waiting across budgeted cycles until the backfill queue
+ * is empty (or the timeout expires). */
+export function requestEngineSync({
+  timeoutMs = 20000,
+  reconcile = false,
+  waitForSweep = false,
+} = {}) {
   if (!currentPubkey) return Promise.resolve(false);
   return new Promise((resolve) => {
     let timer = null;
-    const unsubscribe = onEngineSummary(() => {
+    const unsubscribe = onEngineSummary((summary) => {
+      if (reconcile && !summary?.forced) return;
+      if (waitForSweep && summary?.backfillPending) return;
       if (timer) clearTimeout(timer);
       unsubscribe();
       resolve(true);

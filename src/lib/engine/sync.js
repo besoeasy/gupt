@@ -1,7 +1,13 @@
 import { dedupeRelays } from "../relay/selection.js";
-import { ENGINE_PULL_BLOB_LIMIT } from "./constants.js";
+import {
+  ENGINE_PULL_BLOB_LIMIT,
+  ENGINE_SWEEP_FORCE_PAGES,
+  ENGINE_SWEEP_FORCE_TIME_BUDGET_MS,
+  ENGINE_SWEEP_PAGES_PER_CYCLE,
+  ENGINE_SWEEP_TIME_BUDGET_MS,
+} from "./constants.js";
 import { blobHashesOf, putBlobToRelay } from "./blobRelay.js";
-import { getUmbrellaSpecs, pullMonotonicStream, reconcileRangeBisection } from "./pull.js";
+import { pullMonotonicStream, runPullSweep } from "./pull.js";
 import { pushOutboxBatch } from "./push.js";
 
 export async function syncCycle({
@@ -34,6 +40,8 @@ export async function syncCycle({
     outboxRemaining: 0,
     outbox: null,
     backfillMore: false,
+    backfillPending: false,
+    sweep: null,
     relayOk: [],
     relayOutcomes: [],
     skipped: [],
@@ -97,35 +105,26 @@ export async function syncCycle({
   ];
   summary.skipped = outboxRes.skipped || [];
 
-  if (fullReconcile) {
-    const specs = getUmbrellaSpecs(self);
-    // One bisection chain per relay, run side by side: a dead or slow node
-    // must not hold the cold reconcile (and the cycle) behind it.
-    await Promise.all(
-      relayList.map(async (relay) => {
-        for (const spec of specs) {
-          try {
-            const recRes = await reconcileRangeBisection({
-              store,
-              pubkeyHex: self,
-              relay,
-              spec,
-              log,
-            });
-            if (recRes.pulledIds.length) {
-              summary.pulledEvents += recRes.pulledIds.length;
-              summary.pulledIds.push(...recRes.pulledIds);
-            }
-            if (recRes.storedEvents?.length) {
-              newlyStoredEvents.push(...recRes.storedEvents);
-            }
-          } catch (err) {
-            summary.errors.push(`reconcile ${spec.name} on ${relay}: ${err?.message || err}`);
-          }
-        }
-      }),
-    );
-  }
+  const forceSweep = fullReconcile || Boolean(streamRes.hasBacklog);
+  const sweepRes = await runPullSweep({
+    store,
+    pubkeyHex: self,
+    relays: relayList,
+    log,
+    force: forceSweep,
+    pagesBudget: fullReconcile ? ENGINE_SWEEP_FORCE_PAGES : ENGINE_SWEEP_PAGES_PER_CYCLE,
+    timeBudgetMs: fullReconcile ? ENGINE_SWEEP_FORCE_TIME_BUDGET_MS : ENGINE_SWEEP_TIME_BUDGET_MS,
+  });
+  summary.pulledEvents += sweepRes.pulledEvents;
+  summary.pulledIds.push(...sweepRes.pulledIds);
+  summary.errors.push(...sweepRes.errors);
+  newlyStoredEvents.push(...sweepRes.storedEvents);
+  summary.backfillPending = Boolean(sweepRes.pending);
+  summary.sweep = {
+    pages: sweepRes.pages,
+    pulledEvents: sweepRes.pulledEvents,
+    pending: Boolean(sweepRes.pending),
+  };
 
   const inboundBlobHashes = new Set();
   for (const ev of newlyStoredEvents) {

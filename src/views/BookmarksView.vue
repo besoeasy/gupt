@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import {
   Bookmark,
@@ -23,6 +23,7 @@ import {
   saveBookmark,
 } from "@/lib/bookmarks";
 import { listPendingBookmarks, removePendingBookmark } from "@/lib/bookmarkQueue";
+import { onEngineSummary } from "@/lib/engine/bridge";
 
 const router = useRouter();
 const identity = useIdentityStore();
@@ -84,9 +85,41 @@ const {
   titleOf: (item) => item.title || bookmarkHostname(item.url) || "",
 });
 
+let stopEngineSummary = null;
+let reloadTimer = null;
+let reloadInFlight = null;
+
+function reloadCachedItems() {
+  if (reloadInFlight) return reloadInFlight;
+  reloadInFlight = (async () => {
+    try {
+      const cached = await getBookmarksCached(identity.privkeyHex, identity.pubkeyHex);
+      items.value = cached?.items || [];
+    } catch {
+      // A cache read can race a sweep; the next summary retries.
+    }
+  })().finally(() => {
+    reloadInFlight = null;
+  });
+  return reloadInFlight;
+}
+
 onMounted(async () => {
+  stopEngineSummary = onEngineSummary((summary) => {
+    if (!summary?.sweep?.pulledEvents) return;
+    if (reloadTimer) clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      reloadTimer = null;
+      void reloadCachedItems();
+    }, 150);
+  });
   await loadItems();
   await drainPendingBookmarks();
+});
+
+onUnmounted(() => {
+  if (reloadTimer) clearTimeout(reloadTimer);
+  stopEngineSummary?.();
 });
 
 async function loadItems() {
@@ -140,11 +173,11 @@ async function drainPendingBookmarks() {
   }
 }
 
-async function refreshFromRelay() {
+async function refreshFromRelay({ forceSweep = false } = {}) {
   isRefreshing.value = true;
   try {
-    const next = await fetchBookmarks(identity.privkeyHex, identity.pubkeyHex);
-    items.value = next;
+    await fetchBookmarks(identity.privkeyHex, identity.pubkeyHex, { forceSweep });
+    await reloadCachedItems();
   } catch (err) {
     console.error("Failed to load bookmarks:", err);
     error.value = err?.message || "Failed to load bookmarks.";
@@ -194,7 +227,7 @@ function navigateToDetail(item) {
             :disabled="isRefreshing"
             class="bookmarks-action"
             title="Sync from relays"
-            @click="refreshFromRelay"
+            @click="refreshFromRelay({ forceSweep: true })"
           >
             <RefreshCw class="bookmarks-action__icon" :class="{ 'bookmarks-action__icon--spin': isRefreshing }" />
             <span>Sync</span>

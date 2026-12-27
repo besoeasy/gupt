@@ -119,11 +119,15 @@ export async function getBookmarksCached(privkeyHex, pubkeyHex) {
   return { items: reduceBookmarks(decrypted), fresh: false };
 }
 
-export async function fetchBookmarks(privkeyHex, pubkeyHex) {
+export async function fetchBookmarks(privkeyHex, pubkeyHex, { forceSweep = false } = {}) {
   const pubkey = normalizePubkey(pubkeyHex);
   if (!pubkey) throw new Error("Invalid pubkey");
 
-  await requestEngineSync();
+  await requestEngineSync({
+    timeoutMs: forceSweep ? 30000 : 20000,
+    reconcile: forceSweep,
+    waitForSweep: true,
+  });
   const cached = await getBookmarksCached(privkeyHex, pubkeyHex);
   return cached?.items || [];
 }

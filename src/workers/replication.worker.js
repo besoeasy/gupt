@@ -13,7 +13,6 @@ const ACTIVE_INTERVAL_MS = 1000;
 const IDLE_INTERVAL_MS = 3000;
 const HIDDEN_INTERVAL_MS = 15000;
 const MAX_BACKOFF_MS = 15000;
-const COLD_RECONCILE_INTERVAL_MS = 60 * 1000; // Cold bisection sweep every 1 min
 const CAPABILITIES_REFRESH_MS = 10 * 60 * 1000;
 
 const PRIORITY_QUEUE_MAX = 256;
@@ -31,8 +30,8 @@ let timer = null;
 let cycles = 0;
 let lastOutbox = null;
 let lastCycleStartedAt = 0;
-let lastColdReconcileAt = 0;
 let hidden = false;
+let pendingForceSweep = false;
 
 const priorityQueue = [];
 const priorityQueued = new Set();
@@ -81,16 +80,20 @@ function scheduleNext() {
   timer = null;
   if (!config.pubkeyHex || !config.relays.length) return;
   const delay = getCadenceMs();
-  timer = setTimeout(runCycle, delay);
+  const forceSweep = pendingForceSweep;
+  pendingForceSweep = false;
+  timer = setTimeout(() => runCycle(forceSweep), delay);
 }
 
-function kickCycle() {
+function kickCycle(forceSweep = false) {
+  if (forceSweep) pendingForceSweep = true;
   if (busy) {
     pendingTick = true;
     return;
   }
   if (timer) clearTimeout(timer);
-  timer = setTimeout(runCycle, 0);
+  timer = setTimeout(() => runCycle(pendingForceSweep), 0);
+  pendingForceSweep = false;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -478,7 +481,8 @@ async function drainPriority() {
 // Unified Replication Cycle
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function runCycle(forceReconcile = false) {
+async function runCycle(forceSweep = false) {
+  if (forceSweep) pendingForceSweep = true;
   if (!config.pubkeyHex || !config.relays.length) return;
   if (busy) {
     pendingTick = true;
@@ -490,12 +494,8 @@ async function runCycle(forceReconcile = false) {
   lastCycleStartedAt = Date.now();
   const startedAt = lastCycleStartedAt;
 
-  const now = Date.now();
-  const shouldReconcile =
-    forceReconcile ||
-    (cycles > 0 &&
-      (lastColdReconcileAt === 0 || now - lastColdReconcileAt >= COLD_RECONCILE_INTERVAL_MS));
-
+  const force = pendingForceSweep || forceSweep;
+  pendingForceSweep = false;
   try {
     const activeStore = engineStore();
     let relayScores = null;
@@ -511,19 +511,20 @@ async function runCycle(forceReconcile = false) {
       log,
       onAck: (id) => post("acked", { ids: [id] }),
       onSend: (report) => post("sendReport", { report }),
-      fullReconcile: shouldReconcile,
+      fullReconcile: force,
       pushOutbox: !priorityBusy,
     });
-
-    if (shouldReconcile) {
-      lastColdReconcileAt = now;
-    }
 
     cycles++;
     consecutiveFailures = summary.errors.length ? Math.min(consecutiveFailures + 1, 5) : 0;
     if (summary.outbox) lastOutbox = summary.outbox;
 
-    post("summary", { ...summary, cycle: cycles, durationMs: Date.now() - startedAt });
+    post("summary", {
+      ...summary,
+      forced: force,
+      cycle: cycles,
+      durationMs: Date.now() - startedAt,
+    });
     if (summary.pulledIds?.length) post("ingested", { ids: summary.pulledIds });
     if (summary.capabilityStale) void probeRelayCapabilities();
   } catch (err) {
@@ -535,6 +536,7 @@ async function runCycle(forceReconcile = false) {
       pushedBlobs: 0,
       pulledBlobs: 0,
       errors: [String(err?.message || err)],
+      forced: force,
       cycle: ++cycles,
       durationMs: Date.now() - startedAt,
       outbox: lastOutbox,
@@ -572,7 +574,6 @@ self.onmessage = (msg) => {
     };
     hidden = Boolean(nextHidden);
     consecutiveFailures = 0;
-    lastColdReconcileAt = 0;
     log(
       `worker configured: ${config.pubkeyHex.slice(0, 8)} across ${config.relays.length} relay(s)`,
     );
@@ -583,7 +584,7 @@ self.onmessage = (msg) => {
     if (priorityId) enqueuePriority(priorityId);
     kickCycle();
   } else if (type === "reconcile") {
-    void runCycle(true);
+    kickCycle(true);
   } else if (type === "visibility") {
     const wasHidden = hidden;
     hidden = Boolean(nextHidden);

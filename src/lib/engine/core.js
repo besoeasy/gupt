@@ -24,6 +24,12 @@ export {
   ENGINE_PUSH_CONCURRENCY,
   ENGINE_REQUEST_RETRIES,
   ENGINE_RETRY_BASE_MS,
+  ENGINE_SWEEP_FORCE_PAGES,
+  ENGINE_SWEEP_FORCE_TIME_BUDGET_MS,
+  ENGINE_SWEEP_INTERVAL_MS,
+  ENGINE_SWEEP_PAGE,
+  ENGINE_SWEEP_PAGES_PER_CYCLE,
+  ENGINE_SWEEP_TIME_BUDGET_MS,
 } from "./constants.js";
 export {
   nextRetryMs,
@@ -42,12 +48,6 @@ export {
   relayHasKnownBlob,
   sha256HexOfBytes,
 } from "./blobRelay.js";
-export {
-  clearEngineCache,
-  getUmbrellaSpecs,
-  pullMonotonicStream,
-  queryCountOnce,
-  reconcileRangeBisection,
-} from "./pull.js";
+export { clearEngineCache, getUmbrellaSpecs, pullMonotonicStream, runPullSweep } from "./pull.js";
 export { pushOutboxBatch } from "./push.js";
 export { syncCycle } from "./sync.js";
