@@ -1,13 +1,21 @@
 <script setup>
+import { computed } from "vue";
 import { Check, Copy, ShieldCheck } from "@/icons";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 
-defineProps({
+const props = defineProps({
   noteItem: { type: Object, default: null },
   copiedEventId: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(["copy-event"]);
+
+const eventShort = computed(() => {
+  const id = props.noteItem?.eventId || "";
+  if (!id) return "";
+  if (id.length <= 16) return id;
+  return `${id.slice(0, 8)}…${id.slice(-4)}`;
+});
 
 function formatDate(ts) {
   if (!ts) return "—";
@@ -15,269 +23,164 @@ function formatDate(ts) {
     year: "numeric",
     month: "short",
     day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
   });
 }
 </script>
 
 <template>
-  <section class="note-meta">
-    <div class="note-meta__heading">
-      <ShieldCheck class="note-icon note-icon--success" />
-      <span>Encrypted Storage Details</span>
-    </div>
-
-    <div class="note-meta__grid">
-      <div class="note-meta__item">
-        <p class="note-meta__key">Created</p>
-        <p class="note-meta__value">{{ formatDate(noteItem.createdAt) }}</p>
+  <section v-if="noteItem" class="note-meta" aria-label="Encrypted storage details">
+    <dl class="note-meta__list">
+      <div class="note-meta__fact">
+        <dt>Created</dt>
+        <dd>{{ formatDate(noteItem.createdAt) }}</dd>
       </div>
-
-      <div class="note-meta__item">
-        <p class="note-meta__key">Last Updated</p>
-        <p class="note-meta__value">{{ formatDate(noteItem.updatedAt) }}</p>
+      <div class="note-meta__fact">
+        <dt>Updated</dt>
+        <dd>{{ formatDate(noteItem.updatedAt) }}</dd>
       </div>
-
-      <div v-if="noteItem.eventId" class="note-meta__item note-meta__item--wide">
-        <div class="note-meta__event-head">
-          <p class="note-meta__key">Event ID</p>
-          <div class="note-meta__event-tools">
-            <button
-              type="button"
-              class="note-link-button"
-              @click="emit('copy-event', noteItem.eventId)"
-            >
-              <Check
-                v-if="copiedEventId"
-                class="note-icon note-icon--xs note-icon--success"
-              />
-              <Copy v-else class="note-icon note-icon--xs" />
-              <span>{{ copiedEventId ? "Copied" : "Copy ID" }}</span>
-            </button>
-            <span class="note-meta__dot" aria-hidden="true">·</span>
-            <RelayEventLink :event-id="noteItem.eventId" />
-          </div>
-        </div>
-        <p class="note-event-id">{{ noteItem.eventId }}</p>
+      <div v-if="noteItem.eventId" class="note-meta__fact">
+        <dt>Event</dt>
+        <dd class="note-meta__event">
+          <code :title="noteItem.eventId">{{ eventShort }}</code>
+          <button
+            type="button"
+            class="note-meta__copy"
+            @click="emit('copy-event', noteItem.eventId)"
+          >
+            <Check
+              v-if="copiedEventId"
+              class="note-meta__copy-icon note-meta__copy-icon--ok"
+              aria-hidden="true"
+            />
+            <Copy v-else class="note-meta__copy-icon" :stroke-width="1.9" aria-hidden="true" />
+            <span>{{ copiedEventId ? "Copied" : "Copy" }}</span>
+          </button>
+        </dd>
       </div>
-    </div>
+      <div v-if="noteItem.eventId" class="note-meta__fact">
+        <dt>Relay</dt>
+        <dd><RelayEventLink :event-id="noteItem.eventId" /></dd>
+      </div>
+      <div class="note-meta__fact">
+        <dt>Storage</dt>
+        <dd class="note-meta__ok">
+          <ShieldCheck class="note-meta__ok-icon" :stroke-width="1.8" aria-hidden="true" />
+          Encrypted
+        </dd>
+      </div>
+    </dl>
   </section>
 </template>
 
 <style scoped>
 .note-meta {
+  padding-top: var(--app-space-3);
+  border-top: 1px solid var(--app-border);
+}
+
+.note-meta__list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  animation: rise-in 320ms var(--app-ease-standard) backwards;
+  gap: 8px;
+  margin: 0;
 }
-.note-icon {
-  width: 14px;
-  height: 14px;
+
+.note-meta__fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.note-meta__fact dt {
   flex-shrink: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
 }
-.note-icon--xs {
-  width: 12px;
-  height: 12px;
+
+.note-meta__fact dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--app-text-soft);
+  text-align: right;
 }
-.note-icon--success {
+
+.note-meta__event {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.note-meta__event code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--app-muted);
+}
+
+.note-meta__copy {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--app-text-label);
+  letter-spacing: var(--app-tracking-label);
+  text-transform: uppercase;
+  color: var(--app-muted-2);
+  cursor: pointer;
+  transition: color var(--app-dur-fast) var(--app-ease-standard);
+}
+
+.note-meta__copy-icon {
+  width: 9px;
+  height: 9px;
+}
+
+.note-meta__copy-icon--ok {
   color: var(--app-success);
 }
-.note-link-button {
+
+.note-meta__ok {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--app-muted);
-  font: inherit;
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  cursor: pointer;
-  transition: color 140ms var(--app-ease-standard);
+  color: var(--app-success);
 }
-@media (hover: hover) {
-  .note-link-button:hover {
-    color: var(--app-text);
-    text-decoration: underline;
-  }
-}
-.note-meta {
-  gap: 16px;
-  padding: 20px;
-}
-.note-meta__heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--app-text-label);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--app-muted);
-}
-.note-meta__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-.note-meta__item {
-  padding: 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface-soft);
-}
-.note-meta__key {
-  margin: 0 0 4px;
-  font-size: var(--app-text-label);
-  color: var(--app-muted-2);
-}
-.note-meta__value {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--app-text-soft);
-}
-.note-meta__event-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.note-meta__event-head .note-meta__key {
-  margin: 0;
-}
-.note-meta__event-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.note-meta__dot {
-  color: var(--app-muted-2);
-}
-.note-event-id {
-  margin: 0;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: var(--app-text-label);
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
-}
-@media (min-width: 640px) {
-  .note-meta {
-    padding: 28px;
-  }
-  .note-meta__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .note-meta__item--wide {
-    grid-column: span 2;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .note-meta {
-    animation: none;
-  }
-}
-.note-meta {
-  gap: var(--app-space-4);
-  padding: var(--app-space-5) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  animation: ledger-rise 420ms var(--app-ease-emphasized) both;
-}
-.note-icon {
+
+.note-meta__ok-icon {
   width: 12px;
   height: 12px;
 }
-.note-icon--xs {
-  width: 10px;
-  height: 10px;
-}
-.note-link-button {
-  min-height: 24px;
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-}
-.note-meta {
-  gap: var(--app-space-3);
-}
-.note-meta__heading {
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  color: var(--app-muted-2);
-}
-.note-meta__grid {
-  gap: 0;
-}
-.note-meta__item {
-  padding: 11px 12px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.note-meta__item + .note-meta__item {
-  border-top: 1px solid var(--app-border);
-}
-.note-meta__key {
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-muted-2);
-}
-.note-meta__value {
-  font-size: 12px;
-  color: var(--app-text-soft);
-}
-.note-event-id {
-  font-size: var(--app-text-label);
-  color: var(--app-muted);
-}
-@media (min-width: 640px) {
-  .note-meta {
-    padding: var(--app-space-6) 0;
-  }
-  .note-meta__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .note-meta__item + .note-meta__item {
-    border-top: 0;
-  }
-  .note-meta__item:nth-child(even) {
-    border-left: 1px solid var(--app-border);
-  }
-  .note-meta__item:nth-child(n + 3) {
-    border-top: 1px solid var(--app-border);
-  }
-  .note-meta__item--wide {
-    grid-column: 1 / -1;
-    border-left: 0;
+
+@media (hover: hover) {
+  .note-meta__copy:hover {
+    color: var(--app-text);
   }
 }
+
 @media (pointer: coarse) {
-  .note-link-button {
+  .note-meta__copy {
     min-height: var(--app-touch-h);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .note-meta {
-    animation: none;
-  }
-  .note-link-button {
+  .note-meta__copy {
     transition: none;
   }
 }
