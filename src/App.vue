@@ -114,8 +114,9 @@ window.addEventListener("keydown", onGlobalCommandKey);
 
 const showNavbar = computed(() => {
   if (isCallRoute.value) return false;
-  // On /home itself a back-to-home bar has nowhere to go.
-  return route.path !== "/home";
+  // /home is the root; /welcome is the signed-out onboarding screen, where a
+  // back control would only bounce through the auth guard.
+  return route.path !== "/home" && route.path !== "/welcome";
 });
 
 const showCallPiP = computed(() => {
