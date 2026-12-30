@@ -102,6 +102,10 @@ const localVideoEl = ref(null);
 const remoteVideoEl = ref(null);
 const remoteAudioEl = ref(null);
 
+function setLocalVideoEl(el) {
+  localVideoEl.value = el;
+}
+
 useCallMediaElements({
   localVideoEl,
   remoteVideoEl,
@@ -252,7 +256,7 @@ onBeforeUnmount(() => {
       :state-label="stateLabel"
       :call-error="callStore.callError"
       :peer-avatar-src="peerAvatarSrc"
-      :set-local-video-el="(el) => (localVideoEl.value = el)"
+      :set-local-video-el="setLocalVideoEl"
       :local-has-video="callStore.localHasVideo"
       :camera-off="callStore.cameraOff"
       :is-screen-sharing="callStore.isScreenSharing"
