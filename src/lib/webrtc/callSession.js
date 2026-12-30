@@ -592,8 +592,14 @@ export function createDirectCallSession(handlers = {}, options = {}) {
       log("warn", `rejecting incoming call-offer: already in state "${currentState}" (busy)`, {
         callId: signal.callId,
       });
+      const caller = signal.sender || signal.peerPubkey || "";
       void Promise.resolve(
-        onSignal?.({ type: "call-reject", callId: signal.callId, reason: "busy" }),
+        onSignal?.({
+          type: "call-reject",
+          callId: signal.callId,
+          reason: "busy",
+          peerPubkey: caller,
+        }),
       ).catch(() => {});
       return false;
     }
@@ -820,8 +826,10 @@ export function createDirectCallSession(handlers = {}, options = {}) {
           ? "Peer is busy."
           : signal.reason === "no-answer"
             ? "No answer."
-            : "Call declined.";
-      resetSession(message, { outcome });
+            : signal.reason === "not-trusted"
+              ? "Send 7 messages to unlock calls."
+              : "Call declined.";
+      resetSession(message, { outcome, isError: signal.reason === "not-trusted" });
       return true;
     }
 

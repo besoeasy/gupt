@@ -40,7 +40,7 @@ import {
   setGroupsRebuiltFor,
   setLastBackfillAt,
 } from "@/lib/messenger/state.js";
-import { CALL_TRUST_THRESHOLD, TRUST_ADVANCING_TYPES } from "@/lib/messenger/rows.js";
+import { CALL_TRUST_THRESHOLD, countPeerTrustMessages } from "@/lib/trustMessages";
 import { outboxStatusById, refreshOutboxStatusById } from "@/lib/messenger/outboxStatus.js";
 import { markMessageSynced, retryMessage } from "@/lib/messenger/sendStatus.js";
 import {
@@ -207,21 +207,19 @@ function startCallSignalSubscription(identity) {
 
         await hydrateRoom(roomId).catch(() => {});
         const msgs = roomMessages[roomId] || [];
-        let trustedMessages = 0;
-        for (let i = 0; i < msgs.length; i++) {
-          if (
-            !msgs[i].mine &&
-            normalizePubkey(msgs[i].sender) === sender &&
-            TRUST_ADVANCING_TYPES.has(msgs[i].type)
-          ) {
-            trustedMessages++;
-          }
-          if (trustedMessages >= CALL_TRUST_THRESHOLD) break;
-        }
+        const trustedMessages = countPeerTrustMessages(msgs, sender, { now: Date.now() });
         if (trustedMessages < CALL_TRUST_THRESHOLD) {
           debugLog(
             `call-offer blocked: sender ${shortId(sender)} has ${trustedMessages}/${CALL_TRUST_THRESHOLD} trust messages`,
           );
+          void api
+            .postDirectMessage(identity.privkeyHex, sender, {
+              type: "call-reject",
+              callId: row.callId,
+              reason: "not-trusted",
+              ts: Date.now(),
+            })
+            .catch(() => {});
           return;
         }
       }

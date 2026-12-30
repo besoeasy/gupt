@@ -5,7 +5,7 @@ import {
   groupReadReceiptState,
 } from "@/lib/chatListUtils";
 import { isSettingEventRow } from "@/lib/chatTimer";
-import { TRUST_ADVANCING_TYPES } from "@/lib/messenger/rows";
+import { CALL_TRUST_THRESHOLD, countSentTrustMessages } from "@/lib/trustMessages";
 import { countContactNudgeMessages } from "@/lib/contactLink";
 import { groupsApi } from "@/lib/groups";
 import { api } from "@/lib/api";
@@ -221,11 +221,9 @@ export function useConversationMessages({
   );
 
   const sentCount = computed(() =>
-    !isGroup.value
-      ? messages.value.filter((m) => m.mine && TRUST_ADVANCING_TYPES.has(m.type)).length
-      : 7,
+    !isGroup.value ? countSentTrustMessages(messages.value) : CALL_TRUST_THRESHOLD,
   );
-  const isTrusted = computed(() => (!isGroup.value ? sentCount.value >= 7 : true));
+  const isTrusted = computed(() => (!isGroup.value ? sentCount.value >= CALL_TRUST_THRESHOLD : true));
   const nudgeSentCount = computed(() =>
     !isGroup.value ? countContactNudgeMessages(messages.value) : 0,
   );

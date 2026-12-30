@@ -13,6 +13,7 @@ import {
 } from "@/lib/webrtc";
 import { api } from "@/lib/api";
 import { dmRoomId, normalizePubkey } from "@/lib/crypto";
+import { CALL_TRUST_THRESHOLD, countSentTrustMessages } from "@/lib/trustMessages";
 import { messenger } from "@/stores/messenger";
 import { useIdentityStore } from "@/stores/identity";
 
@@ -118,13 +119,15 @@ export const useCallStore = defineStore("calls", () => {
   }
 
   async function sendCallSignal(payload) {
-    if (!activePeerPubkey.value) return;
+    const targetPeer = normalizePubkey(payload?.peerPubkey) || activePeerPubkey.value;
+    if (!targetPeer) return;
     const identity = useIdentityStore();
     if (!identity.privkeyHex) return;
+    const { peerPubkey: _signalPeer, ...outgoing } = payload || {};
     try {
-      await api.postDirectMessage(identity.privkeyHex, activePeerPubkey.value, {
+      await api.postDirectMessage(identity.privkeyHex, targetPeer, {
         ts: Date.now(),
-        ...payload,
+        ...outgoing,
       });
     } catch (e) {
       callError.value = e.message || "Unable to send call signal.";
@@ -388,11 +391,24 @@ export const useCallStore = defineStore("calls", () => {
   }
 
   async function startCall(peerPubkey, media = { audio: true, video: false }) {
-    activePeerPubkey.value = peerPubkey;
-    callError.value = "";
-    lastRecordedCallId = "";
+    const peer = normalizePubkey(peerPubkey);
+    if (!peer) throw new Error("Invalid call key.");
     const identity = useIdentityStore();
     if (!identity.privkeyHex) throw new Error("Identity not ready.");
+    const self = normalizePubkey(identity.pubkeyHex);
+    if (!self) throw new Error("Identity not ready.");
+    const roomId = await dmRoomId(self, peer);
+    await messenger.hydrateRoom(roomId).catch(() => {});
+    const sent = countSentTrustMessages(messenger.roomMessages[roomId] || [], { now: Date.now() });
+    if (sent < CALL_TRUST_THRESHOLD) {
+      const remaining = CALL_TRUST_THRESHOLD - sent;
+      throw new Error(
+        `Send ${remaining} more message${remaining === 1 ? "" : "s"} to unlock calls.`,
+      );
+    }
+    activePeerPubkey.value = peer;
+    callError.value = "";
+    lastRecordedCallId = "";
     await callSession.startHeldOfferCall(media);
   }
 
