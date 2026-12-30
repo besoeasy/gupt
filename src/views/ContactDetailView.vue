@@ -27,7 +27,6 @@ import {
 import AppAlertBanner from "@/components/AppAlertBanner.vue";
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
 import ContactAvatar from "@/components/ContactAvatar.vue";
-import ChatCallGateSheet from "@/components/chatv2/ChatCallGateSheet.vue";
 import QrScanSheet from "@/components/QrScanSheet.vue";
 import RelayEventLink from "@/components/RelayEventLink.vue";
 import TagSuggestions from "@/components/TagSuggestions.vue";
@@ -77,7 +76,6 @@ const isEditing = ref(false);
 const openingChat = ref(false);
 const startingCall = ref(false);
 const requestSaving = ref(false);
-const callGateOpen = ref(false);
 const copiedField = ref("");
 const profile = ref({ name: "", about: "", status: "", picture: "" });
 let copyTimer = null;
@@ -302,7 +300,7 @@ async function openChat() {
   }
 }
 
-async function runStartCall() {
+async function startCall() {
   const key = readKey.value;
   if (!key || startingCall.value) return;
   startingCall.value = true;
@@ -316,15 +314,6 @@ async function runStartCall() {
   } finally {
     startingCall.value = false;
   }
-}
-
-function startCall() {
-  if (!readKey.value || startingCall.value) return;
-  if (contactState.value !== "connected") {
-    callGateOpen.value = true;
-    return;
-  }
-  void runStartCall();
 }
 
 async function sendRequest() {
@@ -345,11 +334,6 @@ async function sendRequest() {
   } finally {
     requestSaving.value = false;
   }
-}
-
-function callAnyway() {
-  callGateOpen.value = false;
-  void runStartCall();
 }
 
 async function copyVCard() {
@@ -490,14 +474,12 @@ async function confirmDelete() {
           >
             <UserCheck v-if="contactState === 'connected'" :stroke-width="1.9" aria-hidden="true" />
             <UserPlus v-else :stroke-width="1.9" aria-hidden="true" />
-            <span v-if="contactState === 'connected'">
-              You're now contacts — calls can ring both ways.
-            </span>
+            <span v-if="contactState === 'connected'">You're now contacts.</span>
             <span v-else-if="contactState === 'pending'">
               Contact request sent — waiting for them to add you.
             </span>
             <span v-else>
-              They may not have added you yet. Send a contact request before calling.
+              They may not have added you yet. Send a contact request?
             </span>
           </p>
 
@@ -608,7 +590,7 @@ async function confirmDelete() {
               </button>
             </div>
             <p v-if="linkedKey" class="field-hint field-hint--ok">
-              <Check /> Linked to {{ shortId(linkedKey, 10, 8) }}. Message and call unlock from this sheet.
+              <Check /> Linked to {{ shortId(linkedKey, 10, 8) }}. Message opens from this sheet.
             </p>
             <p v-else-if="pubkeyInvalid" class="field-hint field-hint--bad">
               <X /> That is not a 64-character public key.
@@ -710,16 +692,6 @@ async function confirmDelete() {
     </div>
 
     <QrScanSheet :open="showScanner" @close="showScanner = false" @detected="onScanned" />
-    <ChatCallGateSheet
-      :open="callGateOpen"
-      kind="audio"
-      :state="contactState"
-      :peer-name="contactItem?.name || 'this contact'"
-      :busy="requestSaving"
-      @close="callGateOpen = false"
-      @send-request="sendRequest"
-      @call-anyway="callAnyway"
-    />
     <AppConfirmDialog
       :open="showDeleteConfirm"
       title="Delete Contact?"

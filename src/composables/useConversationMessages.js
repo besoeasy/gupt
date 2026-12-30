@@ -5,6 +5,7 @@ import {
   groupReadReceiptState,
 } from "@/lib/chatListUtils";
 import { isSettingEventRow } from "@/lib/chatTimer";
+import { TRUST_ADVANCING_TYPES } from "@/lib/messenger/rows";
 import { countContactNudgeMessages } from "@/lib/contactLink";
 import { groupsApi } from "@/lib/groups";
 import { api } from "@/lib/api";
@@ -220,6 +221,12 @@ export function useConversationMessages({
   );
 
   const sentCount = computed(() =>
+    !isGroup.value
+      ? messages.value.filter((m) => m.mine && TRUST_ADVANCING_TYPES.has(m.type)).length
+      : 7,
+  );
+  const isTrusted = computed(() => (!isGroup.value ? sentCount.value >= 7 : true));
+  const nudgeSentCount = computed(() =>
     !isGroup.value ? countContactNudgeMessages(messages.value) : 0,
   );
 
@@ -291,6 +298,8 @@ export function useConversationMessages({
     messagesLoading,
     oldestTs,
     sentCount,
+    isTrusted,
+    nudgeSentCount,
     loadOlderMessages,
   };
 }

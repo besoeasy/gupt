@@ -33,8 +33,8 @@ const isMine = computed(() => Boolean(props.message?.mine));
         <p class="contact-req__sub">
           {{
             connected
-              ? `You and ${name} can call each other.`
-              : `Once ${name} taps Add contact, you can call each other.`
+              ? `You and ${name} are now contacts.`
+              : `Once ${name} taps Add contact, you'll be contacts.`
           }}
         </p>
       </template>
@@ -45,7 +45,7 @@ const isMine = computed(() => Boolean(props.message?.mine));
           Contacts
         </span>
         <p class="contact-req__title">You're now contacts</p>
-        <p class="contact-req__sub">{{ name }} can call you and you can call them.</p>
+        <p class="contact-req__sub">{{ name }} is saved in your address book.</p>
       </template>
 
       <template v-else>
@@ -63,8 +63,8 @@ const isMine = computed(() => Boolean(props.message?.mine));
         <p class="contact-req__sub">
           {{
             isContact
-              ? "Accept to let them know you're contacts and enable calls."
-              : "Adding each other lets you call. Nothing is shared beyond your public key."
+              ? "Accept to let them know you're contacts and make it mutual."
+              : "Adding each other saves your public keys to both address books."
           }}
         </p>
         <div class="contact-req__actions">

@@ -815,14 +815,6 @@ export function createDirectCallSession(handlers = {}, options = {}) {
           : signal.reason === "no-answer"
             ? "no-answer"
             : "declined";
-      if (signal.reason === "not-contact") {
-        resetSession("They haven't added you as a contact yet.", {
-          outcome,
-          isError: true,
-          callErrorCode: "not-contact",
-        });
-        return true;
-      }
       const message =
         signal.reason === "busy"
           ? "Peer is busy."

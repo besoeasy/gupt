@@ -264,7 +264,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
             class="drawer__contact-status drawer__contact-status--ok"
           >
             <Check class="drawer__contact-icon" :stroke-width="2" aria-hidden="true" />
-            You're now contacts — calls can ring both ways.
+            You're now contacts.
           </p>
         </div>
       </section>

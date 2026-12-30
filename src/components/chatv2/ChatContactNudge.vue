@@ -18,12 +18,12 @@ const emit = defineEmits(["add", "dismiss"]);
 
     <p class="contact-nudge__text">
       <template v-if="mode === 'request'">
-        <b>{{ name }}</b> may not have added you yet. Send a contact request so you can call each
-        other.
+        <b>{{ name }}</b> may not have added you yet. Send a contact request to confirm you're
+        contacts.
       </template>
       <template v-else>
         You've sent 7 messages to <b>{{ name }}</b
-        >. Add them as a contact so you can call each other.
+        >. Add them as a contact?
       </template>
     </p>
 

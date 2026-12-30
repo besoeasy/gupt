@@ -13,7 +13,6 @@ import NewMessagesPill from "@/components/chat/NewMessagesPill.vue";
 import LoadOlderButton from "@/components/LoadOlderButton.vue";
 import RoboAvatar from "@/components/RoboAvatar.vue";
 
-import ChatCallGateSheet from "@/components/chatv2/ChatCallGateSheet.vue";
 import ChatContactNudge from "@/components/chatv2/ChatContactNudge.vue";
 import ChatConversationHeader from "@/components/chatv2/ChatConversationHeader.vue";
 import ChatConversationInfoDrawer from "@/components/chatv2/ChatConversationInfoDrawer.vue";
@@ -244,6 +243,8 @@ const {
   messagesLoading,
   oldestTs,
   sentCount,
+  isTrusted,
+  nudgeSentCount,
   loadOlderMessages,
 } = useConversationMessages({
   isGroup,
@@ -292,8 +293,6 @@ const {
   },
 });
 
-const callGateOpen = ref(false);
-const callGateKind = ref("audio");
 const nudgeDismissed = ref(false);
 
 watch(
@@ -313,7 +312,7 @@ const nudgeMode = computed(() =>
     link: link.value,
     hasIncomingRequest: Boolean(pendingIncomingRequest.value),
     dismissed: nudgeDismissed.value,
-    sentCount: sentCount.value,
+    sentCount: nudgeSentCount.value,
   }),
 );
 
@@ -421,6 +420,7 @@ const callState = computed(() => callStore.callState);
 const canStartCall = computed(
   () =>
     Boolean(peerPubkey.value) &&
+    isTrusted.value &&
     callState.value === "idle" &&
     !sending.value &&
     !uploadLoading.value &&
@@ -452,31 +452,6 @@ const {
     error.value = msg;
   },
 });
-
-function requestStartCall(kind) {
-  if (!canStartCall.value) return;
-  if (contactState.value === "connected") {
-    void (kind === "video" ? startVideoCall() : startAudioCall());
-    return;
-  }
-  callGateKind.value = kind;
-  callGateOpen.value = true;
-}
-
-async function handleGateSendRequest() {
-  await handleSendContactRequest();
-}
-
-async function handleGateAcceptRequest() {
-  const ok = await handleAcceptContactRequest();
-  if (ok) callGateOpen.value = false;
-}
-
-function handleGateCallAnyway() {
-  const kind = callGateKind.value;
-  callGateOpen.value = false;
-  void (kind === "video" ? startVideoCall() : startAudioCall());
-}
 
 const { sending, handleReply, handleEdit, cancelReply, handleReact, sendMessage } =
   useConversationSend({
@@ -535,13 +510,15 @@ onBeforeUnmount(() => {
       :group-id="group?.groupId || targetId"
       :last-seen-label="lastSeenLabel"
       :last-seen-loading="lastSeenLoading"
+      :sent-count="sentCount"
+      :is-trusted="isTrusted"
       :is-contact="isPeerContact"
       :member-count="groupMemberCount"
       :can-start-call="canStartCall"
       :timer-label="!isGroup && chatTimerSec !== CHAT_TIMER_DEFAULT_SEC ? chatTimerText : ''"
       @back="emit('back')"
-      @start-audio-call="requestStartCall('audio')"
-      @start-video-call="requestStartCall('video')"
+      @start-audio-call="startAudioCall"
+      @start-video-call="startVideoCall"
       @toggle-drawer="drawerOpen = !drawerOpen"
     />
 
@@ -744,18 +721,6 @@ onBeforeUnmount(() => {
         @add-contact="handleAddContact"
         @send-contact-request="handleSendContactRequest"
         @view-profile="openPeerProfile"
-      />
-
-      <ChatCallGateSheet
-        :open="callGateOpen"
-        :kind="callGateKind"
-        :state="contactState"
-        :peer-name="roomTitle"
-        :busy="requestSending || handlingRequest"
-        @close="callGateOpen = false"
-        @send-request="handleGateSendRequest"
-        @accept-request="handleGateAcceptRequest"
-        @call-anyway="handleGateCallAnyway"
       />
 
       <AppConfirmDialog

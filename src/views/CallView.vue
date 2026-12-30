@@ -10,17 +10,13 @@ import { formatCallDuration, useCallDuration } from "@/composables/useCallDurati
 import { useCallMediaElements } from "@/composables/useCallMediaElements";
 import { useCallNavigation } from "@/composables/useCallNavigation";
 import { normalizePubkey } from "@/lib/crypto";
-import { sendContactRequest } from "@/lib/contactRequests";
 import { useCallStore } from "@/stores/calls";
-import { useIdentityStore } from "@/stores/identity";
 import { useProfileStore } from "@/stores/profiles";
 
 const route = useRoute();
 const router = useRouter();
 const callStore = useCallStore();
-const identity = useIdentityStore();
 const pendingStart = ref(false);
-const sendingContactRequest = ref(false);
 const showSasModal = ref(false);
 const { displayName, profilePicture, prefetch } = useProfileStore();
 const { returnToConversation } = useCallNavigation();
@@ -159,23 +155,6 @@ watch(
   { immediate: true },
 );
 
-async function sendContactRequestFromCall() {
-  if (sendingContactRequest.value || !peerPubkey.value) return;
-  sendingContactRequest.value = true;
-  try {
-    await sendContactRequest(identity, peerPubkey.value, {
-      name: displayName(peerPubkey.value),
-    });
-    callStore.callError = "";
-    callStore.callErrorCode = "";
-    await returnToConversation(peerPubkey.value);
-  } catch (e) {
-    callStore.callError = e?.message || "Could not send contact request.";
-  } finally {
-    sendingContactRequest.value = false;
-  }
-}
-
 async function maybeAutoStartFromQuery() {
   if (route.query.requesting) {
     await router.replace({ path: route.path });
@@ -197,7 +176,6 @@ async function maybeAutoStartFromQuery() {
     else await callStore.startAudioCall(peerPubkey.value);
   } catch (e) {
     callStore.callError = e?.message || "Unable to start the call.";
-    callStore.callErrorCode = /contact/i.test(callStore.callError) ? "not-contact" : "";
   } finally {
     pendingStart.value = false;
     if (route.query.start) {
@@ -268,15 +246,6 @@ onBeforeUnmount(() => {
 
     <div v-if="callStore.callError" class="call__alert">
       <AppAlertBanner :message="callStore.callError" />
-      <button
-        v-if="callStore.callErrorCode === 'not-contact' && peerPubkey"
-        type="button"
-        class="call__retry"
-        :disabled="sendingContactRequest"
-        @click="sendContactRequestFromCall"
-      >
-        {{ sendingContactRequest ? "Sending…" : "Send contact request" }}
-      </button>
     </div>
 
     <CallControls
@@ -355,34 +324,5 @@ onBeforeUnmount(() => {
   max-width: var(--app-content-max);
   margin-inline: auto;
   padding-inline: var(--app-gutter);
-}
-
-.call__retry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  margin-top: 8px;
-  padding-inline: 12px;
-  border: 1px solid var(--app-text);
-  border-radius: var(--app-radius-sm);
-  background: var(--app-text);
-  font-family: var(--font-sans);
-  font-size: var(--app-text-label);
-  font-weight: 500;
-  letter-spacing: var(--app-tracking-label);
-  text-transform: uppercase;
-  color: var(--app-bg);
-  cursor: pointer;
-}
-
-.call__retry:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.call__retry:focus-visible {
-  outline: 2px solid transparent;
-  box-shadow: var(--app-focus-ring);
 }
 </style>

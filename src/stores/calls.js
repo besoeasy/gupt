@@ -15,7 +15,6 @@ import { api } from "@/lib/api";
 import { dmRoomId, normalizePubkey } from "@/lib/crypto";
 import { messenger } from "@/stores/messenger";
 import { useIdentityStore } from "@/stores/identity";
-import { useContactsStore } from "@/stores/contacts";
 
 export const useCallStore = defineStore("calls", () => {
   const callState = ref("idle");
@@ -23,7 +22,6 @@ export const useCallStore = defineStore("calls", () => {
   const callMedia = ref({ audio: true, video: false });
   const incomingCall = ref(null);
   const callError = ref("");
-  const callErrorCode = ref("");
   const localCallStream = ref(null);
   const remoteCallStream = ref(null);
   const localHasVideo = ref(false);
@@ -281,10 +279,8 @@ export const useCallStore = defineStore("calls", () => {
       if (meta.state !== "incoming") incomingCall.value = null;
       if (meta.state === "idle" && meta.isError && meta.reason) {
         callError.value = meta.reason;
-        callErrorCode.value = meta.callErrorCode || "";
       } else if (meta.state !== "idle") {
         callError.value = "";
-        callErrorCode.value = "";
       }
       if (meta.state !== "incoming") stopIncomingRingtone();
       if (meta.state === "connected") startStatsPolling();
@@ -392,21 +388,11 @@ export const useCallStore = defineStore("calls", () => {
   }
 
   async function startCall(peerPubkey, media = { audio: true, video: false }) {
-    const peer = normalizePubkey(peerPubkey);
-    if (!peer) throw new Error("Invalid call key.");
+    activePeerPubkey.value = peerPubkey;
+    callError.value = "";
+    lastRecordedCallId = "";
     const identity = useIdentityStore();
     if (!identity.privkeyHex) throw new Error("Identity not ready.");
-    const contactsStore = useContactsStore();
-    if (!contactsStore.contactFor(peer) && contactsStore.loadedFor !== identity.pubkeyHex) {
-      await contactsStore.ensureLoaded(identity).catch(() => {});
-    }
-    if (!contactsStore.contactFor(peer)) {
-      throw new Error("Add this person to your contacts before calling.");
-    }
-    activePeerPubkey.value = peer;
-    callError.value = "";
-    callErrorCode.value = "";
-    lastRecordedCallId = "";
     await callSession.startHeldOfferCall(media);
   }
 
@@ -455,7 +441,6 @@ export const useCallStore = defineStore("calls", () => {
 
   async function acceptIncomingCall() {
     callError.value = "";
-    callErrorCode.value = "";
     lastRecordedCallId = "";
     await callSession.acceptIncomingCall();
   }
@@ -467,7 +452,6 @@ export const useCallStore = defineStore("calls", () => {
   function hangup(reason = "hangup") {
     if (callState.value === "idle") {
       callError.value = "";
-      callErrorCode.value = "";
       return;
     }
     callSession.hangup(reason);
@@ -663,7 +647,6 @@ export const useCallStore = defineStore("calls", () => {
     callMedia,
     incomingCall,
     callError,
-    callErrorCode,
     localCallStream,
     remoteCallStream,
     localHasVideo,
