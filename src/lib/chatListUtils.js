@@ -1,6 +1,5 @@
 import { messagePlainText } from "./messageFormat.js";
 import { receiptWindowOpen } from "./receipts.js";
-import { CONTACT_ACCEPT_TYPE, CONTACT_REQUEST_TYPE } from "./contactLink.js";
 
 const CHAT_ROW_TYPES = new Set([
   "text",
@@ -11,8 +10,6 @@ const CHAT_ROW_TYPES = new Set([
   "edit",
   "call-event",
   "call-request",
-  CONTACT_REQUEST_TYPE,
-  CONTACT_ACCEPT_TYPE,
 ]);
 
 /**
@@ -26,8 +23,6 @@ export const PREVIEWABLE_MESSAGE_TYPES = new Set([
   "media",
   "location",
   "call-event",
-  CONTACT_REQUEST_TYPE,
-  CONTACT_ACCEPT_TYPE,
 ]);
 
 export function tsOf(row) {
@@ -39,8 +34,6 @@ export function messagePreview(row) {
   if (!row) return "";
   if (!PREVIEWABLE_MESSAGE_TYPES.has(row.type)) return "";
   if (row.type === "call-event") return String(row.text || "Call").trim();
-  if (row.type === CONTACT_REQUEST_TYPE) return "Contact request";
-  if (row.type === CONTACT_ACCEPT_TYPE) return "You're now contacts";
   if (row.type === "text") return messagePlainText(row).trim();
   if (row.type === "voice") return "🎤 Voice note";
   if (row.type === "location") {
@@ -125,8 +118,6 @@ const RECEIPT_CHAT_TYPES = new Set([
   "media",
   "call-event",
   "call-request",
-  CONTACT_REQUEST_TYPE,
-  CONTACT_ACCEPT_TYPE,
 ]);
 
 export function latestVisibleChatTs(messages) {

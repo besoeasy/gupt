@@ -20,9 +20,6 @@ import { CHAT_TYPES, isChatRow, tsOf, upsertMessage } from "./rows.js";
 import { outboxMessageError, outboxMessageStatus } from "./outboxStatus.js";
 import { buildGroupUnreadPatch, buildRoomMetaPatch } from "./metaPatches.js";
 import { applyChatTimerRow, recordChatTimerInSettings } from "./chatTimers.js";
-import { CONTACT_ACCEPT_TYPE } from "../contactLink.js";
-import { ensurePeerContactLink } from "../contacts.js";
-import { useContactsStore } from "../../stores/contacts.js";
 
 export async function ingestRoomRow(roomId, peerPubkey, row, options = {}) {
   if (!roomId || !row?.id) return false;
@@ -97,28 +94,6 @@ export async function ingestIncomingDirectMessage(identity, row, options = {}) {
     normalizedRow.text = row.text || `${kind} request`;
   }
   const inserted = await ingestRoomRow(roomId, peerPubkey, normalizedRow, options);
-
-  if (
-    !row.mine &&
-    row.type === CONTACT_ACCEPT_TYPE &&
-    identity.privkeyHex &&
-    identity.pubkeyHex
-  ) {
-    const saved = await ensurePeerContactLink(
-      identity.privkeyHex,
-      identity.pubkeyHex,
-      peerPubkey,
-      { peerAcceptedAt: tsOf(row) },
-      { create: false },
-    ).catch(() => null);
-    if (saved) {
-      try {
-        useContactsStore().upsert(saved);
-      } catch {
-        // No active pinia (tests/background tools): the relay/cache still has it.
-      }
-    }
-  }
 
   if (
     inserted &&

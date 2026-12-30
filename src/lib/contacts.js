@@ -6,11 +6,6 @@ import { publishLocal, requestEngineSync } from "./engine/index.js";
 import { normalizeBookmarkTags, parseBookmarkTagsInput } from "./bookmarks.js";
 import { renewStreamItems } from "./streamRenewal.js";
 import { STREAM_EXPIRY_SECONDS, STREAM_DELETE_EXPIRY_SECONDS } from "../config/retention.js";
-import {
-  normalizeContactLink,
-  mergeContactLink,
-  contactLinksEqual,
-} from "./contactLink.js";
 
 import {
   CONTACT_COLLECTION,
@@ -71,7 +66,7 @@ function resolveName(name, emails, phones) {
   return "Contact";
 }
 
-function sanitizeLiveFields({ name, pubkey, emails, phones, location, fields, notes, tags, link }) {
+function sanitizeLiveFields({ name, pubkey, emails, phones, location, fields, notes, tags }) {
   const resolvedEmails = normalizeContactEmails(emails);
   const resolvedPhones = normalizeContactPhones(phones);
   const resolvedFields = normalizeContactFields(fields);
@@ -100,7 +95,6 @@ function sanitizeLiveFields({ name, pubkey, emails, phones, location, fields, no
       .trim()
       .slice(0, 2000),
     tags: normalizeContactTags(tags),
-    link: normalizeContactLink(link),
   };
 }
 
@@ -146,7 +140,6 @@ function repairDecrypted(item) {
     fields: normalizeContactFields(item.fields),
     notes: String(item.notes || ""),
     tags: normalizeContactTags(item.tags),
-    link: normalizeContactLink(item.link),
   };
 }
 
@@ -225,7 +218,6 @@ export async function saveContact(privkeyHex, pubkeyHex, input, { id, existingIt
     fields: input.fields !== undefined ? input.fields : existing?.fields,
     notes: input.notes !== undefined ? input.notes : existing?.notes,
     tags: input.tags !== undefined ? input.tags : existing?.tags || [],
-    link: input.link !== undefined ? input.link : existing?.link,
   };
 
   const now = Date.now();
@@ -263,49 +255,6 @@ export async function addPeerContact(privkeyHex, pubkeyHex, { pubkey, name } = {
     pubkeyHex,
     { name: String(name || "").trim() || "Contact", pubkey: peer, tags: ["dm"] },
     { existingItems: cached?.items || [] },
-  );
-}
-
-/**
- * Merge handshake timestamps into the local contact for `peerPubkey`.
- * With `create: false` this only enriches an existing contact (used when an
- * inbound request/accept arrives). With `create: true` it saves the peer first
- * — sending a contact request adds them to the address book.
- */
-export async function ensurePeerContactLink(
-  privkeyHex,
-  pubkeyHex,
-  peerPubkey,
-  patch = {},
-  { name = "", create = false, tags = ["dm"] } = {},
-) {
-  const peer = normalizePubkey(peerPubkey);
-  if (!peer) throw new Error("Invalid contact key.");
-  const cached = await getContactsCached(privkeyHex, pubkeyHex).catch(() => null);
-  const items = cached?.items || [];
-  const existing = findContactByPubkey(items, peer);
-  if (!existing) {
-    if (!create) return null;
-    const nextLink = mergeContactLink(null, patch);
-    return saveContact(
-      privkeyHex,
-      pubkeyHex,
-      {
-        name: String(name || "").trim() || "Contact",
-        pubkey: peer,
-        tags,
-        link: nextLink,
-      },
-      { existingItems: items },
-    );
-  }
-  const nextLink = mergeContactLink(existing.link, patch);
-  if (contactLinksEqual(existing.link, nextLink)) return existing;
-  return saveContact(
-    privkeyHex,
-    pubkeyHex,
-    { link: nextLink },
-    { id: existing.id, existingItems: items },
   );
 }
 

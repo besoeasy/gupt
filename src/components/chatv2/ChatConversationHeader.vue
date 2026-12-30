@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Phone, Video, UserCheck, ShieldCheck, Timer, Lock } from "@/icons";
+import { Phone, Video, UserCheck, UserPlus, ShieldCheck, Timer, Lock } from "@/icons";
 import { avatarUrl, groupAvatarUrl } from "@/lib/avatar";
 import ChatCallUnlockSheet from "@/components/chatv2/ChatCallUnlockSheet.vue";
 
@@ -16,12 +16,13 @@ const props = defineProps({
   sentCount: { type: Number, default: 0 },
   isTrusted: { type: Boolean, default: false },
   isContact: { type: Boolean, default: false },
+  contactSaving: { type: Boolean, default: false },
   memberCount: { type: Number, default: 0 },
   canStartCall: { type: Boolean, default: false },
   timerLabel: { type: String, default: "" },
 });
 
-const emit = defineEmits(["back", "start-audio-call", "start-video-call", "toggle-drawer"]);
+const emit = defineEmits(["back", "add-contact", "start-audio-call", "start-video-call", "toggle-drawer"]);
 
 const displayTitle = computed(() => props.title || (props.isGroup ? "Group" : "Conversation"));
 const avatarSrc = computed(() => {
@@ -126,6 +127,24 @@ function startCall(kind) {
     </button>
 
     <div v-if="!isGroup" class="chat-head__actions">
+      <button
+        v-if="!isContact"
+        type="button"
+        class="chat-head__action"
+        :disabled="contactSaving"
+        :aria-busy="contactSaving"
+        title="Add to contacts"
+        aria-label="Add to contacts"
+        @click="emit('add-contact')"
+      >
+        <UserPlus
+          class="chat-head__icon"
+          :class="{ 'chat-head__icon--pulse': contactSaving }"
+          :stroke-width="1.8"
+          aria-hidden="true"
+        />
+      </button>
+
       <button
         type="button"
         class="chat-head__action"
@@ -385,6 +404,10 @@ function startCall(kind) {
   flex-shrink: 0;
 }
 
+.chat-head__icon--pulse {
+  animation: ledger-dot-pulse 1.2s var(--app-ease-standard) infinite;
+}
+
 .chat-head__lock {
   position: absolute;
   right: 2px;
@@ -424,6 +447,10 @@ function startCall(kind) {
 
   .chat-head__action:active {
     transform: none;
+  }
+
+  .chat-head__icon--pulse {
+    animation: none;
   }
 }
 </style>

@@ -6,7 +6,6 @@ import {
 } from "@/lib/chatListUtils";
 import { isSettingEventRow } from "@/lib/chatTimer";
 import { CALL_TRUST_THRESHOLD, countSentTrustMessages } from "@/lib/trustMessages";
-import { countContactNudgeMessages } from "@/lib/contactLink";
 import { groupsApi } from "@/lib/groups";
 import { api } from "@/lib/api";
 import { requestEngineSync } from "@/lib/engine";
@@ -108,6 +107,8 @@ export function useConversationMessages({
         row.isEphemeral ||
         row.type === "signal" ||
         row.type === "ping" ||
+        row.type === "contact-request" ||
+        row.type === "contact-accept" ||
         isSettingEventRow(row) ||
         row.type === "group-invite"
       )
@@ -224,9 +225,6 @@ export function useConversationMessages({
     !isGroup.value ? countSentTrustMessages(messages.value) : CALL_TRUST_THRESHOLD,
   );
   const isTrusted = computed(() => (!isGroup.value ? sentCount.value >= CALL_TRUST_THRESHOLD : true));
-  const nudgeSentCount = computed(() =>
-    !isGroup.value ? countContactNudgeMessages(messages.value) : 0,
-  );
 
   async function loadOlderMessages() {
     if (loadingOlder.value) return;
@@ -297,7 +295,6 @@ export function useConversationMessages({
     oldestTs,
     sentCount,
     isTrusted,
-    nudgeSentCount,
     loadOlderMessages,
   };
 }

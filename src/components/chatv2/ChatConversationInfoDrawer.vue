@@ -49,20 +49,11 @@ const props = defineProps({
   selfPubkey: { type: String, default: "" },
   timerSec: { type: Number, default: CHAT_TIMER_DEFAULT_SEC },
   isContact: { type: Boolean, default: false },
-  contactState: { type: String, default: "" },
   contactSaving: { type: Boolean, default: false },
   contactSaved: { type: Boolean, default: false },
-  requestSaving: { type: Boolean, default: false },
 });
 
-const emit = defineEmits([
-  "close",
-  "refresh",
-  "update:timer",
-  "add-contact",
-  "send-contact-request",
-  "view-profile",
-]);
+const emit = defineEmits(["close", "refresh", "update:timer", "add-contact", "view-profile"]);
 
 const copiedKey = ref(false);
 
@@ -234,38 +225,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
             />
             <span>{{ contactSaved ? "Added" : "Add contact" }}</span>
           </button>
-
-          <button
-            v-if="isContact && contactState === 'unconfirmed'"
-            type="button"
-            class="drawer__action"
-            :disabled="requestSaving"
-            :aria-busy="requestSaving"
-            title="Send a contact request"
-            @click="emit('send-contact-request')"
-          >
-            <UserPlus
-              class="drawer__action-icon"
-              :class="{ 'drawer__action-icon--pulse': requestSaving }"
-              :stroke-width="1.9"
-              aria-hidden="true"
-            />
-            <span>{{ requestSaving ? "Sending…" : "Send contact request" }}</span>
-          </button>
-
-          <p
-            v-else-if="isContact && contactState === 'pending'"
-            class="drawer__contact-status"
-          >
-            Contact request sent — waiting for them to add you.
-          </p>
-          <p
-            v-else-if="isContact && contactState === 'connected'"
-            class="drawer__contact-status drawer__contact-status--ok"
-          >
-            <Check class="drawer__contact-icon" :stroke-width="2" aria-hidden="true" />
-            You're now contacts.
-          </p>
         </div>
       </section>
 
@@ -600,28 +559,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown, true));
 
 .drawer__action-icon--pulse {
   animation: ledger-dot-pulse 1.2s var(--app-ease-standard) infinite;
-}
-
-.drawer__contact-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  width: 100%;
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--app-muted-2);
-}
-
-.drawer__contact-status--ok {
-  color: var(--app-muted);
-}
-
-.drawer__contact-icon {
-  flex-shrink: 0;
-  width: 11px;
-  height: 11px;
-  color: var(--app-success);
 }
 
 .drawer__section {

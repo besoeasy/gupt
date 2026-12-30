@@ -165,7 +165,7 @@ Releases are dated: `2026.11.20` is the release of 20 November 2026 — one rele
 
 - Peer-to-peer WebRTC voice, video and screen sharing; media flows directly between devices and relays carry only signaling.
 - Calls are DM-only and unlock after you send 7 messages to that contact; an unlock sheet shows the remaining count, and the receiver also requires 7 trusted messages from the caller before the call rings.
-- Contact requests are encrypted DM rows: sending one adds the peer to your address book, and accepting replies so both sides know they are contacts. After 7 sent messages a gentle nudge offers to add a non-contact peer.
+- Add a peer to your contacts from the chat header or details drawer; each side saves independently.
 - Incoming calls answer/decline; outgoing calls ring for 45 seconds; call requests expire after 60 seconds.
 - Mute, camera on/off, front/back camera switch, screen share with automatic camera restore, and a floating call window when you leave the call route.
 - Live call timer plus quality stats: RTT, packet loss, jitter and candidate pair.
