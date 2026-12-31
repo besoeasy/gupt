@@ -647,6 +647,11 @@ onUnmounted(() => {
 }
 
 .home-head__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.34em;
+  row-gap: 0.08em;
   margin: 5px 0 0;
   font-size: clamp(1.35rem, 3.2vw, 1.7rem);
   line-height: 1.12;
@@ -660,6 +665,7 @@ onUnmounted(() => {
 }
 
 .home-head__name {
+  min-width: 0;
   font-weight: 640;
   color: var(--app-text);
 }
