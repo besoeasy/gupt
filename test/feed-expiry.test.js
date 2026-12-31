@@ -49,6 +49,10 @@ test("posts group under local day labels in order", () => {
   );
   assert.ok(groups[0].label.startsWith("Today — "));
   assert.ok(groups[1].label.startsWith("Yesterday — "));
-  assert.ok(dayLabel(at(9), now.getTime()).endsWith(String(now.getFullYear())));
+  // Nine days back may fall in the previous year, so assert against its own year.
+  const nineDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 9, 12);
+  assert.ok(
+    dayLabel(nineDaysAgo.getTime(), now.getTime()).endsWith(String(nineDaysAgo.getFullYear())),
+  );
   assert.deepEqual(groupPostsByDay([]), []);
 });

@@ -28,7 +28,9 @@ function decodeHtmlEntities(text) {
 }
 
 function stripTags(html) {
-  return decodeHtmlEntities(String(html || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  return decodeHtmlEntities(String(html || "").replace(/<[^>]*>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function readAttr(tag, name) {

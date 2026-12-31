@@ -112,13 +112,7 @@ export function countUnreadMessages(messages, seenTs, fallback = 0) {
   return count > 0 ? count : fallback;
 }
 
-const RECEIPT_CHAT_TYPES = new Set([
-  "text",
-  "voice",
-  "media",
-  "call-event",
-  "call-request",
-]);
+const RECEIPT_CHAT_TYPES = new Set(["text", "voice", "media", "call-event", "call-request"]);
 
 export function latestVisibleChatTs(messages) {
   let max = 0;

@@ -224,7 +224,9 @@ export function useConversationMessages({
   const sentCount = computed(() =>
     !isGroup.value ? countSentTrustMessages(messages.value) : CALL_TRUST_THRESHOLD,
   );
-  const isTrusted = computed(() => (!isGroup.value ? sentCount.value >= CALL_TRUST_THRESHOLD : true));
+  const isTrusted = computed(() =>
+    !isGroup.value ? sentCount.value >= CALL_TRUST_THRESHOLD : true,
+  );
 
   async function loadOlderMessages() {
     if (loadingOlder.value) return;
